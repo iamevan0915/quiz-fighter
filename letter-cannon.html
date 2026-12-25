@@ -76,12 +76,14 @@ html.m-abc .krow.r3 { margin-left: calc(var(--w) * 0.054); }
 
 /* ---- 琴鍵 ---- */
 /* 琴鍵高度：橫放時剛好塞滿，直放（平板）時用掉下面多出來的空間，手指比較好按 */
-#kb.piano { position: relative; display: flex; height: clamp(calc(var(--w) * 0.2), calc(100vh - 100px - var(--w) * 0.55), calc(var(--w) * 0.44)); margin-top: 8px; touch-action: none; }
+/* 琴鍵寬度：不跟著上面的遊戲畫面，直接撐滿螢幕寬度（--pw），鍵才夠寬好按 */
+#kb.piano { --pw: min(98vw, 2200px); position: relative; display: flex; width: var(--pw); margin-left: calc((var(--w) - var(--pw)) / 2); height: clamp(calc(var(--w) * 0.2), calc(100vh - 100px - var(--w) * 0.55), calc(var(--w) * 0.44)); margin-top: 8px; touch-action: none; }
+html.m-piano #legend { width: min(98vw, 2200px); margin-left: calc((var(--w) - min(98vw, 2200px)) / 2); }
 .pk { padding: 0; cursor: pointer; touch-action: none; font-family: "Arial Rounded MT Bold", Arial, "Microsoft JhengHei", sans-serif; }
 .pk.white { flex: 1; display: flex; align-items: flex-end; background: linear-gradient(#ffffff, #e3e8f2); border: 2px solid #131a2b; border-radius: 0 0 calc(var(--w) * 0.012) calc(var(--w) * 0.012); }
-.pk.white .pl { width: 100%; padding: 9% 0; background: var(--c); color: #fff; font-weight: 900; font-size: calc(var(--w) * 0.021); text-shadow: 0 1px 3px rgba(0,0,0,.65); border-radius: 0 0 calc(var(--w) * 0.009) calc(var(--w) * 0.009); }
+.pk.white .pl { width: 100%; padding: 9% 0; background: var(--c); color: #fff; font-weight: 900; font-size: max(calc(var(--pw) * 0.017), calc(var(--w) * 0.021)); text-shadow: 0 1px 3px rgba(0,0,0,.65); border-radius: 0 0 calc(var(--w) * 0.009) calc(var(--w) * 0.009); }
 .pk.black { position: absolute; top: 0; height: 60%; z-index: 2; display: flex; align-items: flex-end; justify-content: center; color: #fff; background: linear-gradient(#3b4359, #0e121c); border: 2px solid #05070c; border-radius: 0 0 calc(var(--w) * 0.008) calc(var(--w) * 0.008); }
-.pk.black .pl { font-size: calc(var(--w) * 0.0105); font-weight: 800; padding-bottom: 10%; }
+.pk.black .pl { font-size: max(calc(var(--pw) * 0.0095), calc(var(--w) * 0.0105)); font-weight: 800; padding-bottom: 10%; }
 .pl.hi1::before { content: "•"; display: block; line-height: .5; }
 .pl.hi2::before { content: "••"; display: block; line-height: .5; }
 .pk.off { filter: brightness(.42); }
