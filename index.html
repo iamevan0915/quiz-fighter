@@ -617,6 +617,10 @@ input.codein { max-width: 280px; letter-spacing: .3em; }
 .netgone { width: min(420px, 92vw); align-items: center; text-align: center; gap: 14px; }
 .netgone h3 { font-size: 24px; }
 
+/* 連線對戰：開房間時選邀請連結的種類 */
+.netkinds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+
 </style>
 </head>
 <body>
@@ -733,7 +737,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(11)';
+  QF.VERSION = '2026.12.26(12)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6104,6 +6108,15 @@ window.QF = {};
   var STAGE = { f: 'bg-gate' };
   // inline＝{ 檔名: 'data:image/webp;base64,…' }，打包家用版時由 build.ps1 填進來（公開版沒有這一段）
   QF.ART = { on: true, base: base, sprites: SPRITES, inline: window.QF_ART_INLINE || {} };
+  // 家長 2026-12-26：「還沒改好的角色都先上鎖，改好的角色都直接先解鎖」
+  // 改好＝有新畫的動物型態圖（上面 SPRITES 裡有 beast）。可以選的排前面、鎖住的排後面（選角畫面看得到、不能選）；
+  // 之後每畫好一隻、加進 SPRITES 就自動解鎖，不用再改名單。暴龍原本是鎖住的特殊角色，圖畫好了所以一起解鎖。
+  (function () {
+    var all = QF.FIGHTER_IDS.concat(QF.EXTRA_IDS, QF.LOCKED_IDS);
+    function drawn(id) { return !!(SPRITES[id] && SPRITES[id].beast); }
+    QF.SKIN_IDS = all.filter(drawn);
+    QF.LOCKED_IDS = all.filter(function (id) { return !drawn(id); });
+  })();
 
   function src(p, set) {
     if (QF.ART.inline[p.f]) return QF.ART.inline[p.f];
@@ -6146,7 +6159,20 @@ window.QF = {};
     'wp-wood': { f: 'item-wp-wood', a: 0.285, len: 0.54, ax: 0.50, ay: 0.84 },
     'wp-staff': { f: 'item-wp-staff', a: 0.275, len: 0.68, ax: 0.46, ay: 0.80 },
     'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, ax: 0.48, ay: 0.80 },
-    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, ax: 0.26, ay: 0.80 }
+    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, ax: 0.26, ay: 0.80 },
+    // 2026-12-26 第三批武器（弓、彎月大刀、長矛）：弓握在弓弦那一側、整把弓在身體前方（握在弓身中間會擋住臉）；長矛握在中段偏下、比人還高
+    'wp-bow': { f: 'item-wp-bow', a: 0.597, len: 0.60, ax: 0.26, ay: 0.50 },
+    'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, ax: 0.52, ay: 0.80 },
+    'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, ax: 0.50, ay: 0.66 },
+    // 2026-12-26 第二批帽子（一張圖四頂，都是平視、看不到帽口內側）：有帽簷的對準「帽身和帽簷交界的中間」，帽簷比頭寬很多（要誇張）
+    'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
+    'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
+    'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 1.95, up: 0.32, ax: 0.50, ay: 0.84 },
+    'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
+    // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
+    //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
+    'hat-boar': { f: 'item-hood-boar', a: 0.830, w: 1.72, up: -0.06, ax: 0.60, ay: 0.73 },
+    'hat-dino': { f: 'item-hood-dino', a: 0.858, w: 1.80, up: -0.04, ax: 0.64, ay: 0.71 }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -7158,7 +7184,9 @@ window.QF = {};
       return new Promise(function (resolve, reject) {
         var limit = Math.max(3, q.timeLimit * QF.timeScaleOf(S[si].player, q)) * 1000;      // 英文拼字題另外乘上這位玩家的「英文打字題時間」
         var t0 = performance.now(), done = false, late = false;
-        var ui = renderQuestion(q, si, kind, function (given) { end(QF.checkAnswer(q, given), false); }, function () { end(false, false, true); });
+        var pick = -1;
+        var ui = renderQuestion(q, si, kind, function (given) { pick = q.options ? q.options.indexOf(given) : -1; end(QF.checkAnswer(q, given), false); }, function () { end(false, false, true); });
+        netView(si, viewOf(q, kind));                   // 連線對戰：對手那一台同步顯示這一題（只能看）
         keyFn = ui.onKey;
         setAsking(si);
         setClock(1, Math.ceil(limit / 1000));
@@ -7176,7 +7204,7 @@ window.QF = {};
           if (done) return;
           done = true; stalled = false; clearInterval(iv); keyFn = null; ui.lock(); setAsking(-1);
           var ms = Math.min(limit, performance.now() - t0);      // 學習紀錄的作答時間最多記到時限：孩子離開座位再回來，不會把練習時數灌水
-          resolve({ q: q, ok: ok, timeout: !!timeout, late: late, notyet: !!notyet, ms: ms, usedRatio: ms / limit, at: performance.now(), ui: ui });
+          resolve({ q: q, ok: ok, timeout: !!timeout, late: late, notyet: !!notyet, ms: ms, usedRatio: ms / limit, at: performance.now(), ui: ui, pick: pick });
         }
       });
     }
@@ -7205,12 +7233,14 @@ window.QF = {};
     async function learn(s, first) {
       var q = first.q, res = first, wrong = 0;
       for (;;) {
+        netView(s.i, { t: 'v', a: 'pop', why: wrong ? 'no' : 'skip', ans: String(q.answerText || '').slice(0, 80) });
         await answerPop(q, res, 0);                       // 正確答案；孩子按了「我會了」才會往下
         res = await ask(nextTry(q, s, res), s.i, 'learn');
         q = res.q;
         if (res.ok) break;
         wrong++;
         res.ui.done(false, res.timeout);
+        netView(s.i, { t: 'v', a: 'res', ok: false, pick: res.pick, ans: String(q.answerText || '').slice(0, 80) });
         QF.sfx('bad');
       }
       var pass = wrong < QF.LEARN_TRIES;
@@ -7228,10 +7258,12 @@ window.QF = {};
     //   （弱點分析看的是第一次作答；這一題隔幾題還會回來正式再考一次，見 questions.js 的 ses.retry）。
     async function drill(s, q, res) {
       while (!res.ok) {
+        netView(s.i, { t: 'v', a: 'pop', why: 'no' });
         await answerPop(q, res, 0);                       // 正確答案；孩子按了「我會了」才會往下
         res = await ask(nextTry(q, s, res), s.i, 'redo');
         q = res.q;
         res.ui.done(res.ok, res.timeout, res.ok ? '記起來了，繼續對戰！' : '');
+        netView(s.i, { t: 'v', a: 'res', ok: res.ok, pick: res.pick, ans: res.ok ? '' : String(q.answerText || '').slice(0, 80) });
         QF.sfx(res.ok ? 'ok' : 'bad');
         if (res.ok) await answerPop(q, res, 700);         // 英文：照例跳出單字卡念一次；其他科目停一下
       }
@@ -7956,9 +7988,11 @@ window.QF = {};
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT;   // 這一題剛好連對滿 3 題：先變身，這一擊就算爆擊
         var crit = me.beast || morphNow;
         // 時間到了才答對（late）：速度分數直接給 0，也就是最低的攻擊力（6 滴；必殺技也只乘最低的 1.5 倍）
-        var kingNow = me.king || kingDue(me);                  // 王者型態（含這一題剛好變身的）：玩家的攻擊力再 ×QF.KING_BONUS，電腦沒有
+        // 王者型態（含這一題剛好變身的）：玩家的攻擊力再 ×QF.KING_BONUS，電腦沒有。
+        // 連線對戰不算（家長 2026-12-26：「連線對戰為了公平不能使用道具防禦加成或傷害加成，第三型態可以有動畫但傷害也沒有加成。」）
+        var kingNow = !net && (me.king || kingDue(me));
         var d = QF.calcDamage(res.late ? { score: 0, special: special, beast: crit, king: kingNow } : { usedRatio: res.usedRatio, level: q.level, special: special, beast: crit, king: kingNow });
-        netTurn(i, q, { ok: true, dmg: geared(i, d.damage), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow });
+        netTurn(i, q, { ok: true, dmg: geared(i, d.damage), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow, pick: res.pick });
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
         res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + (kingNow ? '・王者 ×' + QF.KING_BONUS : '') + gearNote(i));
         QF.sfx('ok'); updateHud();
@@ -7986,15 +8020,116 @@ window.QF = {};
         setActive(i);
         await strike(i, function () { dodge(1 - i); }, 260, false, true);
       } else {
-        netTurn(i, q, { ok: false, dmg: 0 });
+        netTurn(i, q, { ok: false, dmg: 0, pick: res.pick, ans: String(q.answerText || '').slice(0, 80) });
         res.ui.done(false, res.timeout);
         QF.sfx('bad'); updateHud();
         floatNum(i, '攻擊落空…', 'miss');
         var was = me.beast || me.king;
         if (was) { await wait(500); await morph(i, false); }    // 答錯一題就變回本人型態（狼王也一樣）
         await drill(me, q, res);                                // 跳出正確答案 → 按「我會了」→ 同一題重考，答對了才繼續對戰
+        netView(i, { t: 'v', a: 'end' });                       // 練習做完了：對手那一台一直跟著看到這裡，才換下一個人
       }
       await wait(260);
+    }
+
+    // ---------- 連線對戰：兩邊畫面同步 ----------
+    // 家長 2026-12-26：「如果一方答錯在進行練習的輪迴，另一方其實畫面會很像空等，所以雙方畫面應該是都要一樣，
+    //   這樣才不會不知道對方有沒有在動作，只是非答題方不能執行答題。」
+    // 做法：作答的那一台除了回合結果（turn），另外送「畫面事件」（t: 'v'）——a: 'q' 出了哪一題、'pop' 正在看正確答案、
+    //   'res' 重考的結果、'end' 練習做完了。對手那一台照著畫同一題（renderView，按鍵都不能按）。
+    //   畫面事件不影響血量和型態（重新整理後快轉只看 turn）。答錯之後，對手那一台會跟著看完整個練習（看到 'end'）才輪到自己。
+    // 題目裡的圖（SVG）不送：一個事件最多 2000 個字，而且從房間收進來的東西不能當成網頁內容直接畫。答案在結果出來之後才送。
+    function netView(si, ev) { if (net && !S[si].remote && !over) net.send(ev); }
+    function viewOf(q, kind) {
+      var v = { t: 'v', a: 'q', kind: kind, q: { type: q.type || 'choice', prompt: q.prompt, pre: q.pre, suffix: q.suffix, hint: q.hint, level: q.level, subject: q.subject,
+        listen: q.listen ? 1 : 0, redo: q.redo || 0, retry: q.retry ? 1 : 0, pic: q.art || q.optionArt ? 1 : 0 } };
+      if (q.options) v.q.options = q.options;
+      if (q.slots) v.q.slots = q.slots.map(function (sl) { return sl.blank ? 0 : sl.ch; });      // 要填的格子只送「這裡是空格」，不送答案
+      if (JSON.stringify(v).length > 1800) v.q = { type: 'choice', prompt: String(QF.qLabel(q) || '').slice(0, 60), options: [], level: q.level, subject: q.subject, redo: q.redo || 0 };
+      return v;
+    }
+    // 收進來的題目先整理：只留文字，長度和格數都有上限
+    function cleanView(x) {
+      x = x && typeof x === 'object' ? x : {};
+      function str(v, n) { return String(v == null ? '' : v).slice(0, n); }
+      var type = ['spell', 'number', 'text'].indexOf(x.type) >= 0 ? x.type : 'choice';
+      var q = { type: type, prompt: str(x.prompt, 240), pre: str(x.pre, 160), suffix: str(x.suffix, 40), hint: str(x.hint, 80),
+        level: Object.prototype.hasOwnProperty.call(QF.LEVELS, x.level) ? x.level : 'practice', subject: Object.prototype.hasOwnProperty.call(QF.SUBJECTS, x.subject) ? x.subject : 'other',
+        listen: !!x.listen, redo: Math.max(0, Math.min(99, parseInt(x.redo, 10) || 0)), retry: !!x.retry, pic: !!x.pic };
+      q.options = type === 'choice' ? (Array.isArray(x.options) ? x.options : []).slice(0, 6).map(function (o) { return str(o, 80); }) : null;
+      q.slots = type === 'spell' ? (Array.isArray(x.slots) ? x.slots : []).slice(0, 40).map(function (c) { return c ? { ch: str(c, 1), blank: false } : { ch: '', blank: true }; }) : null;
+      return q;
+    }
+    // 把對手正在作答的題目畫出來：和對手看到的是同一題，但是不能按、不出聲。回傳 done(ok, pick, ans, note)＝亮出結果
+    function renderView(ev, si) {
+      var q = cleanView(ev.q), kind = ['special', 'redo', 'learn'].indexOf(ev.kind) >= 0 ? ev.kind : 'attack', s = S[si];
+      var head = qhead(q, s, kind, function () {}), body = h('div.qbody.locked'), verdict = h('div.verdict'), btns = [], cells = [], box = null;
+      [].forEach.call(head.querySelectorAll('.notyet, .skipnote'), function (e) { e.remove(); });
+      head.appendChild(h('span.tag', { text: '👀 ' + s.name + ' 作答中，這一台只能看' }));
+      if (q.type === 'spell') {
+        var row = h('div.slots');
+        q.slots.forEach(function (sl) { var c = h('span.slot' + (sl.blank ? '.blank' : sl.ch === ' ' ? '.sp' : ''), { text: sl.ch }); cells.push(c); row.appendChild(c); });
+        body.appendChild(h('div.hintrow', h('span.hint', { text: q.hint || '把單字拼完整' })));
+        body.appendChild(row);
+      } else if (q.type === 'number') {
+        box = h('div.answerbox.empty', { text: '？' });
+        if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));
+        body.appendChild(h('div.mathrow', h('div.prompt', QF.rich(q.prompt.replace(/[?？]\s*$/, ''))), box, q.suffix ? h('div.prompt', QF.rich(q.suffix)) : null));
+      } else if (q.type === 'text') {
+        body.appendChild(h('div.prompt', QF.rich(q.prompt)));
+      } else {
+        var wordy = q.options.some(function (op) { return op.length > 8; });
+        var ltr = q.listen && q.options.length && q.options.every(function (op) { return /^-?[A-Za-z]{1,10}$/.test(op); });
+        if (ltr && q.options.some(function (op) { return op.length > 5; })) ltr = 'long';
+        var pics = q.listen && q.options.length && q.options.every(function (op) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(op); });
+        var grid = h('div.choices' + (ltr ? '.ltr' + (ltr === 'long' ? '.long' : '') : pics ? '.pics' : wordy ? '.wordy' : ''));
+        q.options.forEach(function (op, k) { var b = h('button.choice', { disabled: 'disabled' }, h('small', { text: String(k + 1) }), h('span', QF.rich(op))); btns.push(b); grid.appendChild(b); });
+        body.appendChild(h('div.mathrow', q.listen ? h('span.spk.big', { text: '🔊' }) : null, h('div.prompt' + (q.prompt.length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
+        body.appendChild(grid);
+      }
+      if (q.pic) body.appendChild(h('div.tip', { text: '（這一題有圖，圖只顯示在作答的那一台）' }));
+      panel.textContent = '';
+      panel.appendChild(head); panel.appendChild(body); panel.appendChild(verdict);
+      return {
+        verdict: verdict,
+        done: function (ok, pick, ans, note) {
+          if (btns[pick]) btns[pick].classList.add(ok ? 'ok' : 'no');
+          if (box) box.classList.add(ok ? 'ok' : 'no');
+          cells.forEach(function (c) { if (c.classList.contains('blank')) c.classList.add(ok ? 'ok' : 'no'); });
+          verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
+          verdict.textContent = note || (ok ? '✔ ' + s.name + ' 答對了！' : '✘ ' + s.name + ' 答錯了！') + (!ok && ans ? '正確答案：' : '');
+          if (!ok && ans) verdict.appendChild(QF.rich(String(ans).slice(0, 80)));
+        }
+      };
+    }
+    // 等對手那一台送來的下一個事件。held＝先拿到了、但是要留給下一步處理的那一個（例如舊版的對手沒有送 'end'，直接送了下一回合）
+    var held = null;
+    function netNext() { if (held) { var e = held; held = null; return Promise.resolve(e); } return net.next(); }
+    // 一個畫面事件：畫出來。view＝目前畫著的那一題；回傳新的 view
+    function showView(ev, i, view) {
+      var me = S[i];
+      if (ev.a === 'q') { setAsking(i); return renderView(ev, i); }
+      if (ev.a === 'pop') {
+        setAsking(-1);
+        if (!view) { panel.textContent = ''; view = { verdict: h('div.verdict'), done: function () {} }; panel.appendChild(h('div.qhead', h('span.tag.redo', { text: '📖 ' + me.name + ' 正在看正確答案' }))); panel.appendChild(view.verdict); }
+        if (ev.why === 'skip') { view.verdict.className = 'verdict late'; view.verdict.textContent = '🙋 ' + me.name + ' 按了「還沒學到」，正在看正確答案' + (ev.ans ? '：' + String(ev.ans).slice(0, 80) : '…'); }
+        else if (view.verdict.textContent.indexOf('正在看') < 0) view.verdict.appendChild(h('div.dim', { text: '📖 ' + me.name + ' 正在看正確答案，按了「我會了」之後會再考一次…' }));
+        return view;
+      }
+      if (ev.a === 'res' && view) { setAsking(-1); view.done(!!ev.ok, parseInt(ev.pick, 10), ev.ans, ev.ok ? '✔ ' + me.name + ' 記起來了，繼續對戰！' : ''); QF.sfx(ev.ok ? 'ok' : 'bad'); }
+      return view;
+    }
+    // 對手答錯之後的練習（看答案 → 我會了 → 重考…）：這一台跟著看，直到對手送來 'end'。對手送來的如果是下一個回合（沒有 'end'），留給下一步
+    async function watchDrill(i, view) {
+      for (;;) {
+        var ev;
+        try { ev = await netNext(); }
+        catch (e) { if (alive) netGone(e && e.gone === 'bye' ? 'bye' : 'lost'); throw ABORT; }
+        if (!alive) throw ABORT;
+        if (ev.t !== 'v') { held = ev; return; }
+        if (ev.a === 'end') return;
+        view = showView(ev, i, view);
+      }
     }
 
     // ---------- 連線對戰 ----------
@@ -8007,6 +8142,40 @@ window.QF = {};
       ev.label = String(QF.qLabel(q) || '').slice(0, 60);
       if (ev.ok) netDecide(i, ev.dmg);
       net.send(ev);
+      // 自己這一場答過的題目也交給 net.js 記著：重新整理後連回來，結算畫面和當天的正確率才接得上
+      if (net.keep) net.keep({ log: S[i].log, learned: S[i].learned, from: S[i].from || 0, round: round });
+    }
+    // 連線對戰重新整理之後連回來（cfg.resume，見 net.js 的 resume）：list＝房間裡這一場到目前為止的每一回合 { i: 哪一邊, d: 回合結果 }。
+    // 不演動畫，照 attackTurn／remoteTurn 同一套規則把血量、連對、集氣、型態、勝場一路算到現在。
+    // 回傳 { turn: 接下來輪到誰, fresh: 是不是剛好停在一回合的開頭 }，整場已經打完是 { done: true, w: 贏家 }；順序對不上（資料不對）回傳 null。
+    function fastForward(list) {
+      var turn = 0, fresh = true;
+      for (var n = 0; n < list.length; n++) {
+        var i = list[n].i, ev = list[n].d || {}, me = S[i];
+        if (i !== turn) return null;
+        fresh = false;
+        if (ev.ok) {
+          tally(me, true);
+          var morphNow = !me.beast && me.combo >= QF.MORPH_AT;
+          me.gauge = ev.special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
+          if (kingDue(me)) { me.beast = true; me.king = true; }
+          else if (morphNow) me.beast = true;
+          if (ev.special && QF.ATK_ON && me.meta.id === 'wolf') me.king = true;      // 灰狼放完月圓狼嚎就是狼王
+          S[1 - i].hp = Math.max(0, S[1 - i].hp - Math.max(1, Math.min(999, Math.round(Number(ev.dmg) || 0))));
+        } else if (!ev.miss) {
+          tally(me, false);
+          me.beast = false; me.king = false;
+        }
+        turn = 1 - turn;
+        if (S[1 - i].hp <= 0) {
+          S[i].wins++;
+          if (S[i].wins >= need) return { done: true, w: i };
+          round++;
+          S.forEach(function (s) { s.hp = QF.HP; s.miss = 0; });
+          turn = (round - 1) % 2; fresh = true;
+        }
+      }
+      return { turn: turn, fresh: fresh };
     }
     // 這一擊打下去就分出整場的勝負：先記下來。對手那一台可能比較早演完、先離開，這時候收到「對手離開」不算中途離開
     function netDecide(i, dmg) { if (S[1 - i].hp - dmg <= 0 && S[i].wins + 1 >= need) over = true; }
@@ -8018,7 +8187,7 @@ window.QF = {};
       net.finish();
       QF.hush();
       root.appendChild(h('div.shade', h('div.card.netgone',
-        h('h3', { text: why === 'lost' ? '🌐 連線中斷了' : '🌐 對手離開了' }),
+        h('h3', { text: why === 'lost' ? '🌐 連線中斷了' : cfg.spectate ? '🌐 有人離開了，對戰結束' : '🌐 對手離開了' }),
         h('div.dim', { text: why === 'lost' ? '房間不見了（開太久，或網路斷了），這一場先到這裡。' : '這一場先到這裡，下次再一起玩！' }),
         h('button.btn.big.pink', { text: '回主選單', onclick: function () { QF.showTitle(); } }))));
     }
@@ -8042,16 +8211,28 @@ window.QF = {};
       setAsking(i);
       if (special) setCharge(i, true);                         // 對手這一題答對就是必殺技：一樣先蓄力
       var late = setTimeout(function () { slow.textContent = '對手很久沒有回應，可以按右上角「離開」'; }, 60000);
-      var ev;
-      try { ev = await net.next(); }
-      catch (e) { if (alive) netGone(e && e.gone === 'bye' ? 'bye' : 'lost'); throw ABORT; }
+      var ev, view = null;
+      try {
+        for (;;) {                                             // 回合結果來之前，先照著對手的畫面事件把題目畫出來
+          ev = await netNext();
+          if (!alive) throw ABORT;
+          if (ev.t !== 'v') break;
+          if (ev.a !== 'end') view = showView(ev, i, view);
+        }
+      }
+      catch (e) { if (e === ABORT) throw e; if (alive) netGone(e && e.gone === 'bye' ? 'bye' : 'lost'); throw ABORT; }
       finally { clearTimeout(late); }
       if (!alive) throw ABORT;
       replaying = true;
       setAsking(-1);
-      slow.textContent = '';
-      prompt.textContent = String(ev.label || '').slice(0, 60);
-      panel.firstChild.firstChild.textContent = '🌐 ' + me.name + ' 的回合';
+      if (view) {                                              // 題目已經畫在上面了：結果直接亮在那一題上
+        verdict = view.verdict;
+        view.done(!!ev.ok || !!ev.miss, parseInt(ev.pick, 10), ev.ans);
+      } else {
+        slow.textContent = '';
+        prompt.textContent = String(ev.label || '').slice(0, 60);
+        panel.firstChild.firstChild.textContent = '🌐 ' + me.name + ' 的回合';
+      }
       special = !!ev.special;
       if (ev.ok) {
         var dmg = Math.max(1, Math.min(999, Math.round(Number(ev.dmg) || 0)));
@@ -8083,13 +8264,14 @@ window.QF = {};
       } else {
         setCharge(i, false);
         tally(me, false);
-        verdict.className = 'verdict no';
-        verdict.textContent = '✘ ' + me.name + ' 答錯了，攻擊落空！';
+        if (!view) { verdict.className = 'verdict no'; verdict.textContent = '✘ ' + me.name + ' 答錯了，攻擊落空！'; }
         QF.sfx('bad'); updateHud();
         floatNum(i, '攻擊落空…', 'miss');
         var was = me.beast || me.king;
         if (was) { await wait(400); await morph(i, false); }   // 答錯一題就變回本人型態
         await wait(was ? 250 : 650);
+        replaying = false;
+        if (ev.ans != null) await watchDrill(i, view);         // 對手接著做練習：跟著看到做完（舊版的對手不會送 ans，就不等）
       }
       await wait(200);
       replaying = false;
@@ -8203,10 +8385,35 @@ window.QF = {};
       if (part.length && part.every(function (x) { return x.ok; })) QF.noteRound(s.player, part.length);
     }
     async function run() {
+      var re = null, keep = null;
+      if (net && cfg.resume) {                                 // 連線對戰重新整理之後連回來：先快轉到現在的局面
+        re = fastForward(cfg.resume.turns || []);
+        if (!re) { updateHud(); netGone('lost'); return; }
+        keep = cfg.resume.keep;
+        S.forEach(function (s, i) {
+          if (!s.remote && keep && Array.isArray(keep.log)) { s.log = keep.log; s.learned = Array.isArray(keep.learned) ? keep.learned : []; }
+          setForm(i, s.beast, s.king);
+        });
+        updateHud();
+        if (re.done) { showResult(re.w); return; }
+      }
       for (;;) {
-        S.forEach(function (s) { s.from = s.log ? s.log.length : 0; });   // 這一回合從第幾題開始算（全對福利看「一回合」）
-        await roundIntro();
-        var turn = cfg.mode === 'cpu' ? 0 : (round - 1) % 2;   // 雙人對戰每回合換人先攻
+        var turn;
+        if (re && !re.fresh) {
+          // 連回來的時候這一回合打到一半：不重新補血、不重播開場，從輪到的那個人接下去
+          S.forEach(function (s, i) { s.from = !s.remote && keep && keep.round === round ? Math.min(keep.from || 0, s.log.length) : s.log.length; s.charging = false; setState(i, 'idle'); });
+          turn = re.turn;
+          panel.textContent = '';
+          panel.appendChild(h('div.tip.big', { text: cfg.spectate ? '👀 觀賽中：這一台只能看' : '連回對戰了，接著打！' }));
+          setClock(1, ''); setActive(-1); updateHud();
+          await announce(cfg.spectate ? '開始觀賽！' : '連回對戰！', 'go', 900);
+          if (cfg.resume.watch) await watchDrill(1 - turn, null);      // 連回來的時候對手還在做答錯後的練習：先跟著看完
+        } else {
+          S.forEach(function (s) { s.from = s.log ? s.log.length : 0; });   // 這一回合從第幾題開始算（全對福利看「一回合」）
+          await roundIntro();
+          turn = cfg.mode === 'cpu' ? 0 : (round - 1) % 2;   // 雙人對戰每回合換人先攻
+        }
+        re = null;
         while (S[0].hp > 0 && S[1].hp > 0) {
           netCheck();                                          // 連線對戰：對手已經離開的話，這裡就停下來
           if (S[turn].remote) await remoteTurn(turn); else if (S[turn].cpu) await cpuTurn(turn); else await attackTurn(turn);
@@ -9311,6 +9518,25 @@ window.QF = {};
   var invite = null;        // 邀請連結帶來的房號：主選單一畫好就直接進「加入房間」
   var active = null;        // 現在開著的連線；回主選單時一定關掉
 
+  // ---------- 重新整理之後連回同一場 ----------
+  // 家長 2026-12-26：「我剛剛其中一方中途按F5重新整理，就無法連回戰鬥中的房間，這能改好嗎?」
+  // 開打的時候把「哪個房間、我是誰、我在哪一邊」記在這個分頁的 sessionStorage（只跟著這個分頁，關掉分頁就沒有了）。
+  // 重新整理後主選單一畫好就看這一筆：房間還在，就用同一個代號連回去，把房間裡從頭到現在的事件重新拿一次，
+  // 交給 battle.js 快轉到現在的局面（cfg.resume）。打完、主動離開、對手離開或房間不見了，這一筆就清掉。
+  // 訪客的後端網址平常只放在記憶體；為了能連回來，對戰期間也記在這一筆裡，對戰結束一起清掉。
+  var KEEP = 'qf-net-room', KEEP_MS = 2 * 3600 * 1000, saved = null;
+  function remember(s) { saved = s; try { sessionStorage.setItem(KEEP, JSON.stringify(s)); } catch (e) { /* 這台不能存：重新整理就連不回來，其他照常 */ } }
+  function forget() { saved = null; try { sessionStorage.removeItem(KEEP); } catch (e) { /* 沒關係 */ } }
+  function recall() {
+    var s = null;
+    try { s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') return null;
+    var ok = /^\d{5}$/.test(String(s.code)) && /^n[a-z0-9]{6,24}$/.test(String(s.me)) && (s.mine === 0 || s.mine === 1) &&
+      (s.url == null || EXEC.test(String(s.url))) && typeof s.at === 'number' && Date.now() - s.at < KEEP_MS && s.ver === QF.VERSION;
+    if (!ok) { forget(); return null; }
+    return s;
+  }
+
   // ---------- 邀請連結 ----------
   // 這台裝置自己的後端網址（打包時寫進去的，或公開網站版裝置自己記的）；沒有就是 null
   function ownExec() {
@@ -9322,7 +9548,8 @@ window.QF = {};
 
   // 網址列上有 #join=…~房號：記下來，然後把 # 後面拿掉（免得截圖或分享網址時一起帶出去）
   function readHash() {
-    var m = /[#&]join=([^&~]+)~(\d{5})(?:&|$)/.exec(location.hash || ''), url = '';
+    // ~ 後面是 5 位數的房號（這一次的隨機連結），或 f 開頭的固定代號（固定邀請連結：進來的時候再問後端現在是哪一間房）
+    var m = /[#&]join=([^&~]+)~(\d{5}|f[a-z0-9]{10,20})(?:&|$)/.exec(location.hash || ''), url = '';
     if (!m) return false;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 拿不掉也沒關係 */ }
     try { url = decodeURIComponent(m[1]); } catch (e) { url = ''; }
@@ -9357,8 +9584,10 @@ window.QF = {};
   //   api      交給 battle.js 的那一份：send(d)、next()（下一個對手的 turn；對手離開或房間不見了就 reject）、
   //            gone()（對手是不是走了）、finish()（打完了，不用再收）、close()（離開：送 bye、停止收事件）、onGone（對手離開時呼叫）
   //   onEvent  開打前（大廳）收到的事件；onBatch 每收完一批呼叫一次；setPeer(代號) 之後只聽那一位的 turn／bye
-  function open(code, url, joined) {
-    var c = { cfg: null, joined: !!joined, onEvent: null, onBatch: null };
+  //   replay＝連回對戰：先把房間裡從頭到現在的事件全部收下來（自己以前送的也要），收齊了呼叫 onHistory(清單)，之後才照平常的方式收
+  function open(code, url, joined, replay) {
+    var c = { cfg: null, joined: !!joined, onEvent: null, onBatch: null, onHistory: null, code: code, url: url || null };
+    var hist = replay ? [] : null, peers = null;
     var since = 0, peer = null, turns = [], waiter = null, gone = '', stopped = false, closed = false;
     var out = [], sending = false, tries = 0, k = 0, seen = {}, timer = 0, busy = false;
 
@@ -9383,6 +9612,11 @@ window.QF = {};
             if (!c.cfg && res.cfg && typeof res.cfg === 'object') c.cfg = res.cfg;
             (Array.isArray(res.ev) ? res.ev : []).forEach(take);
             if (typeof res.upto === 'number' && res.upto > since) since = res.upto;
+            if (hist) {                                  // 連回對戰：一次最多給 60 個事件，還沒拿完就馬上再拿
+              if (typeof res.n === 'number' && since < res.n) { plan(0); return; }
+              var all = hist; hist = null;
+              if (c.onHistory) c.onHistory(all);
+            }
             if (c.onBatch) c.onBatch();
           } catch (e) { console.error(e); }
         } else if (res && res.why === 'gone') { leave('lost'); return; }      // 房間不見了（超過 2 小時，或房號不存在）
@@ -9394,14 +9628,24 @@ window.QF = {};
       if (!e || typeof e.s !== 'number' || e.s <= since) return;
       since = e.s;
       var d = e.d, from = String(e.from || '');
+      if (hist) {                                      // 連回對戰：照順序全部收下來；自己送過的編號接著用，對手才不會把之後送的當成重複
+        if (!from || !d || typeof d !== 'object') return;
+        if (typeof d.k === 'number') {
+          if (d.k <= (seen['f' + from] || 0)) return;
+          seen['f' + from] = d.k;
+          if (from === me && d.k > k) k = d.k;
+        }
+        hist.push({ from: from, d: d });
+        return;
+      }
       if (!from || from === me || !d || typeof d !== 'object') return;
       if (typeof d.k === 'number') {
         if (d.k <= (seen['f' + from] || 0)) return;
         seen['f' + from] = d.k;
       }
       if (!peer) { if (c.onEvent) c.onEvent(from, d); return; }
-      if (from !== peer) return;                       // 開打之後只聽對手的
-      if (d.t === 'turn') { turns.push(d); pump(); }
+      if (peers ? peers.indexOf(from) < 0 : from !== peer) return;      // 開打之後只聽對手的（觀賽：聽對戰的兩個人）
+      if (d.t === 'turn' || d.t === 'v') { turns.push(d); pump(); }      // turn＝回合結果；v＝畫面事件（對手正在作答的題目、答錯後的練習進度，見 battle.js）
       else if (d.t === 'bye') leave('bye');
     }
     // 對手離開（bye）或房間不見了（lost）。還有沒重播完的回合時先不通知，等那些回合都演完（next 會 reject）
@@ -9439,8 +9683,11 @@ window.QF = {};
       closed = true;
       if (c.joined && !gone) push({ t: 'bye' });
       stop();
+      if (saved && saved.code === code) forget();      // 主動離開：不用再連回來
       if (active === c) active = null;
     }
+    // 打完了，或對手離開、房間不見了：不用再收，也不用再連回來
+    function finish() { stop(); if (saved && saved.code === code) forget(); }
 
     c.api = {
       send: push,
@@ -9453,11 +9700,16 @@ window.QF = {};
         });
       },
       gone: function () { return turns.length ? '' : gone; },
-      finish: stop,
+      finish: finish,
       close: close,
+      // 自己這一場答過的題目（結算畫面和當天的正確率要用）：跟著連回對戰的那一筆一起記，重新整理後才接得上
+      keep: function (data) { if (saved && saved.code === code) { saved.keep = data; remember(saved); } },
       onGone: null
     };
     c.setPeer = function (id) { peer = id; };
+    c.setPeers = function (ids) { peers = ids; peer = ids[0]; };      // 觀賽者：兩位玩家送的事件都收
+    c.markGone = leave;
+    c.inject = function (list) { turns = list.concat(turns); };      // 連回對戰：對手這一回合已經送過的畫面事件，放回去讓 battle.js 照著畫
     c.start = function () { plan(0); };
     if (active && active !== c) active.api.close();
     active = c;
@@ -9488,12 +9740,15 @@ window.QF = {};
   function cleanName(s) {
     return Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim()).slice(0, 8).join('');
   }
-  function skin(f) { return QF.SKIN_IDS.indexOf(f) >= 0 ? f : 'lion'; }
+  function skin(f) { return QF.SKIN_IDS.indexOf(f) >= 0 ? f : 'elephant'; }      // 鎖住的（還沒重畫的）角色不能用
   function side(x, fallback) { x = x && typeof x === 'object' ? x : {}; return { name: cleanName(x.name) || fallback, f: skin(x.f) }; }
 
   // ---------- 開打 ----------
   // mine＝自己是哪一邊（房主 0＝左邊、加入的人 1＝右邊）；local＝{ player, sets, guest }；st＝start 事件的內容
-  function begin(conn, mine, local, st) {
+  // re＝連回對戰（重新整理之後）：{ turns: 這一場到目前為止的每一回合, keep: 自己答過的題目 }，battle.js 會快轉到現在的局面
+  function begin(conn, mine, local, st, re) {
+    if (!re) remember({ code: conn.code, me: me, mine: mine, url: conn.url, at: Date.now(), ver: QF.VERSION,
+      pid: local.guest ? null : local.player.id, guest: local.guest ? { name: local.player.name, f: local.player.fighter } : null });
     var a = side(st.a, '房主'), b = side(st.b, '同學'), rounds = parseInt(st.rounds, 10);
     var sides = [{ fighter: a.f, name: a.name }, { fighter: b.f, name: b.name }];
     sides[1 - mine].remote = true;
@@ -9501,7 +9756,97 @@ window.QF = {};
     sides[mine].sets = local.sets;
     if (local.guest) sides[mine].guest = true;
     if (st.ver !== QF.VERSION) QF.toast('兩邊的遊戲版本不一樣，畫面可能會對不起來。打完這一場之後，請兩邊都重新整理網頁。');
-    QF.startBattle({ mode: 'net', net: conn.api, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2, sides: sides });
+    QF.startBattle({ mode: 'net', net: conn.api, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2, sides: sides, resume: re || null });
+  }
+
+  // 重新整理之後：有記著還沒打完的那一場，而且房間還在，就連回去。回傳 true＝已經接手畫面（主選單不用再畫）
+  function resume() {
+    var s = recall();
+    if (!s) return false;
+    var player = s.pid ? QF.findPlayer(s.pid) : null;
+    if ((s.url ? false : !home()) || (!s.guest && !player)) { forget(); return false; }
+    me = s.me;                                         // 用同一個代號：對手只聽這個代號送的事件
+    if (s.url) guestUrl = s.url;
+    saved = s;
+    var c = open(s.code, s.url || null, true, true), handed = false;
+    var note = h('div.msg', { text: '⏳ 正在連回房間 ' + s.code + '…' });
+    function fail(text) {
+      if (handed) return;
+      handed = true;
+      forget(); c.api.finish();
+      note.textContent = text;
+    }
+    c.onHistory = function (list) {
+      if (handed) return;
+      var host = s.mine === 0 ? me : String((c.cfg && c.cfg.host) || ''), st = null, peer = '', turns = [], left = false, mineLeft = false;
+      var drilling = '', tail = [];      // drilling＝最後一個回合是誰答錯、練習還沒做完（還沒送 'end'）；tail＝最後一個回合之後對手送的畫面事件
+      list.forEach(function (x) {
+        var d = x.d;
+        if (!st) {                                     // 先找到開打的那一個事件（房主送的 start，接受的是加入的這一位）
+          if (d.t === 'start' && x.from === host && typeof d.to === 'string' && (s.mine === 0 || d.to === me)) { st = d; peer = s.mine === 0 ? d.to : host; }
+          return;
+        }
+        if (x.from !== me && x.from !== peer) return;
+        if (d.t === 'turn') { turns.push({ i: (x.from === me) === (s.mine === 0) ? 0 : 1, d: d }); drilling = !d.ok && !d.miss && d.ans != null ? x.from : ''; tail = []; }
+        else if (d.t === 'v') {
+          if (d.a === 'end') { if (drilling === x.from) drilling = ''; tail = []; }
+          else if (x.from === peer) tail.push(d);
+        }
+        else if (d.t === 'bye') { if (x.from === me) mineLeft = true; else left = true; }
+      });
+      if (!st || !peer || mineLeft) { fail('這一場已經結束了，沒辦法連回去。'); return; }
+      var grade = st.grade === 'g1' ? 'g1' : 'g4', sets = s.mine === 0 ? hostSets(player) : guestSets(st.sets, grade);
+      if (!sets.length) { fail('這台裝置沒有學校進度的題組，沒辦法連回對戰。'); return; }
+      handed = true;
+      c.setPeer(peer);
+      if (left) c.markGone('bye');                     // 對手已經離開了：快轉完之後 battle.js 會顯示「對手離開了」
+      if (drilling === me) c.api.send({ t: 'v', a: 'end' });      // 自己答錯後的練習做到一半就重新整理：告訴對手「練習結束了」，對手才會接著打
+      else if (tail.length) c.inject(tail);
+      begin(c, s.mine, s.guest ? { guest: true, player: { id: 'net-guest', name: cleanName(s.guest.name) || '同學', fighter: skin(s.guest.f), grade: '', timeScale: 1, enScale: grade === 'g1' ? 2 : 1, sets: sets } }
+        : { player: player, sets: sets }, st, { turns: turns, keep: s.keep || null, watch: drilling === peer });
+    };
+    c.api.onGone = function () { fail('房間已經關了（開太久，或對戰已經結束），沒辦法連回去。'); };
+    QF.show(h('div.screen.netlobby',
+      h('div.topbar', h('h2', { text: '🌐 連回對戰' })),
+      h('div.card.netcard.wide', note,
+        h('div.dim', { text: '剛才的連線對戰還沒打完，正在接回原本的房間。' }),
+        h('button.btn', { text: '不連了，回主選單', onclick: function () { handed = true; c.api.close(); forget(); QF.showTitle(); } }))),
+      function () { if (!handed) c.api.finish(); });
+    c.start();
+    return true;
+  }
+
+  // ---------- 觀賽 ----------
+  // 家長 2026-12-26：「第二個進房間的人會是挑戰者，第三個後進房間的人則都成為觀賽者。」
+  // 房主開房間時選了「固定邀請連結（可以觀賽）」（房間的 cfg.watch），開打之後才進來的人、和沒被房主選到的人就變成觀賽者：
+  // 把房間裡從頭到現在的事件拿回來，快轉到現在的局面，之後兩位玩家的回合都照著重播。觀賽者不送任何事件，兩位玩家不會受影響。
+  function spectate(code, url, say) {
+    var c = open(code, url, false, true), handed = false;
+    function fail(text) { if (handed) return; handed = true; c.api.finish(); say(text); }
+    c.onHistory = function (list) {
+      if (handed) return;
+      var host = String((c.cfg && c.cfg.host) || ''), st = null, other = '', turns = [], left = false, drilling = '', tail = [];
+      list.forEach(function (x) {
+        var d = x.d;
+        if (!st) { if (d.t === 'start' && x.from === host && typeof d.to === 'string') { st = d; other = d.to; } return; }
+        if (x.from !== host && x.from !== other) return;
+        if (d.t === 'turn') { turns.push({ i: x.from === host ? 0 : 1, d: d }); drilling = !d.ok && !d.miss && d.ans != null ? x.from : ''; tail = []; }
+        else if (d.t === 'v') { if (d.a === 'end') { if (drilling === x.from) drilling = ''; tail = []; } else tail.push(d); }
+        else if (d.t === 'bye') left = true;
+      });
+      if (!st || !host || !other) { fail('這個房間現在不能觀賽。'); return; }
+      if (left) { fail('這一場已經結束了。等房主再開房間之後，再進來一次。'); return; }
+      handed = true;
+      c.setPeers([host, other]);
+      if (tail.length) c.inject(tail);
+      var a = side(st.a, '房主'), b = side(st.b, '同學'), rounds = parseInt(st.rounds, 10);
+      if (st.ver !== QF.VERSION) QF.toast('這台的遊戲版本和對戰的人不一樣，畫面可能會對不起來。');
+      QF.startBattle({ mode: 'net', net: c.api, spectate: true, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2,
+        sides: [{ fighter: a.f, name: a.name, remote: true }, { fighter: b.f, name: b.name, remote: true }], resume: { turns: turns, keep: null, watch: !!drilling } });
+    };
+    c.api.onGone = function () { fail('這個房間已經關了。'); };
+    c.start();
+    return c;
   }
 
   // ---------- 畫面小零件 ----------
@@ -9542,14 +9887,24 @@ window.QF = {};
   function showHost() {
     var kids = kidsOf(), pick = kids[0], busy = false;
     var who = h('div.fname', { text: QF.fighterName(pick.fighter) }), note = h('div.msg');
+    // 家長 2026-12-26：「開啟房間者，可以選擇開啟固定邀請連結與觀賽者，或是本次開啟房間使用隨機連結，給不熟悉的朋友。」
+    var fixed = true, kindNote = h('div.dim');
+    var kindA = h('button.btn', { text: '🔗 固定連結（可以觀賽）', onclick: function () { fixed = true; paintKind(); } });
+    var kindB = h('button.btn', { text: '🎲 這次用隨機連結', onclick: function () { fixed = false; paintKind(); } });
+    function paintKind() {
+      kindA.classList.toggle('cyan', fixed); kindB.classList.toggle('cyan', !fixed);
+      kindNote.textContent = fixed ? '固定連結：這位玩家每次開房間都是同一條連結，給熟的同學存起來就好。第二個進來的人是挑戰者，之後進來的人都是觀賽者。'
+        : '隨機連結：只有這一次能用，適合給不熟的朋友。只能一個人加入，不能觀賽。';
+    }
     function go() {
       if (busy) return;
       if (!hostSets(pick).length) { note.textContent = '這位玩家沒有學校進度的題組可以出，請先到「家長設定 → 題庫」看一下。'; return; }
       QF.needPin([pick], function () {
         busy = true; note.textContent = '開房間中…';
-        rpc(null, { act: 'new', key: QF.cloudKey ? QF.cloudKey() : '', cfg: { v: 1, host: me } }).then(function (res) {
+        var fix = fixed ? roomKey(pick) : '';
+        rpc(null, { act: 'new', key: QF.cloudKey ? QF.cloudKey() : '', fix: fix, cfg: { v: 1, host: me, watch: fixed } }).then(function (res) {
           busy = false;
-          if (res && res.ok && /^\d{5}$/.test(String(res.code))) { showRoom(pick, String(res.code), !!res.locked); return; }
+          if (res && res.ok && /^\d{5}$/.test(String(res.code))) { showRoom(pick, String(res.code), !!res.locked, fix); return; }
           note.textContent = res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
         }, function () { busy = false; note.textContent = '連不上雲端，請檢查網路後再試。'; });
       });
@@ -9564,18 +9919,33 @@ window.QF = {};
         }, true),
         who,
         h('div.dim', { text: '題目出這位玩家勾選的學校題組，作答照常記進他的學習紀錄。' }),
+        h('b', { text: '邀請連結要用哪一種？' }),
+        h('div.netkinds', kindA, kindB), kindNote,
         h('button.btn.big.pink', { text: '開房間', onclick: go }), note)));
+    paintKind();
+  }
+  // 固定邀請連結用的代號：每位玩家一個，第一次用到的時候產生，跟著玩家設定一起存（各台裝置同步之後是同一個）
+  function roomKey(p) {
+    if (!/^[a-z0-9]{12}$/.test(String(p.room || ''))) {
+      var a = new Uint8Array(12), s = '';
+      try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256); }
+      for (var j = 0; j < 12; j++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(a[j] % 36);
+      p.room = s;
+      QF.save();
+    }
+    return p.room;
   }
 
   // 房間開好了：秀出房號，等人加入。locked＝後端回報「有設通關密語」，這時才給邀請連結
-  function showRoom(player, code, locked) {
+  // fix＝固定邀請連結的代號（有的話連結用它，沒有就用這一次的房號）
+  function showRoom(player, code, locked, fix) {
     var conn = open(code, null, true), handed = false, joins = [], left = {};
     var exec = ownExec(), pub = String(window.QF_PUBLIC_URL || (location.origin + location.pathname));
     var status = h('div.msg', { text: '⏳ 等同學加入…' }), share;
     if (locked && exec) {
-      var link = pub + '#join=' + encodeURIComponent(exec) + '~' + code, copied = h('div.dim');
+      var link = pub + '#join=' + encodeURIComponent(exec) + '~' + (fix ? 'f' + fix : code), copied = h('div.dim');
       var box = h('input', { type: 'text', readonly: 'readonly', value: link, onclick: function () { box.select(); } });
-      share = [h('b', { text: '給同學的邀請連結' }),
+      share = [h('b', { text: fix ? '給同學的固定邀請連結（每次開房間都是這一條）' : '給同學的邀請連結（只有這一次能用）' }),
         h('div.netlink', box, h('button.btn', { text: '複製', onclick: function () {
           function ok() { copied.textContent = '已經複製了，貼給同學就可以。'; }
           function byHand() {
@@ -9585,7 +9955,8 @@ window.QF = {};
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, byHand); else byHand();
         } })),
         copied,
-        h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' })];
+        h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' +
+          (fix ? '第二個進來的人是挑戰者，之後進來的人都是觀賽者；房間沒開的時候，連結進不來。' : '') })];
     } else if (locked) {
       share = h('div.dim', { text: '這個版本的遊戲不知道自己的雲端網址，沒辦法產生給同學的連結；家裡的另一台裝置可以直接輸入房號加入。' });
     } else {
@@ -9627,11 +9998,13 @@ window.QF = {};
   // 加入房間。家裡的裝置：輸入房號、選是誰要上場；訪客（用邀請連結開的）：房號已經帶好了，輸入暱稱、選外型
   function showJoin() {
     var guest = !!guestUrl, url = guestUrl, kids = guest ? [] : kidsOf(), pick = kids[0];
-    var look = guest ? QF.pick(QF.EXTRA_IDS) : pick.fighter, conn = null, handed = false, sent = false;
-    var codeIn = h('input.passin.codein', { type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '5 位數房號', value: invite || '' });
+    var look = guest ? QF.pick(QF.SKIN_IDS.filter(function (id) { return QF.FIGHTER_IDS.indexOf(id) < 0; })) : pick.fighter, conn = null, handed = false, sent = false;
+    var fixTok = /^f/.test(invite || '') ? String(invite).slice(1) : '';      // 用固定邀請連結來的：房號要先問後端
+    var codeIn = h('input.passin.codein', { type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '5 位數房號', value: fixTok ? '' : invite || '' });
+    var watching = null;      // 變成觀賽者之後的那一條連線
     var nameIn = guest ? h('input.passin', { type: 'text', maxlength: 8, autocomplete: 'off', placeholder: '你的暱稱（最多 8 個字）' }) : null;
     var who = h('div.fname', { text: guest ? QF.FIGHTERS[look].animal : QF.fighterName(look) }), note = h('div.msg');
-    var btn = h('button.btn.big.pink', { text: '加入', onclick: go });
+    var btn = h('button.btn.big.pink', { text: '加入', onclick: go }), finding = false;
     invite = null;
 
     function fail(text) {
@@ -9640,11 +10013,27 @@ window.QF = {};
     }
     function go() {
       var code = codeIn.value.replace(/\D/g, ''), nick = guest ? cleanName(nameIn.value) : '';
-      if (conn) return;
-      if (code.length !== 5) { note.textContent = '請輸入 5 位數的房號。'; return; }
+      if (conn || finding || watching) return;
+      if (!fixTok && code.length !== 5) { note.textContent = '請輸入 5 位數的房號。'; return; }
       if (guest && !nick) { note.textContent = '請先輸入暱稱。'; return; }
-      if (guest) enter(code, { guest: true, name: nick, f: look });
-      else QF.needPin([pick], function () { enter(code, { player: pick, name: QF.fighterName(pick.fighter), f: pick.fighter }); });
+      function inside(c5) {
+        if (guest) enter(c5, { guest: true, name: nick, f: look });
+        else QF.needPin([pick], function () { enter(c5, { player: pick, name: QF.fighterName(pick.fighter), f: pick.fighter }); });
+      }
+      if (!fixTok) { inside(code); return; }
+      finding = true; btn.disabled = true; note.textContent = '找房間中…';
+      rpc(url, { act: 'find', fix: fixTok }).then(function (res) {
+        finding = false; btn.disabled = false;
+        if (res && res.ok && /^\d{5}$/.test(String(res.code))) { note.textContent = ''; inside(String(res.code)); }
+        else note.textContent = '房主現在還沒有開房間。等房主開好之後，再按一次「加入」。';
+      }, function () { finding = false; btn.disabled = false; note.textContent = '連不上，請檢查網路後再按一次「加入」。'; });
+    }
+    // 房間已經開打了（或房主選的是別人）：房主有開放觀賽就變成觀賽者，沒有就是滿了
+    function lookOn(code, c) {
+      if (!c.cfg || !c.cfg.watch) { fail('房間已經滿了。'); return; }
+      if (conn) { conn.api.close(); conn = null; }
+      btn.disabled = true; note.textContent = '👀 對戰已經開始了，進入觀賽…';
+      watching = spectate(code, url, function (text) { watching = null; sent = false; btn.disabled = false; note.textContent = text; });
     }
     function enter(code, local) {
       var ready = false, full = false, shut = false, c = open(code, url, false);
@@ -9670,7 +10059,7 @@ window.QF = {};
       c.onBatch = function () {
         if (conn !== c || handed) return;
         if (!c.cfg || !c.cfg.host) { fail('這個房間不能加入，請房主重新開一間。'); return; }
-        if (full) { fail('房間已經滿了。'); return; }
+        if (full) { lookOn(code, c); return; }
         if (shut) { fail('房主已經離開，這個房間關了。'); return; }
         if (!ready) {
           ready = true; sent = true; c.joined = true;
@@ -9685,7 +10074,7 @@ window.QF = {};
     QF.show(h('div.screen.netlobby',
       topbar('🚪 加入房間', function () { if (guest) QF.showTitle(); else showLobby(); }),
       h('div.card.netcard.wide',
-        h('b', { text: '房號' }), codeIn,
+        fixTok ? h('b', { text: '🔗 用固定邀請連結進來的：不用輸入房號' }) : [h('b', { text: '房號' }), codeIn],
         guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: '選一個角色' })] : h('b', { text: '誰要上場？' }),
         guest ? faces(QF.SKIN_IDS, look, function (id) { look = id; who.textContent = QF.FIGHTERS[id].animal; })
               : faces(kids.map(function (p) { return p.fighter; }), look, function (id) {
@@ -9693,7 +10082,7 @@ window.QF = {};
         who,
         h('div.dim', { text: guest ? '題目是學校進度的題目；你在這裡的作答不會被記錄下來。' : '題目照房主那邊的學校題組出，作答照常記進這位玩家的學習紀錄。' }),
         btn, note)),
-      function () { if (conn && !handed) conn.api.close(); });
+      function () { if (conn && !handed) conn.api.close(); });      // 觀賽的連線交給對戰畫面了（回主選單時 drop 會關），這裡不用管
     codeIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     if (nameIn) nameIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
@@ -9710,6 +10099,7 @@ window.QF = {};
     drop();                                            // 回主選單：連線一定關掉、不再收事件
     title.apply(QF, arguments);
     if (!document.querySelector('#app .screen.title .menu')) return;      // 還停在通關密語的畫面
+    if (resume()) return;                                                 // 重新整理之前有一場還沒打完：連回去
     if (invite && canNet()) { showJoin(); return; }                       // 用邀請連結開的：直接進「加入房間」
     paint();
   };
