@@ -737,7 +737,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(12)';
+  QF.VERSION = '2026.12.26(13)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -883,30 +883,143 @@ window.QF = {};
     return u;
   }
   try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (e) { /* 語音清單要先問一次，之後才拿得到 */ }
-  QF.speak = function (text, lang, rate) {
+
+  // ---------- 錄好的英文發音（第 13 版）----------
+  // 家長 2026-12-26：「英文發音還有沒有別的能選擇，連我聽Ant都會聽成Egg」→ 聽過 ant／egg／chair 的樣本後說「夠清楚，全面錄」。
+  // 題庫裡會念的英文（單字、日常用語、26 個字母）先錄成音檔（tools\make-audio.ps1，清單在 QF.CLIPS，js\audio.js），
+  // 每台裝置播的是同一個聲音。710 個音檔包成兩個檔放在公開網站（audio\clips-fast.js 正常速度＋字母、clips-slow.js 慢速），
+  // 開啟遊戲後在背景下載一次（瀏覽器會留著），之後播放不用再等網路。還沒下載完之前先用裝置語音。
+  // 沒錄到的字（家長自己加的題目）、音檔拿不到、或這台裝置不讓網頁自己播聲音時，照舊用裝置內建的語音念。
+  // 家長設定可以改回裝置的語音：options.accent＝'device'（美式）或 'en-GB'（英式）；其他值＝用錄音。
+  QF.clipsOn = function () { var a = QF.state && QF.state.options && QF.state.options.accent; return !!QF.CLIPS && a !== 'device' && a !== 'en-GB'; };
+  function clipBase() { var b = QF.ART && QF.ART.base; return b ? String(b).replace(/art\/$/, 'audio/') : 'audio/'; }
+  // 兩包音檔下載進來後放在這裡：{ fast: { 檔名: 'base64…' }, slow: { … } }
+  var clipData = window.QF_CLIP_DATA = window.QF_CLIP_DATA || {}, clipsAsked = false;
+  function loadClips() {
+    if (clipsAsked || !QF.CLIPS) return;
+    clipsAsked = true;
+    ['fast', 'slow'].forEach(function (n) {
+      try { var s = document.createElement('script'); s.src = clipBase() + 'clips-' + n + '.js'; s.async = true; document.head.appendChild(s); } catch (e) { /* 拿不到就用裝置語音 */ }
+    });
+  }
+  try { window.addEventListener('load', function () { setTimeout(loadClips, 600); }); } catch (e) { /* 同上 */ }
+  // 慢速那一包還沒下載完時先播正常速度的（聲音一致比較重要）
+  function clipUrl(name, slow) {
+    var b = (slow && clipData.slow && clipData.slow[name]) || (clipData.fast && clipData.fast[name]);
+    return b ? 'data:audio/mpeg;base64,' + b : '';
+  }
+  // 這段話要播哪幾個音檔（'' ＝停一下）；沒有錄音（或還沒下載完）就回傳 null
+  function clipPlan(text, rate, always) {
+    if (!QF.CLIPS || !(always || QF.clipsOn())) return null;
+    loadClips();
+    var k = String(text == null ? '' : text).trim().toLowerCase().replace(/\s+/g, ' '), name = QF.CLIPS[k], list;
+    if (name) list = [clipUrl(name, rate && rate <= 0.7)];
+    // 「a, n, t」：答錯時一個字母一個字母念；「.」是單字中間的空格，連字號和撇號也只停一下
+    else if (/^[a-z.'-](, [a-z.'-])+$/.test(k)) list = k.split(', ').map(function (c) { return /[a-z]/.test(c) ? clipUrl('letter-' + c) || null : ''; });
+    return list && list.every(function (u) { return u !== null; }) && list[0] ? list : null;
+  }
+  var player = null, playSeq = 0, unlocked = false;
+  function getPlayer() { if (!player) { player = new Audio(); player.preload = 'auto'; } return player; }
+  function stopClips() { playSeq++; if (player) { try { player.pause(); } catch (e) { /* 沒在播 */ } } }
+  // 依序播完回傳 true；第一個音檔就播不出來回傳 false（呼叫的人改用裝置語音）；中途被新的一句話打斷也算 true（不用補念）
+  function playClips(list) {
+    var my = ++playSeq, a = getPlayer(), i = 0;
+    return new Promise(function (done) {
+      function next() {
+        if (my !== playSeq || i >= list.length) { done(true); return; }
+        var u = list[i++], fin = false, timer;
+        if (!u) { setTimeout(next, 260); return; }
+        function end(ok) {
+          if (fin) return;
+          fin = true; clearTimeout(timer); a.onended = a.onerror = null;
+          if (my !== playSeq) { done(true); return; }
+          if (!ok) { try { a.pause(); } catch (e) { /* 同上 */ } if (i === 1) { done(false); return; } }
+          setTimeout(next, list.length > 1 ? 140 : 0);
+        }
+        a.onended = function () { end(true); }; a.onerror = function () { end(false); };
+        timer = setTimeout(function () { end(false); }, 8000);      // 網路太慢、一直沒播完：不要卡住
+        try { a.src = u; var p = a.play(); if (p && p.catch) p.catch(function () { end(false); }); } catch (e) { end(false); }
+      }
+      next();
+    });
+  }
+  // iPad／手機：網頁要在手指點過之後才能自己播聲音，而且認的是「同一個播放器」。所以第一次點畫面時先讓播放器播一小段沒有聲音的音檔，
+  // 之後出題時才播得出來。沒成功就下一次點再試。
+  function unlock() {
+    if (unlocked || !QF.CLIPS) return;
     try {
-      if (!QF.state.options.voice || !window.speechSynthesis) return;
-      speechSynthesis.cancel();
-      var u = utter(text, lang, rate || (lang ? 0.95 : 0.85));
-      speechSynthesis.speak(u);
-    } catch (e) { /* 這台裝置沒有語音就安靜略過 */ }
+      var a = getPlayer(), n = 400, hd = [82, 73, 70, 70, 36 + n, (36 + n) >> 8, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 64, 31, 0, 0, 64, 31, 0, 0, 1, 0, 8, 0, 100, 97, 116, 97, n & 255, n >> 8, 0, 0], s = '';
+      if (!a.paused) return;                                  // 正在播真的音檔，不打斷
+      hd.forEach(function (b) { s += String.fromCharCode(b & 255); });
+      for (var j = 0; j < n; j++) s += String.fromCharCode(128);
+      a.src = 'data:audio/wav;base64,' + btoa(s);
+      var p = a.play();
+      if (p && p.then) p.then(function () { unlocked = true; }, function () { /* 下次再試 */ }); else unlocked = true;
+    } catch (e) { /* 這台不行就算了，會退回裝置語音 */ }
+  }
+  try { ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, true); }); } catch (e) { /* 同上 */ }
+  function hushDevice() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* 同上 */ } }
+  // 家長設定的試聽：直接播錄音（不管現在選的是哪一種），回傳「有沒有這個字的錄音」
+  QF.playClip = function (text, rate) {
+    var plan = clipPlan(text, rate, true);
+    stopClips(); hushDevice();
+    if (plan) playClips(plan);
+    return !!plan;
   };
-  QF.hush = function () { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* 同上 */ } };
+
+  QF.speak = function (text, lang, rate) {
+    function device() {
+      try {
+        if (!window.speechSynthesis) return;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utter(text, lang, rate || (lang ? 0.95 : 0.85)));
+      } catch (e) { /* 這台裝置沒有語音就安靜略過 */ }
+    }
+    try {
+      if (!QF.state.options.voice) return;
+      var plan = lang ? null : clipPlan(text, rate);
+      stopClips();
+      if (!plan) { device(); return; }
+      hushDevice();
+      playClips(plan).then(function (ok) { if (!ok) device(); });
+    } catch (e) { /* 同上 */ }
+  };
+  QF.hush = function () { stopClips(); hushDevice(); };
   // 「念完才往下走」的版本，回傳 Promise。口說題的帶念一定要出聲，所以 force＝不管「語音」開關都念。
   // 有些裝置念完不會通知，所以另外用字數估一個時間保底，流程不會卡住。
   QF.speakThen = function (text, lang, force, rate) {
     return new Promise(function (done) {
       var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+      function device() {
+        try {
+          if (!window.speechSynthesis) { setTimeout(end, force ? 900 : 0); return; }
+          speechSynthesis.cancel();
+          var r = rate || (lang ? 0.95 : 0.8), u = utter(text, lang, r);
+          u.onend = end; u.onerror = end;
+          speechSynthesis.speak(u);
+          setTimeout(end, (1500 + String(text).length * 140) / Math.min(1, r / 0.8));   // 放慢念的時候，保底時間跟著拉長
+        } catch (e) { end(); }
+      }
       try {
-        if ((!force && !QF.state.options.voice) || !window.speechSynthesis) { setTimeout(end, force ? 900 : 0); return; }
-        speechSynthesis.cancel();
-        var r = rate || (lang ? 0.95 : 0.8), u = utter(text, lang, r);
-        u.onend = end; u.onerror = end;
-        speechSynthesis.speak(u);
-        setTimeout(end, (1500 + String(text).length * 140) / Math.min(1, r / 0.8));   // 放慢念的時候，保底時間跟著拉長
+        if (!force && !QF.state.options.voice) { setTimeout(end, 0); return; }
+        var plan = lang ? null : clipPlan(text, rate);
+        stopClips();
+        if (!plan) { device(); return; }
+        hushDevice();
+        playClips(plan).then(function (ok) { if (ok) end(); else device(); });   // 錄音播不出來：改用裝置語音念
+        setTimeout(end, 9000 + plan.length * 1500);
       } catch (e) { end(); }
     });
   };
+})(window.QF);
+
+</script>
+<script>
+/* Generated by tools\make-audio.ps1 - do not edit by hand.
+   Recorded English clips (audio\<name>.mp3, slow: <name>-s.mp3, letters: letter-a.mp3 ...). Read by QF.speak / QF.speakThen in core.js. */
+(function (QF) {
+  'use strict';
+  QF.CLIPS = {"book":"book","apple":"apple","school":"school","teacher":"teacher","pencil":"pencil","water":"water","happy":"happy","friend":"friend","family":"family","tiger":"tiger","bookstore":"bookstore","pet shop":"pet-shop","temple":"temple","playground":"playground","swimming pool":"swimming-pool","market":"market","sports field":"sports-field","toy shop":"toy-shop","rulers":"rulers","spiders":"spiders","candles":"candles","jump ropes":"jump-ropes","boats":"boats","balls":"balls","flowers":"flowers","beetles":"beetles","banana":"banana","bear":"bear","blocks":"blocks","chair":"chair","elephant":"elephant","grape":"grape","guava":"guava","hippo":"hippo","jacket":"jacket","kite":"kite","koala":"koala","lion":"lion","orange":"orange","sunny":"sunny","rainy":"rainy","cloudy":"cloudy","windy":"windy","hot":"hot","warm":"warm","cool":"cool","cold":"cold","angry":"angry","sad":"sad","tired":"tired","hungry":"hungry","thirsty":"thirsty","full":"full","apples":"apples","bananas":"bananas","oranges":"oranges","watermelons":"watermelons","hamburgers":"hamburgers","hot dogs":"hot-dogs","sandwiches":"sandwiches","juice":"juice","milk":"milk","tea":"tea","cake":"cake","ice cream":"ice-cream","pizza":"pizza","rice":"rice","sixteen":"sixteen","seventeen":"seventeen","eighteen":"eighteen","nineteen":"nineteen","twenty":"twenty","big":"big","box":"box","pig":"pig","pen":"pen","dot":"dot","duck":"duck","dig":"dig","ten":"ten","gum":"gum","gap":"gap","cap":"cap","cut":"cut","van":"van","vet":"vet","fan":"fan","fat":"fat","fun":"fun","zip":"zip","sip":"sip","sock":"sock","moon cake":"moon-cake","pomelo":"pomelo","hello!":"hello","good morning.":"good-morning","goodbye.":"goodbye","see you.":"see-you","thank you.":"thank-you","you're welcome.":"you-re-welcome","who's next?":"who-s-next","it's my turn.":"it-s-my-turn","be quiet, please.":"be-quiet-please","listen!":"listen","look!":"look","stand up, please.":"stand-up-please","sit down, please.":"sit-down-please","how are you?":"how-are-you","i'm fine.":"i-m-fine","one":"one","two":"two","three":"three","four":"four","five":"five","six":"six","seven":"seven","eight":"eight","nine":"nine","ant":"ant","alligator":"alligator","ball":"ball","bus":"bus","cat":"cat","car":"car","cup":"cup","dog":"dog","door":"door","egg":"egg","elbow":"elbow","fish":"fish","fox":"fox","goat":"goat","girl":"girl","hen":"hen","hat":"hat","horse":"horse","insect":"insect","igloo":"igloo","ink":"ink","jet":"jet","jam":"jam","key":"key","king":"king","leg":"leg","lemon":"lemon","monkey":"monkey","moon":"moon","nose":"nose","net":"net","ox":"ox","octopus":"octopus","olive":"olive","ship":"ship","shop":"shop","sheep":"sheep","shoes":"shoes","chicken":"chicken","cheese":"cheese","chocolate":"chocolate","thin":"thin","thumb":"thumb","thank":"thank","whale":"whale","white":"white","wheel":"wheel","phone":"phone","photo":"photo","blue":"blue","black":"black","block":"block","bread":"bread","brown":"brown","brush":"brush","clock":"clock","cloud":"cloud","class":"class","crab":"crab","cry":"cry","crown":"crown","dress":"dress","drink":"drink","drum":"drum","flag":"flag","flower":"flower","fly":"fly","frog":"frog","fruit":"fruit","glass":"glass","glue":"glue","glove":"glove","green":"green","grass":"grass","plane":"plane","plate":"plate","play":"play","prince":"prince","present":"present","price":"price","tree":"tree","train":"train","truck":"truck","star":"star","stop":"stop","stone":"stone","spoon":"spoon","spider":"spider","sport":"sport","sky":"sky","skate":"skate","skirt":"skirt","sleep":"sleep","slide":"slide","slow":"slow","smile":"smile","small":"small","smell":"smell","snake":"snake","snow":"snow","snail":"snail","swim":"swim","sweet":"sweet","swing":"swing","bat":"bat","man":"man","map":"map","nap":"nap","bag":"bag","tag":"tag","pin":"pin","win":"win","chin":"chin","sit":"sit","hit":"hit","kit":"kit","lip":"lip","hop":"hop","mop":"mop","top":"top","pot":"pot","log":"log","bug":"bug","mug":"mug","hug":"hug","sun":"sun","run":"run","nut":"nut","hut":"hut","wet":"wet","bed":"bed","red":"red","rock":"rock","luck":"luck","lake":"lake","bake":"bake","ring":"ring","sing":"sing","tall":"tall","wall":"wall","day":"day","say":"say","bee":"bee","good afternoon.":"good-afternoon","come here, please.":"come-here-please","good job!":"good-job","are you ready?":"are-you-ready","yes.":"yes","no.":"no","queen":"queen","rabbit":"rabbit","turtle":"turtle","umbrella":"umbrella","vest":"vest","yo-yo":"yo-yo","zebra":"zebra","panda":"panda","pear":"pear","quiet":"quiet","quiz":"quiz","robot":"robot","rain":"rain","toy":"toy","up":"up","under":"under","uncle":"uncle","window":"window","watermelon":"watermelon","wolf":"wolf","yellow":"yellow","yes":"yes-2","zoo":"zoo","zero":"zero","pineapple":"pineapple","thirty":"thirty","forty":"forty","fifty":"fifty","twenty-five":"twenty-five","thirty-five":"thirty-five","forty-five":"forty-five","fifty-five":"fifty-five","drinking":"drinking","eating":"eating","reading":"reading","sleeping":"sleeping","writing":"writing","running":"running","swimming":"swimming","bathroom":"bathroom","bedroom":"bedroom","dining room":"dining-room","living room":"living-room","kitchen":"kitchen","yard":"yard","desk":"desk","table":"table","computer":"computer","on":"on","in":"in","by":"by","cape":"cape","tap":"tap","tape":"tape","hate":"hate","pet":"pet","web":"web","these":"these","chinese":"chinese","time":"time","bike":"bike","ride":"ride","not":"not","hope":"hope","note":"note","rose":"rose","tub":"tub","cute":"cute","tube":"tube","mute":"mute","cube":"cube","easter":"easter","bunny":"bunny","basket":"basket","name":"name"};
 })(window.QF);
 
 </script>
@@ -6077,14 +6190,24 @@ window.QF = {};
         hit: { f: 'cat-king-hit', a: 0.698, k: 0.98, dx: -6 } }
     },
     // 老鼠米米：個子小（fighters.js 的 scale 0.84 會再把整隻縮小），出招是往前一指、呼叫鼠夥伴
+    //   本人型態（家長 2026-12-26：「大象、老鼠、龍都沒有製作好人形。請製作完成。」）：原創的小女孩，同一套淺藍連帽上衣、白短褲、頭上的蝴蝶結
     mouse: {
+      human: { h: 226, pbox: [40, 36, 116],
+        idle: { f: 'mouse-human-idle', a: 0.539 },
+        atk: { f: 'mouse-human-atk', a: 0.708, k: 0.98, dx: 14 },
+        hit: { f: 'mouse-human-hit', a: 0.745, k: 0.99, dx: -8 } },
       beast: { h: 250, pbox: [40, 14, 120],
         idle: { f: 'mouse-beast-idle', a: 0.587 },
         atk: { f: 'mouse-beast-atk', a: 0.814, k: 0.98, dx: 16 },
         hit: { f: 'mouse-beast-hit', a: 0.768, k: 1.00, dx: -6 } }
     },
     // 大象阿壯：圓壯結實，出招是壓低身體衝撞出拳、鼻子往前甩
+    //   本人型態：原創的圓壯小男孩，同一套橘紅背心、深灰短褲、拳擊繃帶
     elephant: {
+      human: { h: 232, pbox: [36, 30, 116],
+        idle: { f: 'elephant-human-idle', a: 0.618 },
+        atk: { f: 'elephant-human-atk', a: 0.858, k: 0.95, dx: 14 },
+        hit: { f: 'elephant-human-hit', a: 0.720, k: 0.98, dx: -8 } },
       beast: { h: 252, pbox: [42, 10, 116],
         idle: { f: 'elephant-beast-idle', a: 0.723 },
         atk: { f: 'elephant-beast-atk', a: 0.933, k: 0.96, dx: 16 },
@@ -6092,7 +6215,12 @@ window.QF = {};
     },
     // 暴龍雷克斯（家長 2026-12-26：「角色優先做暴龍，並為其再創造下一型態類似西方"噴火飛龍"，攻擊方式則是噴射火焰」）
     //   動物型態：橘色小暴龍、紅色拳擊短褲，出招是張大嘴往前吼。王者型態：紅鱗金翼的噴火飛龍，出招是身體前傾張嘴（火焰另外一張圖，FX.fire）
+    //   本人型態：原創的橘色刺刺頭小男孩，同一條紅色拳擊短褲、拳擊繃帶，出招一樣是張大嘴往前吼
     trex: {
+      human: { h: 232, pbox: [38, 30, 116],
+        idle: { f: 'trex-human-idle', a: 0.586 },
+        atk: { f: 'trex-human-atk', a: 0.799, k: 0.93, dx: 14 },
+        hit: { f: 'trex-human-hit', a: 0.716, k: 1.01, dx: -8 } },
       beast: { h: 250, pbox: [52, 8, 112],
         idle: { f: 'trex-beast-idle', a: 0.720 },
         atk: { f: 'trex-beast-atk', a: 0.942, k: 0.93, dx: 16 },
@@ -8923,16 +9051,21 @@ window.QF = {};
       note.textContent = '這台裝置的英文聲音——美式：' + names('en-US') + '；英式：' + names('en-GB') + '。聲音是每台裝置內建的，平板和電腦聽起來會不一樣；如果美式和英式聽起來一模一樣，代表這台裝置沒有其中一種聲音。';
     }
     function say(lang, rate) { QF.speakThen(inp.value.trim() || 'dot', lang, true, rate); setTimeout(show, 400); }
+    // 第 13 版：錄好的發音（家長 2026-12-26：「夠清楚，全面錄」）。只有題庫裡的字有錄音
+    function clip(rate) { if (!QF.playClip(inp.value.trim() || 'dot', rate)) QF.toast('這個字沒有錄音（只有題庫裡的英文有），遊戲裡會改用這台裝置的聲音念。'); }
     show();
     return h('div.accentbox',
-      h('div.sub2', { text: '英文發音試聽：輸入單字或句子，按按鈕聽這台裝置念出來的聲音（🐢＝聽音題放慢念的速度）。' }),
+      h('div.sub2', { text: '英文發音試聽：輸入單字或句子，按按鈕聽聽看（🐢＝聽音題放慢念的速度）。🎙 是事先錄好的發音，每台裝置都一樣；🔊 是這台裝置自己的聲音。' }),
       h('div.frow',
         lab('要念的英文', inp),
+        h('button.btn.sm.cyan', { text: '🎙 錄音', onclick: function () { clip(0); } }),
+        h('button.btn.sm.cyan', { text: '🐢 錄音（慢）', onclick: function () { clip(QF.SLOW); } }),
         h('button.btn.sm', { text: '🔊 美式', onclick: function () { say('en-US', 0.8); } }),
         h('button.btn.sm', { text: '🐢 美式（慢）', onclick: function () { say('en-US', QF.SLOW); } }),
         h('button.btn.sm', { text: '🔊 英式', onclick: function () { say('en-GB', 0.8); } }),
         h('button.btn.sm', { text: '🐢 英式（慢）', onclick: function () { say('en-GB', QF.SLOW); } }),
-        lab('遊戲裡的英文發音', sel([['en-US', '美式（預設）'], ['en-GB', '英式']], QF.enLang(), function (v) { o.accent = v; QF.save(); }))),
+        lab('遊戲裡的英文發音', sel([['en-US', '錄好的美式發音（預設，每台都一樣）'], ['device', '這台裝置的美式聲音'], ['en-GB', '這台裝置的英式聲音']],
+          o.accent === 'en-GB' || o.accent === 'device' ? o.accent : 'en-US', function (v) { o.accent = v; QF.save(); }))),
       note);
   }
 
