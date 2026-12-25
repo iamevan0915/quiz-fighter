@@ -140,6 +140,8 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 /* 第十版 更新3：主選單「可以挑幾件道具」改成那位玩家的角色頭上的對話框（--sc＝角色的身高倍數，對話框貼在頭頂上方） */
 .lineup.hasbubble { margin-top: 34px; }
 .lineup-f { position: relative; }
+.lineup-f .fwrap.swap > * { animation: lineswap .5s ease-out; }      /* 主選單的角色每 3 秒換一次型態：先亮一下再顯示 */
+@keyframes lineswap { 0% { filter: brightness(3) saturate(.2); opacity: .25; } 100% { filter: none; opacity: 1; } }
 .pickbubble { position: absolute; left: 50%; bottom: calc(100% * var(--sc, 1) - 3%); transform: translateX(-50%); z-index: 3; white-space: nowrap;
   padding: 6px 12px; border-radius: 14px; border: 3px solid var(--ol); background: #fff3b0; color: #15132e; font: inherit; font-weight: 900; font-size: 15px;
   box-shadow: 0 0 0 3px var(--yellow); cursor: pointer; animation: bubblebob 1.1s ease-in-out infinite alternate; }
@@ -296,6 +298,9 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx { position: absolute; pointer-events: none; }
 .afx.bit { font-size: 30px; font-weight: 900; line-height: 1; -webkit-text-stroke: 3px var(--ol); paint-order: stroke fill; }      /* 四散的星星、灰塵 */
 .afx.roar { width: 92px; height: 164px; border-radius: 50%; border: 13px solid transparent; border-right-color: #ffd23f; box-shadow: inset -7px 0 0 #ff7a1a; filter: drop-shadow(0 0 2px #b3122e) drop-shadow(0 0 9px #ff7a1a); }   /* 一道弧形的聲波（外黃內橘） */
+.afx.fire { transform-origin: 0 50%; filter: drop-shadow(0 0 10px rgba(255, 140, 30, .85)); }      /* 噴火飛龍的火：左端釘在嘴巴上（battle.js 的 dragonFire） */
+.afx.fire img { width: 100%; height: 100%; display: block; }
+.afx.fire:empty { background: radial-gradient(ellipse at 70% 50%, #fff6b0 0, #ffd23f 28%, #ff8a1e 58%, #e5484d 80%, transparent 82%); border-radius: 8% 55% 55% 8% / 50%; }
 .afx.pal { width: 84px; height: 102px; }      /* 老鼠叫來的小夥伴（整隻小老鼠） */
 .afx.slash, .afx.bite { width: 230px; height: 230px; margin: -115px 0 0 -115px; }
 .afx.slash svg, .afx.bite svg { width: 100%; height: 100%; overflow: visible; display: block; }
@@ -728,7 +733,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(10) 更新13';
+  QF.VERSION = '2026.12.26(11)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -932,7 +937,11 @@ window.QF = {};
   // 第十版 更新9（家長 2026-12-25：「兇悍跟地獄級的攻擊力都要現有的傷害分別增加1.2倍跟1.5倍」）：
   // 電腦對手是「強悍」時，電腦每一擊的傷害乘 1.2；「地獄級」乘 1.5。溫柔、普通不變；孩子自己的攻擊力不變。
   // 乘在電腦算好的傷害上（含爆擊），之後才扣孩子防具擋掉的滴數、才算防禦題擋下多少。
-  QF.CPU_POW = { hard: 1.2, hell: 1.5 };
+  // 家長 2026-12-26：「地獄級的1.5倍修改為1.4倍」
+  QF.CPU_POW = { hard: 1.2, hell: 1.4 };
+  // 家長 2026-12-26：「玩家只要處於變身的第三型態，攻擊力都會是現在第三型態的1.1倍(電腦則依照現在標準)」
+  // 玩家（不含電腦）在王者型態時，每一擊再乘這個倍率（疊在動物型態的爆擊上面）。剛好這一題變身成王者的，這一擊就算。
+  QF.KING_BONUS = 1.1;
   QF.cpuPow = function (cpu) { return QF.CPU_POW[cpu] || 1; };
   // 自己連續答錯幾題之後，對手打過來時會多一題「防禦題」（多一次練習的機會）
   QF.DEFEND_AT = 2;
@@ -956,7 +965,7 @@ window.QF = {};
     return floor + (1 - floor) * (1 - late);
   };
 
-  // 一次攻擊的最終傷害 = 攻擊力（6～14）×（必殺技 1.5～2.5 倍）×（動物型態爆擊 QF.BEAST_BONUS 倍）
+  // 一次攻擊的最終傷害 = 攻擊力（6～14）×（必殺技 1.5～2.5 倍）×（動物型態爆擊 QF.BEAST_BONUS 倍）×（玩家王者型態 QF.KING_BONUS 倍，o.king）
   // o.score 可以直接給速度分數（電腦出招用）；否則用 o.usedRatio 和 o.level 算
   QF.calcDamage = function (o) {
     var s = typeof o.score === 'number' ? o.score : Number(QF.speedScore(o.usedRatio, o.level));
@@ -965,7 +974,7 @@ window.QF = {};
     var base = QF.DMG_MIN + (QF.DMG_MAX - QF.DMG_MIN) * s;
     var skill = o.special ? QF.SKILL_MIN + (QF.SKILL_MAX - QF.SKILL_MIN) * s : 1;
     return {
-      damage: Math.max(1, Math.round(base * skill * (o.beast ? QF.BEAST_BONUS : 1))),
+      damage: Math.max(1, Math.round(base * skill * (o.beast ? QF.BEAST_BONUS : 1) * (o.king ? QF.KING_BONUS : 1))),
       base: Math.round(base), skill: Math.round(skill * 10) / 10, score: s
     };
   };
@@ -982,14 +991,15 @@ window.QF = {};
   var OL = '#2b2230';   // 統一的深色外框線，讓四個角色看起來是同一套畫風
   var seq = 0;
 
-  // 命名規則：家人名字的最後一個字換成本命動物（suffix）。name 是預設名字；
+  // 命名規則：家人的名字拿掉姓、最後一個字換成本命動物（suffix）：三個字的名字 → 「子狼」。name 是預設名字；
+  // （家長 2026-12-26：「因為會放到Githob所以一家四口的姓氏拿掉。」）
   // 家長在設定頁改了玩家名字的話，角色名會跟著重算（見 questions.js 的 QF.fighterName）。
   QF.FIGHTERS = {
-    wolf:  { id: 'wolf',  name: '小灰狼', suffix: '狼', animal: '灰狼',   move: '疾風狼牙', tag: '不吠，先看。看準了才動。',     color: '#8fb4d6', scale: 1.06 },
+    wolf:  { id: 'wolf',  name: '子狼', suffix: '狼', animal: '灰狼',   move: '疾風狼牙', tag: '不吠，先看。看準了才動。',     color: '#8fb4d6', scale: 1.06 },
     // 身高（scale）：弟弟（一年級）比姐姐（四年級）矮一截
-    tiger: { id: 'tiger', name: '小老虎', suffix: '虎', animal: '小老虎', move: '猛虎連爪', tag: '看似省電中，其實隨時滿電。',   color: '#ffb347', scale: 0.8 },
-    deer:  { id: 'deer',  name: '小花鹿', suffix: '鹿', animal: '小鹿',   move: '星光飛踢', tag: '話不多，眼睛都說完了。',       color: '#ffe08a', scale: 0.93 },
-    cat:   { id: 'cat',   name: '暹羅貓', suffix: '貓', animal: '暹羅貓', move: '月影貓拳', tag: '不說破，只是笑笑看著你。',     color: '#f7b6c2', scale: 1.0 },
+    tiger: { id: 'tiger', name: '道虎', suffix: '虎', animal: '小老虎', move: '猛虎連爪', tag: '看似省電中，其實隨時滿電。',   color: '#ffb347', scale: 0.8 },
+    deer:  { id: 'deer',  name: '欣鹿', suffix: '鹿', animal: '小鹿',   move: '星光飛踢', tag: '話不多，眼睛都說完了。',       color: '#ffe08a', scale: 0.93 },
+    cat:   { id: 'cat',   name: '意貓', suffix: '貓', animal: '暹羅貓', move: '月影貓拳', tag: '不說破，只是笑笑看著你。',     color: '#f7b6c2', scale: 1.0 },
     // 不綁家人的角色（右邊和電腦可以用）。家長 2026-12-25：每種動物只留一款、不分男女；再加老鼠、螳螂、暴龍。
     // 留下來的是：長頸鹿＝女生、大象＝男生、獅子＝男生；新加的老鼠＝女生、螳螂＝男生。
     giraffe:  { id: 'giraffe',  name: '長頸鹿朵朵', suffix: '鹿', animal: '長頸鹿', move: '長頸甩擊',   tag: '慢慢嚼、慢慢想，答案就出來了。', color: '#f7c948', scale: 1.05 },
@@ -1627,8 +1637,8 @@ window.QF = {};
     };
   })(KING.wolf);
 
-  // 第十版 更新4（家長 2026-12-25）：「連續答對六題，小老虎會變成高大的肌肉虎，除非答錯不然會維持。
-  // 連續答對六題，小花鹿會長出幾乎跟人一樣大的強壯鹿角，除非答錯不然會維持。」兩個都是原創造型，以各自的動物型態為底，只蓋掉不一樣的零件。
+  // 第十版 更新4（家長 2026-12-25）：「連續答對六題，道虎會變成高大的肌肉虎，除非答錯不然會維持。
+  // 連續答對六題，欣鹿會長出幾乎跟人一樣大的強壯鹿角，除非答錯不然會維持。」兩個都是原創造型，以各自的動物型態為底，只蓋掉不一樣的零件。
   // 小虎牙（名字不能叫 fang：上面第 8 版已經有一個畫尖牙的 fang(x, y, w, len)，同名會把它蓋掉，暴龍、鱷魚、鯊魚的牙齒就畫錯了）
   function cub(x, y) { return '<path d="M' + (x - 3.5) + ',' + y + ' L' + x + ',' + (y + 10) + ' L' + (x + 3.5) + ',' + y + ' Z" fill="#fff" stroke="' + OL + '" stroke-width="1.8" stroke-linejoin="round"/>'; }
   // 肌肉虎：倒三角形的上半身（肩膀寬、腰窄）、粗手臂和大腿、胸肌腹肌、紅色頭帶、金色腰帶；眼睛睜開、眉毛壓低、露出兩顆小虎牙
@@ -1674,7 +1684,7 @@ window.QF = {};
     k.mouth = 'M100,121 Q108,126 116,121';
     k.fbox = [0, -44, 208];      // 頭像的取景框往上、往外拉，鹿角才看得到
   })(KING.deer);
-  // 第十版 更新7（家長 2026-12-25）：「蕭的貓連續答對六題時…會進入睡眠狀態夢到很多榴蓮」→ 睡夢貓。原創造型，以暹羅貓的動物型態為底：
+  // 第十版 更新7（家長 2026-12-25）：「貓連續答對六題時…會進入睡眠狀態夢到很多榴蓮」→ 睡夢貓。原創造型，以暹羅貓的動物型態為底：
   // 眼睛閉起來（睡著了）、戴一頂星星睡帽（帽尖垂到旁邊、尾端一顆毛球）、鼻子冒一顆鼻涕泡。頭會一點一點地打瞌睡（style.css 的 .k-sleep）。
   KING.cat = Object.create(SPEC.cat);
   (function (k) {
@@ -1688,6 +1698,17 @@ window.QF = {};
     };
     k.nose = function () { return SPEC.cat.nose.call(this) + '<g class="k-bubble">' + C(124, 120, 8, '#cfeeff') + L('M119,118 Q120,114 124,113', '#fff', 2) + '</g>'; };
   })(KING.cat);
+  // 噴火飛龍（家長 2026-12-26：暴龍「再創造下一型態類似西方"噴火飛龍"，攻擊方式則是噴射火焰」）。原創造型。
+  // 平常用的是畫好的圖（js\art.js 的 trex.king）；這裡是圖片關掉時的備用樣子：暴龍的動物型態拿掉披風、背上長一對金色翅膀。
+  KING.trex = Object.create(SPEC.trex);
+  (function (k) {
+    var MEM = '#ffc93c', BONE = '#7a1c1c';
+    function wing() {
+      return P('M82,150 C60,120 30,96 -8,92 C-2,112 -6,128 -14,142 C2,140 14,146 22,158 C32,150 46,152 54,164 C62,158 72,160 80,170 Z', MEM) +
+        L('M82,150 C60,120 30,96 -8,92', BONE, 5) + L('M70,138 C52,140 34,148 22,158', BONE, 3) + L('M76,144 C66,150 58,156 54,164', BONE, 3);
+    }
+    k.back = function () { var w = wing(); return w + '<g transform="translate(208,0) scale(-1,1)">' + w + '</g>'; };
+  })(KING.trex);
   // 進化型態一覽（對戰程式只看這張表）：name 名字｜icon 血條下面那一行的圖示｜at 連對幾題變身（沒有 at 的是放完必殺技才變，灰狼）
   // grow 個子放大幾倍｜glow 身上那一圈光的顏色｜keep 變身後還看得到哪幾類道具（沒寫＝全部照穿；加成一律照算）
   // move 這個型態專用的攻擊招式（battle.js）｜special 必殺技喊的名字｜tall 圖會超出上緣（鹿角），結算畫面要多留空間
@@ -1697,7 +1718,8 @@ window.QF = {};
     tiger: { name: '肌肉虎', icon: '💪', at: QF.KING_AT, grow: 1.5, glow: '#ff8a1e', keep: ['hat', 'weapon', 'shield', 'deco'], move: 'slam', special: '泰山虎掌' },
     deer: { name: '大角鹿', icon: '🦌', at: QF.KING_AT, grow: 1, glow: '#ffd23f', move: 'toss', special: '沖天鹿角', tall: true },
     // cls＝加在角色圖上的 class（睡夢貓的打瞌睡動作用）；頭上是睡帽，所以帽子先不畫
-    cat: { name: '睡夢貓', icon: '💤', at: QF.KING_AT, grow: 1, glow: '#a79bff', keep: ['top', 'pants', 'weapon', 'shield', 'deco'], move: 'dream', special: '夢幻榴槤雨', cls: 'k-sleep' }
+    cat: { name: '睡夢貓', icon: '💤', at: QF.KING_AT, grow: 1, glow: '#a79bff', keep: ['top', 'pants', 'weapon', 'shield', 'deco'], move: 'dream', special: '夢幻榴槤雨', cls: 'k-sleep' },
+    trex: { name: '噴火飛龍', icon: '🔥', at: QF.KING_AT, grow: 1.12, glow: '#ff5a1e', keep: ['weapon', 'shield'], move: 'fire', special: '烈焰龍息' }
   };
   QF.kingInfo = function (id) { return KING[id] && KINGS[id] ? KINGS[id] : null; };
   function spec(id, human, king) {
@@ -1989,6 +2011,8 @@ window.QF = {};
   QF.isDefaultName = function (name) { return !name || /^玩家[一二三四]$/.test(name); };
   QF.animalName = function (name, suffix) {
     var ch = Array.from(String(name).trim());
+    // 家長 2026-12-26：角色名不帶姓。三個字以上、全部是中文的名字，先拿掉第一個字（姓），再換最後一個字：三個字 → 兩個字（子狼）
+    if (ch.length >= 3 && ch.every(function (c) { return /[\u3400-\u9fff]/.test(c); })) ch.shift();
     // 兩個字以上、而且最後一個字是中文 → 換掉最後一個字；單名或英文名則把動物接在後面
     if (ch.length >= 2 && /[\u3400-\u9fff]/.test(ch[ch.length - 1])) ch[ch.length - 1] = suffix; else ch.push(suffix);
     return ch.join('');
@@ -2051,7 +2075,7 @@ window.QF = {};
   QF.packs = function () {
     var en = 'apple | 蘋果\nbanana | 香蕉\nbear | 熊\nblocks | 積木\nchair | 椅子\nelephant | 大象\ngrape | 葡萄\nguava | 芭樂\nhippo | 河馬\njacket | 夾克\nkite | 風箏\nkoala | 無尾熊\nlion | 獅子\n' +
       'orange | 柳橙\npanda | 貓熊\npear | 梨子\npineapple | 鳳梨\npuzzle | 拼圖\nrobot | 機器人\nshorts | 短褲\nskirt | 裙子\ntiger | 老虎\ntoy cars | 玩具車\nwatermelon | 西瓜\nzebra | 斑馬';
-    // 小老虎的英文目前只學到字母 O：先只出 A～O 開頭的單字。之後學到哪裡，把 EN_UPTO 改成那個字母、題組的 rev 加 1 就會自動換新。
+    // 道虎的英文目前只學到字母 O：先只出 A～O 開頭的單字。之後學到哪裡，把 EN_UPTO 改成那個字母、題組的 rev 加 1 就會自動換新。
     var EN_UPTO = 'o';
     en = en.split('\n').filter(function (line) { return line.charAt(0).toLowerCase() <= EN_UPTO; }).join('\n');
     var order = [['過生日', '🎵 唱生日歌', '🕯️ 吹蠟燭', '🎂 切蛋糕'], ['早上', '🛏️ 起床', '👕 穿衣服', '🏫 上學'], ['去超市', '🛒 進超市', '🍎 挑水果', '💰 付錢'],
@@ -2073,7 +2097,7 @@ window.QF = {};
       .map(function (line) { var c = line.split(' | '); return c[0] + ' 的注音是哪一個？ | ' + c[1] + ' | ' + c[2] + ' | ' + c[3] + '，的注音是哪一個？'; });
     var demo = ['en-demo', 'math-add', 'math-mul', 'zh-demo'];
 
-    // ---- 小花鹿（四年級）：何嘉仁美語 Unit 7「In the Neighborhood」，照課本的學習目標頁 ----
+    // ---- 欣鹿（四年級）：何嘉仁美語 Unit 7「In the Neighborhood」，照課本的學習目標頁 ----
     var hessWords = 'bookstore | 書店\npet shop | 寵物店\ntemple | 寺廟\nplayground | 操場\nswimming pool | 游泳池\nmarket | 市場\nsports field | 運動場\ntoy shop | 玩具店\n' +
       'rulers | 尺\nspiders | 蜘蛛\ncandles | 蠟燭\njump ropes | 跳繩\nboats | 船\nballs | 球\nflowers | 花\nbeetles | 甲蟲';
     var hessGrammar = [
@@ -2205,7 +2229,7 @@ window.QF = {};
     }
   };
 
-  // ---------- 四年級的數學（小花鹿）：多位數乘除、四則、角度、分數、小數、大數、公里、時間 ----------
+  // ---------- 四年級的數學（欣鹿）：多位數乘除、四則、角度、分數、小數、大數、公里、時間 ----------
   function fr(n, d) { return '{' + n + '/' + d + '}'; }                // 分數記成 {3/7}，畫面上會畫成直式（core.js 的 QF.rich）
   function mixedFr(n, d) { var w = Math.floor(n / d), r = n % d; return r ? (w ? w + fr(r, d) : fr(r, d)) : String(w); }   // 帶分數：2{4/7}
   function pickOpts(ans, wrong) { return QF.shuffle([ans].concat(QF.shuffle(uniq(wrong, ans)).slice(0, 3))); }
@@ -2867,7 +2891,7 @@ window.QF = {};
   var limCache = {};
   // 這位玩家做這種題目的時間倍數。x＝題組或題目。
   // 一般的倍數是 timeScale（家長設定的「作答時間」）；要用鍵盤拼字的英文題另外再乘 enScale
-  // （家長 2026-12-25 指定：小老虎的「英文題目輸入時間獨立翻倍(因為他對鍵盤位置還不熟悉)」）。
+  // （家長 2026-12-25 指定：道虎的「英文題目輸入時間獨立翻倍(因為他對鍵盤位置還不熟悉)」）。
   // 倒數、傷害的快慢、弱點分析都用這一個，打字慢才不會被算成「不熟」。
   QF.timeScaleOf = function (player, x) {
     var typing = !!x && (x.kind === 'spell' || x.type === 'spell');
@@ -3052,13 +3076,13 @@ window.QF = {};
 </script>
 <script>
 /* 知識對決 — packs.js：照學校課本版本做的內建題組（115 學年度上學期）
-   小花鹿＝四年級：康軒國語四上、翰林數學四上、翰林自然四上、南一社會四上、英語 Here We Go 3（翰林）
-   小老虎＝一年級：康軒國語首冊＋第一冊、翰林數學一上、翰林生活一上、英語 Hooray 1（翰林）
+   欣鹿＝四年級：康軒國語四上、翰林數學四上、翰林自然四上、南一社會四上、英語 Here We Go 3（翰林）
+   道虎＝一年級：康軒國語首冊＋第一冊、翰林數學一上、翰林生活一上、英語 Hooray 1（翰林）
    課名、生字、單元名稱和單元重點是查公開的課程計畫與教育部生字表整理的；題目和錯誤選項是自己寫的，沒有抄課文。
    2026-12-25 查到的幾件事（之後補題要先知道）：
    ・康軒國語第一冊只有 6 課、74 個生字（首冊 9 課是注音），整本一上教完；一下是第二冊（12 課）。
    ・南一社會四上從 113 學年度起是新架構（交通與訊息／地圖上的家鄉／認識家鄉景觀／家鄉的節慶＋探究），舊版單元不同。
-   ・Hooray 1 課本只教到 Mm，Nn～Zz 在 Hooray 2（一下）；家長說小老虎已經學到 O，所以字母出到 O。
+   ・Hooray 1 課本只教到 Mm，Nn～Zz 在 Hooray 2（一下）；家長說道虎已經學到 O，所以字母出到 O。
    ・課程計畫沒寫到的內容不出題：月相的名稱與順序、紫色高麗菜遇酸鹼變成什麼顏色、原住民族節慶的月份。 */
 (function (QF) {
   'use strict';
@@ -3110,7 +3134,7 @@ window.QF = {};
   QF.packTools = { choice: choice, spell: spell, hanzi: hanzi, heard: heard, pairs: pairs, sounds: sounds, listen: listen };
 
   QF.schoolPacks = function () {
-    // ================= 小花鹿：康軒國語四上（四個單元、十二課） =================
+    // ================= 欣鹿：康軒國語四上（四個單元、十二課） =================
     var zh1 = [   // 第一單元 歡樂好時光：1 水陸小高手、2 放學後、3 我的籃球夢
       '游＿ ㄩㄥˇ 泳 永詠湧|一＿ ㄅㄢ 般 搬頒扳|多采多＿ ㄗ 姿 資滋茲|＿行 ㄏㄨㄚˊ 滑 猾華嘩|＿遊 ㄠˊ 遨 熬傲敖|＿慢 ㄏㄨㄢˇ 緩 暖援媛|陀＿ ㄌㄨㄛˊ 螺 騾羅鑼|＿身 ㄓㄨㄢˇ 轉 傳專磚|跳＿ ㄩㄝˋ 躍 耀曜悅|＿惱 ㄈㄢˊ 煩 繁凡帆|老＿ ㄧㄥ 鷹 應英櫻|一＿葡萄 ㄔㄨㄢˋ 串 竄患釧|＿冰 ㄌㄧㄡ 溜 留榴瘤',
       '＿手 ㄓㄠ 招 昭召超|食＿ ㄌㄧㄤˊ 糧 涼良梁|＿吵 ㄓㄥ 爭 睜掙箏|＿察 ㄐㄧㄥˇ 警 驚景敬|小＿ ㄊㄡ 偷 投愉輸|跳＿ ㄕㄥˊ 繩 蠅生剩|依依不＿ ㄕㄜˇ 捨 設社涉|結＿ ㄕㄨˋ 束 速東術|＿停 ㄓㄢˋ 暫 站佔漸|＿福 ㄒㄧㄥˋ 幸 辛杏興|＿球 ㄆㄠ 拋 泡炮袍|規＿ ㄗㄜˊ 則 責擇澤|＿靠 ㄧ 依 衣醫伊',
@@ -3153,7 +3177,7 @@ window.QF = {};
       '「手舞足蹈」是什麼意思？ | 高興得又跳又舞 | 捨不得分開, 遠得沒辦法到達, 急得不能再等',
       '「五彩繽紛」是什麼意思？ | 顏色很多又很漂亮 | 高興得又跳又舞, 聲音一陣接著一陣不間斷, 站在高處往下看']);
 
-    // ================= 小花鹿：翰林數學四上 第 7 單元（其他單元是自動出題） =================
+    // ================= 欣鹿：翰林數學四上 第 7 單元（其他單元是自動出題） =================
     var tri = choice([
       '三個邊都一樣長的三角形叫做什麼？ | 正三角形 | 等腰三角形, 直角三角形, 鈍角三角形',
       '只有兩個邊一樣長的三角形叫做什麼？ | 等腰三角形 | 正三角形, 直角三角形, 鈍角三角形',
@@ -3169,7 +3193,7 @@ window.QF = {};
       '一個三角形最多可以有幾個直角？ | 1 個 | 2 個, 3 個, 0 個',
       '一個三角形最多可以有幾個鈍角？ | 1 個 | 2 個, 3 個, 0 個']);
 
-    // ================= 小花鹿：英語 Here We Go 3（四上） =================
+    // ================= 欣鹿：英語 Here We Go 3（四上） =================
     var hwgWords = spell('sunny=晴朗的, rainy=下雨的, cloudy=多雲的, windy=颳風的, hot=熱的, warm=溫暖的, cool=涼爽的, cold=寒冷的, ' +
       'angry=生氣的, happy=快樂的, sad=難過的, tired=累的, hungry=餓的, thirsty=渴的, full=飽的, ' +
       'apples=蘋果, bananas=香蕉, oranges=柳橙, watermelons=西瓜, hamburgers=漢堡, hot dogs=熱狗, sandwiches=三明治, ' +
@@ -3200,7 +3224,7 @@ window.QF = {};
     var hwgPhonics = spell('big=大的, box=盒子, pig=豬, pen=筆, dot=圓點, duck=鴨子, dig=挖, ten=十, gum=口香糖, gap=縫隙, cap=帽子, cut=切, ' +
       'van=廂型車, vet=獸醫, fan=電風扇, fat=胖的, fun=有趣, zip=拉鍊, sip=啜一小口, sock=襪子, moon cake=月餅, pomelo=柚子');
 
-    // ================= 小老虎：康軒國語一上第一冊（第 1～6 課的生字） =================
+    // ================= 道虎：康軒國語一上第一冊（第 1～6 課的生字） =================
     var g1zh = hanzi([
       // 2026-12-25 對過教育部教育百科的 115 學年度生字表：第一冊只有 6 課、共 74 個生字。每課後半是這次補上的字（rev 2）。
       '＿手 ㄆㄞ 拍|拍＿ ㄕㄡˇ 手|＿邊 ㄗㄨㄛˇ 左|＿邊 ㄧㄡˋ 右|＿好 ㄋㄧˇ 你|＿們 ㄊㄚ 他|＿面 ㄕㄤˋ 上|＿面 ㄒㄧㄚˋ 下|我＿是 ㄧㄝˇ 也',
@@ -3239,7 +3263,7 @@ window.QF = {};
       '👗 | ㄑㄩㄣˊ ˙ㄗ | ㄑㄩㄥˊ ˙ㄗ, ㄑㄧㄣˊ ˙ㄗ, ㄐㄩㄣˊ ˙ㄗ | 裙子', '❤️ | ㄞˋ ㄒㄧㄣ | ㄞˋ ㄒㄧㄥ, ㄞˊ ㄒㄧㄣ, ㄢˋ ㄒㄧㄣ | 愛心', '🐠 | ㄐㄧㄣ ㄩˊ | ㄐㄧㄥ ㄩˊ, ㄐㄧㄣ ㄧˊ, ㄑㄧㄣ ㄩˊ | 金魚',
       '👢 | ㄒㄩㄝ ˙ㄗ | ㄒㄧㄝ ˙ㄗ, ㄒㄩㄝˊ ˙ㄗ, ㄒㄩㄣ ˙ㄗ | 靴子', '🌳🌲🌳 | ㄕㄨˋ ㄌㄧㄣˊ | ㄕㄨˋ ㄌㄧㄥˊ, ㄙㄨˋ ㄌㄧㄣˊ, ㄕㄨˋ ㄋㄧㄣˊ | 樹林', '🏃 | ㄩㄣˋ ㄉㄨㄥˋ | ㄩㄥˋ ㄉㄨㄥˋ, ㄩㄣˋ ㄉㄨㄣˋ, ㄧㄣˋ ㄉㄨㄥˋ | 運動']);
 
-    // ================= 小老虎：英語 Hooray 1（字母 Aa～Oo 和代表單字；2026-12-25 家長說目前學到 O） =================
+    // ================= 道虎：英語 Hooray 1（字母 Aa～Oo 和代表單字；2026-12-25 家長說目前學到 O） =================
     // 錯誤選項也只用 A～O 裡的字母，不出還沒學到的。之後學到新的字母：往下加，並把下面題組的 rev 加 1。
     var abc = [['A', 'a', 'o, e, c'], ['B', 'b', 'd, h, k'], ['C', 'c', 'e, o, a'], ['D', 'd', 'b, a, g'], ['E', 'e', 'c, a, f'], ['F', 'f', 'k, l, h'], ['G', 'g', 'j, a, d'],
       ['H', 'h', 'n, b, k'], ['I', 'i', 'l, j, f'], ['J', 'j', 'i, g, l'], ['K', 'k', 'h, f, l'], ['L', 'l', 'i, f, j'], ['M', 'm', 'n, h, o'], ['N', 'n', 'm, h, e'], ['O', 'o', 'a, c, e']]
@@ -3265,7 +3289,7 @@ window.QF = {};
 
     // ================= 英文聽音選擇題（2026-12-25 加的） =================
     // 瀏覽器的語音只會把單一字母念成「字母名稱」（b 念成 bee），念不出單獨的字母音，所以字母音和組合音都是「念一個單字，問開頭或結尾的音」。
-    // 小老虎（字母學到 O）：答案和錯誤選項都只用 a～o。c 和 k 的音一樣，互相不當錯誤選項；g 和 j 也不放在一起（g 的字母名稱開頭就是 j 的音）。
+    // 道虎（字母學到 O）：答案和錯誤選項都只用 a～o。c 和 k 的音一樣，互相不當錯誤選項；g 和 j 也不放在一起（g 的字母名稱開頭就是 j 的音）。
     // 母音只收短母音開頭的字（apple、egg、insect、ox）；orange 開頭不是短音 o，所以不放在這裡。
     var g1sound = sounds([
       ['a', 'e, i, o', 'apple=蘋果, ant=螞蟻, alligator=鱷魚'], ['b', 'd, g, m', 'bear=熊, ball=球, bus=公車, banana=香蕉'], ['c', 'g, d, h', 'cat=貓, car=車子, cup=杯子, cake=蛋糕'],
@@ -3273,11 +3297,11 @@ window.QF = {};
       ['g', 'd, k, b', 'goat=山羊, girl=女孩, gum=口香糖'], ['h', 'f, k, n', 'hen=母雞, hat=帽子, horse=馬'], ['i', 'e, a, o', 'insect=昆蟲, igloo=冰屋, ink=墨水'],
       ['j', 'd, h, l', 'jet=噴射機, jam=果醬, juice=果汁'], ['k', 'g, h, d', 'kite=風箏, key=鑰匙, king=國王'], ['l', 'n, m, h', 'lion=獅子, leg=腿, lemon=檸檬'],
       ['m', 'n, b, l', 'monkey=猴子, milk=牛奶, moon=月亮'], ['n', 'm, l, d', 'nose=鼻子, net=網子, nine=九'], ['o', 'a, e, i', 'ox=公牛, octopus=章魚, olive=橄欖']]);
-    // 小老虎：聽單字、選圖（A～O 開頭的單字：課本的代表單字，加上他在練的單字和幾個常見的字）
+    // 道虎：聽單字、選圖（A～O 開頭的單字：課本的代表單字，加上他在練的單字和幾個常見的字）
     var g1hear = heard('apple=🍎=蘋果, ant=🐜=螞蟻, bear=🐻=熊, banana=🍌=香蕉, ball=⚽=球, cat=🐱=貓, car=🚗=車子, cake=🍰=蛋糕, chair=🪑=椅子, duck=🦆=鴨子, dog=🐶=狗, egg=🥚=蛋, elephant=🐘=大象, ' +
       'fish=🐟=魚, goat=🐐=山羊, grape=🍇=葡萄, hen=🐔=母雞, hippo=🦛=河馬, insect=🐞=昆蟲, jet=✈️=噴射機, jacket=🧥=夾克, kite=🪁=風箏, koala=🐨=無尾熊, key=🔑=鑰匙, ' +
       'lion=🦁=獅子, lemon=🍋=檸檬, monkey=🐵=猴子, milk=🥛=牛奶, moon=🌙=月亮, nose=👃=鼻子, ox=🐂=公牛, orange=🍊=柳橙, octopus=🐙=章魚');
-    // 小花鹿：聽音選單字。前 20 個是 Here We Go 3 字母拼讀的單字（b／p、d／t、g／c、v／f、z／s），錯誤選項是只差一個音的字；後面是課本單字和數字（sixteen／sixty 這一類）
+    // 欣鹿：聽音選單字。前 20 個是 Here We Go 3 字母拼讀的單字（b／p、d／t、g／c、v／f、z／s），錯誤選項是只差一個音的字；後面是課本單字和數字（sixteen／sixty 這一類）
     var g4pair = pairs(['big=大的: pig, dig, bag', 'pig=豬: big, dig, pin', 'box=盒子: fox, bus, books', 'pen=筆: ten, hen, pin', 'ten=十: pen, hen, tin', 'dot=圓點: hot, pot, dog',
       'duck=鴨子: truck, dog, deck', 'dig=挖: big, pig, dog', 'gum=口香糖: come, gun, mug', 'gap=縫隙: cap, gas, map', 'cap=帽子: gap, cat, cup', 'cut=切: cat, cup, but',
       'van=廂型車: fan, man, vet', 'fan=電風扇: van, fun, fat', 'vet=獸醫: wet, bet, vest', 'fat=胖的: hat, fit, fan', 'fun=有趣: fan, sun, run', 'zip=拉鍊: sip, ship, tip',
@@ -3285,7 +3309,7 @@ window.QF = {};
       'hot=熱的: hat, hop, hit', 'cold=寒冷的: gold, call, coat', 'cool=涼爽的: call, pool, cook', 'warm=溫暖的: worm, arm, wall', 'sad=難過的: said, sat, mad', 'full=飽的: fall, pull, fool',
       'tea=茶: two, tree, key', 'cake=蛋糕: cook, kite, lake', 'rice=米飯: nice, race, right', 'milk=牛奶: mix, silk, mill', 'juice=果汁: goose, shoes, just',
       'sixteen=十六: sixty, seventeen, six', 'seventeen=十七: seventy, sixteen, seven', 'eighteen=十八: eighty, eight, nineteen', 'nineteen=十九: ninety, nine, eighteen', 'twenty=二十: twelve, ten, two']);
-    // 小花鹿：聽開頭的組合音（兩個字母合起來的音）。錯誤選項挑聽起來接近的（sh／ch、bl／br、tr／dr、fl／fr…）
+    // 欣鹿：聽開頭的組合音（兩個字母合起來的音）。錯誤選項挑聽起來接近的（sh／ch、bl／br、tr／dr、fl／fr…）
     var g4blend = sounds([
       ['sh', 'ch, th, tr', 'ship=船, shop=商店, sheep=綿羊, shoes=鞋子'], ['ch', 'sh, tr, th', 'chair=椅子, chicken=雞, cheese=起司, chocolate=巧克力'],
       ['th', 'fr, tr, sh', 'three=三, thin=瘦的, thumb=大拇指, thank=謝謝'], ['wh', 'sh, ch, th', 'whale=鯨魚, white=白色, wheel=輪子'], ['ph', 'th, sh, ch', 'phone=電話, photo=照片'],
@@ -3296,7 +3320,7 @@ window.QF = {};
       ['st', 'sp, sk, sn', 'star=星星, stop=停, stone=石頭'], ['sp', 'st, sk, sm', 'spoon=湯匙, spider=蜘蛛, sport=運動'], ['sk', 'st, sp, sl', 'sky=天空, skate=溜冰, skirt=裙子'],
       ['sl', 'sn, sw, fl', 'sleep=睡覺, slide=溜滑梯, slow=慢的'], ['sm', 'sn, sp, sl', 'smile=微笑, small=小的, smell=聞'], ['sn', 'sm, sl, st', 'snake=蛇, snow=雪, snail=蝸牛'],
       ['sw', 'sl, sm, st', 'swim=游泳, sweet=甜的, swing=盪鞦韆']]);
-    // 小花鹿：聽結尾的組合音（母音＋後面的子音，同一個結尾的字會押韻）
+    // 欣鹿：聽結尾的組合音（母音＋後面的子音，同一個結尾的字會押韻）
     var g4rime = sounds([
       ['-at', '-an, -ap, -ad', 'cat=貓, hat=帽子, bat=蝙蝠'], ['-an', '-at, -am, -en', 'fan=電風扇, van=廂型車, man=男人'], ['-ap', '-at, -ab, -op', 'cap=帽子, map=地圖, nap=小睡'],
       ['-ag', '-ad, -at, -og', 'bag=袋子, flag=旗子, tag=標籤'], ['-ig', '-ip, -it, -eg', 'pig=豬, big=大的, dig=挖'], ['-in', '-im, -ing, -en', 'pin=大頭針, win=贏, chin=下巴'],
@@ -3306,11 +3330,11 @@ window.QF = {};
       ['-en', '-et, -in, -an', 'pen=筆, ten=十, hen=母雞'], ['-ed', '-et, -eg, -ad', 'bed=床, red=紅色'], ['-ock', '-ot, -og, -uck', 'sock=襪子, clock=時鐘, rock=石頭'],
       ['-uck', '-ock, -ug, -ack', 'duck=鴨子, truck=卡車, luck=運氣'], ['-ake', '-ate, -ame, -ike', 'cake=蛋糕, lake=湖, bake=烤'], ['-ing', '-in, -ink, -ong', 'king=國王, ring=戒指, sing=唱歌'],
       ['-all', '-ell, -ill, -ull', 'ball=球, tall=高的, wall=牆'], ['-ay', '-ee, -oy, -ow', 'play=玩, day=一天, say=說'], ['-ee', '-ay, -oo, -ow', 'tree=樹, bee=蜜蜂, three=三']]);
-    // 小花鹿：聽單字選意思（Here We Go 3 Unit 1～4 的單字，加上何嘉仁 U7 的地點與物品）
+    // 欣鹿：聽單字選意思（Here We Go 3 Unit 1～4 的單字，加上何嘉仁 U7 的地點與物品）
     var g4hear = hwgWords.map(function (it) { return { prompt: it.answer, answer: it.hint }; }).concat(heard('bookstore=書店, pet shop=寵物店, temple=寺廟, playground=操場, ' +
       'swimming pool=游泳池, market=市場, sports field=運動場, toy shop=玩具店, rulers=尺, spiders=蜘蛛, candles=蠟燭, jump ropes=跳繩, boats=船, balls=球, flowers=花, beetles=甲蟲'));
 
-    // ================= 小老虎：注音拼讀（兩個字的語詞；首冊學完之後的複習） =================
+    // ================= 道虎：注音拼讀（兩個字的語詞；首冊學完之後的複習） =================
     // 錯誤選項只改一個地方：聲調、聲母（ㄅㄆ、ㄉㄊ、ㄓㄗ、ㄕㄙ、ㄋㄌ、ㄈㄏ）或韻母（ㄣㄥ、ㄢㄤ），正好是一年級最容易混的。
     // 不收第二個字念輕聲的語詞（兔子、耳朵…），免得各家標法不同。
     var zy2 = choice(['🐸 | ㄑㄧㄥ ㄨㄚ | ㄑㄧㄣ ㄨㄚ, ㄑㄧㄥ ㄨㄛ, ㄐㄧㄥ ㄨㄚ | 青蛙', '🐘 | ㄉㄚˋ ㄒㄧㄤˋ | ㄉㄚˋ ㄒㄧㄤˊ, ㄊㄚˋ ㄒㄧㄤˋ, ㄉㄚˋ ㄒㄧㄢˋ | 大象',
@@ -3327,7 +3351,7 @@ window.QF = {};
       '🎈 | ㄑㄧˋ ㄑㄧㄡˊ | ㄑㄧˋ ㄐㄧㄡˊ, ㄒㄧˋ ㄑㄧㄡˊ, ㄑㄧˋ ㄑㄧㄡˇ | 氣球', '🌊 | ㄏㄞˇ ㄌㄤˋ | ㄏㄞˇ ㄋㄤˋ, ㄏㄞˋ ㄌㄤˋ, ㄏㄞˇ ㄌㄢˋ | 海浪']
       .map(function (line) { var c = line.split(' | '); return c[0] + ' 的注音是哪一個？ | ' + c[1] + ' | ' + c[2] + ' | ' + c[3] + '，的注音是哪一個？'; }));
 
-    // ================= 小花鹿：康軒國語四上的語詞（意思、相似詞、相反詞） =================
+    // ================= 欣鹿：康軒國語四上的語詞（意思、相似詞、相反詞） =================
     // 語詞取自上面各課的生字語詞；解釋和選項是自己寫的。選項裡不能有逗號、頓號。
     var g4words = choice([
       '「遨遊」是什麼意思？ | 自由自在的到處遊玩 | 游泳游得很慢, 在同一個地方等待, 很快的跑回家', '「緩慢」的相反詞是哪一個？ | 快速 | 安靜, 緩和, 慢慢',
@@ -3347,7 +3371,7 @@ window.QF = {};
       '「耐心」是什麼意思？ | 不急躁能慢慢等或慢慢做 | 很容易生氣, 做事又快又急, 什麼都不想做', '「深夜」是指什麼時候？ | 很晚的半夜 | 剛天亮的時候, 中午吃飯的時候, 傍晚放學的時候',
       '「雙倍」是什麼意思？ | 變成原來的兩倍 | 變成原來的一半, 和原來一樣多, 比原來少一點', '「幸福」的相似詞是哪一個？ | 美滿 | 痛苦, 幸虧, 辛苦']);
 
-    // ================= 小花鹿：課外的古文（2026-12-25 家長指定：三字經、長恨歌、木蘭辭） =================
+    // ================= 欣鹿：課外的古文（2026-12-25 家長指定：三字經、長恨歌、木蘭辭） =================
     // 兩種題型都是選擇題：句子填空（＿是要選的字詞）、這一句是什麼意思。
     // 原文是古人的作品，已對過維基文庫；各版本用字不同的地方（回眸／迴眸、旦辭／朝辭、不知義／不知理…）不拿來挖空。
     // 白話解釋和錯誤選項是自己寫的。選項裡不能有逗號、頓號（題庫編輯器用它們分隔選項）。
@@ -3458,7 +3482,7 @@ window.QF = {};
       '雙兔傍地走，安能辨我是雄雌 | 兩隻兔子一起跑時怎麼分得出公的母的 | 兩隻兔子在地上走得很安全, 兔子跑太快所以看不清楚路, 只要看耳朵就能分出公兔母兔'])));
     function classic(id, name, items) { return { id: id, name: name, subject: 'zh', kind: 'choice', level: 'new', timeLimit: 30, items: items }; }
 
-    // ================= 小花鹿：四上國語的其他題型（2026-12-25 補） =================
+    // ================= 欣鹿：四上國語的其他題型（2026-12-25 補） =================
     // 語詞都是四上各課的生字語詞；句子、短文、錯誤選項都是自己寫的。選項裡不能有逗號或頓號（會被當成分隔）。
     var g4fill = choice([
       '蝸牛爬得很＿＿，花了好久才爬到葉子上。 | 緩慢 | 響亮, 濃郁, 華麗', '下課時間操場上非常＿＿，到處都是笑聲。 | 喧鬧 | 緩慢, 扁平, 冷酷',
@@ -3540,7 +3564,7 @@ window.QF = {};
       '「小華把冰塊放在盤子裡，過了一會兒，盤子裡只剩下水。」冰塊怎麼了？ | 融化成水了 | 被小華吃掉了, 變成更大的冰塊, 跑到盤子外面',
       '「公車每十五分鐘來一班，上一班是八點整開走的。」下一班公車幾點會來？ | 八點十五分 | 八點五分, 八點三十分, 九點整']);
 
-    // ---------- 小花鹿：翰林自然四上（四個單元）。題目照各校公開課程計畫列的單元重點自己出，不是課本原文 ----------
+    // ---------- 欣鹿：翰林自然四上（四個單元）。題目照各校公開課程計畫列的單元重點自己出，不是課本原文 ----------
     var sci1 = choice([      // 一、閃亮的天空
       '太陽每天從哪一個方向升起？ | 東方 | 西方, 南方, 北方', '太陽每天從哪一個方向落下？ | 西方 | 東方, 南方, 北方',
       '一天當中，太陽在什麼時候的位置最高？ | 中午 | 清晨, 傍晚, 半夜',
@@ -3636,7 +3660,7 @@ window.QF = {};
       '攝影師拍照時用反光板，是為了什麼？ | 把光反射到被拍的人身上 | 擋住所有的光, 讓聲音變大, 讓相機變輕',
       '救護車同時用鳴笛和閃燈，是為了什麼？ | 用聲音和光提醒大家注意 | 讓車子跑得更快, 讓車子更省油, 讓車上的人睡覺']);
 
-    // ---------- 小花鹿：南一社會四上（113 學年度起的新架構：四個單元＋探究）。同樣是照課程計畫的重點自己出題 ----------
+    // ---------- 欣鹿：南一社會四上（113 學年度起的新架構：四個單元＋探究）。同樣是照課程計畫的重點自己出題 ----------
     var soc1 = choice([      // 一、交通與訊息
       '下面哪一種交通工具屬於陸上運輸？ | 火車 | 渡輪, 飛機, 郵輪', '花蓮和臺東沒有高速公路和高鐵，東部的交通主要靠什麼？ | 鐵路和公路 | 捷運和高鐵, 渡輪和郵輪, 纜車和馬車',
       '臺灣最早的鐵路是在哪一個時期興建的？ | 清帝國時期 | 日治時期, 荷蘭時期, 中華民國時期', '臺灣最早的鐵路是從哪裡到哪裡？ | 基隆到新竹 | 臺北到高雄, 臺中到臺南, 花蓮到臺東',
@@ -3718,7 +3742,7 @@ window.QF = {};
       '家鄉的街道、建築和飲食會隨著時間怎麼樣？ | 發生改變 | 永遠不變, 突然消失, 變回古代', '課本用嘉義的哪一種名產當探究的例子？ | 火雞肉飯 | 蚵仔煎, 珍珠奶茶, 鳳梨酥',
       '想查證一則網路訊息是不是真的，應該怎麼做？ | 用兩種以上的管道查證 | 看到就馬上相信, 問都不問就轉傳, 只看標題就好']);
 
-    // ---------- 小老虎：翰林生活一上（六個主題）。題目會念出來、選項也會念，所以選項都寫得很短 ----------
+    // ---------- 道虎：翰林生活一上（六個主題）。題目會念出來、選項也會念，所以選項都寫得很短 ----------
     var life1 = choice([     // 一、我上一年級了
       '聽到上課鐘聲響了，要怎麼做？ | 回教室坐好 | 繼續在外面玩, 去買東西, 躲起來', '想知道今天要上什麼課，可以看什麼？ | 功課表 | 月曆, 地圖, 故事書',
       '什麼時候整理書包最好？ | 睡覺前 | 上課的時候, 吃飯的時候, 快遲到的時候', '書包裡的東西要怎麼放？ | 分類放整齊 | 全部亂塞, 倒在地上, 放到別人的書包',
@@ -3833,7 +3857,7 @@ window.QF = {};
       { owner: 'tiger', set: math('g1a-shape', '翰林數學一上 2、5：比長短、認識形狀', ['len', 'shape'], 'mastered', 20, 10, true) },
       { owner: 'tiger', set: { id: 'g1a-abc', rev: 4, name: '英語 Hooray 1：字母 Aa～Oo 和單字', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: choice(abc) } },
       { owner: 'tiger', set: { id: 'g1a-en-talk', name: '英語 Hooray 1：聽英文選意思（日常用語、數字 1～10）', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: hooTalk } },
-      // 英文聽音選擇題。小老虎的兩組 speak＝出題時先用中文把問句念一次
+      // 英文聽音選擇題。道虎的兩組 speak＝出題時先用中文把問句念一次
       listen('g1a-en-sound', '英語聽音：聽開頭的音選字母（a～o）', 'tiger', g1sound, '開頭是哪一個字母的音？', { level: 'new', timeLimit: 30, speak: true, mark: 'start' }),
       listen('g1a-en-hear', '英語聽音：聽單字選圖（A～O 開頭的單字）', 'tiger', g1hear, '聽到的是哪一個？', { timeLimit: 30, speak: true, rev: 2 }),   // rev 2：加 chair（家長指定多練）
       listen('g4a-en-pair', '英語聽音：聽音選單字（b／p、d／t、g／c、v／f、z／s 和數字）', 'deer', g4pair, '聽到的是哪一個單字？'),
@@ -3846,7 +3870,7 @@ window.QF = {};
 
 </script>
 <script>
-/* 知識對決 — packs-g1b.js：小老虎（一年級）下學期的內建題組（115 學年度下學期，2027 年春）
+/* 知識對決 — packs-g1b.js：道虎（一年級）下學期的內建題組（115 學年度下學期，2027 年春）
    課本版本：康軒國語第二冊、翰林數學一下、翰林生活一下（第二冊）、英語 Hooray 2（翰林）
    這一包每個題組都先關掉（off: true）：題組會放進題庫，但不會出題，等下學期家長勾起來才開始。
    課名、生字、單元名稱、單元重點、字母與單字，是查公開的課程計畫與教育部生字表整理的；
@@ -4222,7 +4246,7 @@ window.QF = {};
 
 </script>
 <script>
-/* 知識對決 — packs-g4b.js：小花鹿四年級下學期的內建題組（115 學年度下學期，2027 年春）
+/* 知識對決 — packs-g4b.js：欣鹿四年級下學期的內建題組（115 學年度下學期，2027 年春）
    課本版本：康軒國語四下、翰林數學四下、翰林自然四下、南一社會四下、英語 Here We Go 4（翰林）
    這一檔只放「下學期」的題組，全部先關著（off: true），等開學再到家長設定勾起來。小工具用 packs.js 匯出的 QF.packTools。
    課名、生字、單元名稱和單元重點是查公開的課程計畫與教育部生字表整理的；題目、句子和錯誤選項全部是自己寫的，沒有抄課文，也沒有抄出版社的評量或習作。
@@ -4263,7 +4287,7 @@ window.QF = {};
   var T = QF.packTools;   // packs.js 匯出的 { choice, spell, hanzi, heard, pairs, sounds, listen }
   QF.morePacks = QF.morePacks || [];
   QF.morePacks.push(function () {
-    // 每一包都是小花鹿的、先關著（off）、等級從「新學的」開始
+    // 每一包都是欣鹿的、先關著（off）、等級從「新學的」開始
     function pack(id, name, subject, kind, time, items, more) {
       var s = { id: id, name: name, subject: subject, kind: kind, level: 'new', timeLimit: time, items: items };
       Object.keys(more || {}).forEach(function (k) { s[k] = more[k]; });
@@ -4809,18 +4833,18 @@ window.QF = {};
   QF.V7 = true;    // 2026-12-25 家長：「第七、八都能接著做」→ 打開
   // 活動：from～to（含）這幾天，達標一天就拿一件 set 這一套
   QF.EVENTS = [{ name: '聖誕連假', icon: '🎄', from: '2026-12-25', to: '2026-12-27', set: 'xmas' }];
-  // 家長直接開放（家長 2026-12-25：「今日請直接開放兌換一次道具的權限給小老虎。」）：
+  // 家長直接開放（家長 2026-12-25：「今日請直接開放兌換一次道具的權限給道虎。」）：
   // 這裡列的「本命角色＋日期」那一天不看練習時間和正確率，直接算達標，照當天的規則得到一次「挑道具」的機會
   //（活動日＝挑一件活動套裝；平常日＝算進這一週的達標次數）。一天還是只有一次；之後要再開放，在這裡加一行就好。
   QF.PASS_DAYS = [{ fighter: 'tiger', date: '2026-12-25' }];
-  // 第十版 更新9（家長 2026-12-25：「小花鹿本週道具兌換的85%先調整到82%」）：
+  // 第十版 更新9（家長 2026-12-25：「欣鹿本週道具兌換的85%先調整到82%」）：
   // 這裡列的「本命角色＋那一週」（week＝那一週的週一），達標的正確率門檻暫時改成 rate（一樣是「以上」，剛好等於也算）。
   // 只有那一週（週一到週日）有效，下一週自動回到 QF.ITEM_RATE；那一週裡先前的日子也照這個門檻重算。
   // 練習時間、最高 2 場平均的算法、高於 95% 少 10 分鐘都不變。之後哪一週要再調，在這裡加一行就好。
   // 更新11：同一天 家長 改口「改回85%」→ 清單清空（機制留著，之後要用再加一行，例：{ fighter: 'deer', week: '2026-12-21', rate: 0.82 }）。
   QF.RATE_WEEKS = [];
   // 第十版 更新11 補領（家長 2026-12-25：「改回85%，但是因為他今天練習時間比較少所以明天只要最高三場平均能得到85%以上
-  // 就能夠把今天的聖誕裝獎勵也一起領。」——說的是小花鹿）：這裡列的本命角色，在 on 那一天「完整對戰裡正確率最高的 top 場」
+  // 就能夠把今天的聖誕裝獎勵也一起領。」——說的是欣鹿）：這裡列的本命角色，在 on 那一天「完整對戰裡正確率最高的 top 場」
   // 平均達到 rate 以上（剛好等於也算），day 那一天就補算達標，照 day 那一天的規則發獎勵（12/25 是聖誕連假 → 挑一件聖誕套裝）。
   // 補領只看這 top 場的平均，不另外要求練習時間；on 那一天自己的獎勵照平常的規則算，兩天的獎勵可以一起領。
   QF.MAKEUPS = [{ fighter: 'deer', day: '2026-12-25', on: '2026-12-26', top: 3, rate: 0.85 }];
@@ -4844,7 +4868,7 @@ window.QF = {};
   // 一週只有一次，沒用掉會留著。之後哪一週要再發，在這裡加一行就好。
   // 第十版 更新7（家長 2026-12-25：「不用是一場內的三輪都要對，而是打到對手前維持100%即可，也就是一輪有100%就可以」）：
   // 改成只看「一回合」：這一回合把對手打倒，而且這一回合答的題目全部答對，就算（battle.js 每打贏一回合記一筆 💯#）。整場全對當然也算。
-  // grant＝家長直接發放的本命角色。小老虎：更新7 以前沒有逐回合的紀錄，查雲端紀錄 12/25 有兩場整場只錯 1 題
+  // grant＝家長直接發放的本命角色。道虎：更新7 以前沒有逐回合的紀錄，查雲端紀錄 12/25 有兩場整場只錯 1 題
   //（22:24 那一場 15 對 1 錯、22:31 那一場 17 對 1 錯），賽制是先贏兩回合，所以每一場至少有一回合全對 → 符合，直接發。
   // 第十版 更新11（家長 2026-12-25：「非服裝獎勵的100%期限也可以延長到12/31前」）：to＝這一次福利算到哪一天為止（含當天）；
   // 沒寫 to＝只算 week 那一週（週一到週日）。每個人在這段期間還是只有一次。
@@ -5122,7 +5146,7 @@ window.QF = {};
     return QF.EVENTS.filter(function (e) { return e.from <= b && e.to >= a; })[0] || null;
   }
 
-  // 第十版 更新1（家長 2026-12-25：「小灰狼可以無條件開放所有道具庫。」）：家長的測試角色（本命角色是 QF.TESTER 的那位玩家）
+  // 第十版 更新1（家長 2026-12-25：「子狼可以無條件開放所有道具庫。」）：家長的測試角色（本命角色是 QF.TESTER 的那位玩家）
   // 全部道具直接算「已經有」，包含還沒上架的新套裝；不用達標、也沒有「挑道具的機會」這回事。兩個孩子的規則不變。
   QF.freeItems = function (player) { return !!player && player.fighter === (QF.TESTER || 'wolf'); };
   QF.ownedIds = function (player) {
@@ -5964,8 +5988,9 @@ window.QF = {};
      這裡只用 CSS 決定現在顯示哪一張，battle.js 完全不用改。
    圖放在 art\ 資料夾（公開網站上的同一個資料夾）；家用版（Google 送出的網頁）用公開網站的網址去拿圖。
    圖片的來源、去背方式見 tools\art-cut.ps1。
-   道具：圖片角色身上還畫不出道具，所以本人、動物型態只要身上有穿道具就退回程式畫的角色（道具才看得到）；
-         王者型態原本就只畫武器和盾牌，一律用圖。QF.ART.dress = 'art'（或設定 options.artDress = 'art'）＝有穿道具也一律用圖。攻防加成都照算。 */
+   道具：帽子、武器另外畫成圖，貼在角色圖的頭上、手上（下面的 GEAR、ANCH）。衣服和褲子貼不上去，角色維持原本的穿著。
+         身上有「還沒有道具圖」的帽子、武器、盾牌、裝飾品時，本人、動物型態退回程式畫的角色（道具才看得到）；
+         王者型態有自己的造型，一律用圖、不貼道具。QF.ART.dress = 'art'＝一律用圖、'svg'＝穿了道具就用程式畫的。攻防加成都照算。 */
 (function (QF) {
   'use strict';
   var draw = QF.fighterSVG, seq = 0;
@@ -5977,10 +6002,16 @@ window.QF = {};
   // 每個角色、每種型態（human 本人／beast 動物／king 王者）有哪些圖。
   //   f＝檔名（不含 .webp）、a＝圖的寬÷高、k＝相對站姿的身高（出招時身體壓低就小一點）、dx／dy＝微調位置
   //   h＝站姿在角色格子裡的高度（格子高 290，腳底在 270）；pbox＝頭像的取景框（x, y, 邊長）
-  //   priv: true＝像家人本人的圖：不放公開網站，只包在家用版的網頁裡（QF.ART.inline），本機開發時讀 art-private\
+  //   priv: true＝不放公開網站的圖：只包在家用版的網頁裡（QF.ART.inline），本機開發時讀 art-private\。目前沒有圖用這個標記：
+  //   家長 2026-12-26 決定人形圖和校門口背景都可以放上公開網站（「反正是卡通化沒有真的很像」「能放」），所以已經搬到 art\、和其他圖一樣
   //   （a、k 兩個數字是 tools\art-cut.ps1 切圖時印出來的）
   var SPRITES = {
     tiger: {
+      // 本人型態：照 家長 2026-12-26 指定的家人照片畫的卡通版，穿著和動物型態同一套（變身前後看得出是同一個人）
+      human: { h: 236, pbox: [46, 30, 108],
+        idle: { f: 'tiger-human-idle', a: 0.506 },
+        atk: { f: 'tiger-human-atk', a: 0.700, k: 0.96, dx: 14 },
+        hit: { f: 'tiger-human-hit', a: 0.702, k: 0.93, dx: -8, flip: true } },      // 原圖畫成面向左、往右倒 → 翻面，才會往自己背後倒
       beast: { h: 248, pbox: [42, 20, 118],
         idle: { f: 'tiger-beast-idle', a: 0.665 },
         atk: { f: 'tiger-beast-atk', a: 0.813, k: 0.94, dx: 14 },
@@ -5992,6 +6023,12 @@ window.QF = {};
         hit: { f: 'tiger-king-hit', a: 0.876, k: 0.98, dx: -6 } }
     },
     wolf: {
+      // 家長 2026-12-26：「子狼寫實比例相較其他角色過高…頭大顆一點會更有卡通感」→ 3.5 頭身大頭版 →「能否五官折衷一點，覺得新版又跟我太不像」「我偏瘦一點」
+      //   → 現在是折衷版：約 4.5 頭身、身材偏瘦、成年人的臉（前兩版收在 art-src\unused\wolf-human-realistic-*、wolf-human-chibi-*）
+      human: { h: 262, pbox: [55, 4, 90],
+        idle: { f: 'wolf-human-idle', a: 0.478 },
+        atk: { f: 'wolf-human-atk', a: 0.655, k: 0.99, dx: 16 },
+        hit: { f: 'wolf-human-hit', a: 0.522, k: 0.97, dx: -6 } },      // 這一版原圖就是面向右、往左倒，不用翻面
       beast: { h: 256, pbox: [50, 12, 104],
         idle: { f: 'wolf-beast-idle', a: 0.719 },
         atk: { f: 'wolf-beast-atk', a: 0.941, k: 0.99, dx: 16 },
@@ -6005,6 +6042,10 @@ window.QF = {};
         howl: { f: 'wolf-king-howl', a: 0.775, k: 1.00 } }
     },
     deer: {
+      human: { h: 250, pbox: [48, 22, 104],
+        idle: { f: 'deer-human-idle', a: 0.441 },
+        atk: { f: 'deer-human-atk', a: 0.687, k: 0.97, dx: 16 },
+        hit: { f: 'deer-human-hit', a: 0.731, k: 0.95, dx: -8, flip: true } },      // 原圖面向左、往右倒 → 翻面
       // 出招是飛踢：整個人離地，所以往上抬一點（dy 是負的）
       beast: { h: 254, pbox: [44, 14, 112],
         idle: { f: 'deer-beast-idle', a: 0.457 },
@@ -6017,6 +6058,10 @@ window.QF = {};
         hit: { f: 'deer-king-hit', a: 0.648, k: 0.95, dx: -6, flip: true } }
     },
     cat: {
+      human: { h: 256, pbox: [52, 8, 96],
+        idle: { f: 'cat-human-idle', a: 0.478 },
+        atk: { f: 'cat-human-atk', a: 0.653, k: 0.99, dx: 16 },
+        hit: { f: 'cat-human-hit', a: 0.524, k: 0.97, dx: -6 } },
       beast: { h: 258, pbox: [50, 8, 100],
         idle: { f: 'cat-beast-idle', a: 0.548 },
         atk: { f: 'cat-beast-atk', a: 0.734, k: 1.00, dx: 16 },
@@ -6033,11 +6078,30 @@ window.QF = {};
         idle: { f: 'mouse-beast-idle', a: 0.587 },
         atk: { f: 'mouse-beast-atk', a: 0.814, k: 0.98, dx: 16 },
         hit: { f: 'mouse-beast-hit', a: 0.768, k: 1.00, dx: -6 } }
+    },
+    // 大象阿壯：圓壯結實，出招是壓低身體衝撞出拳、鼻子往前甩
+    elephant: {
+      beast: { h: 252, pbox: [42, 10, 116],
+        idle: { f: 'elephant-beast-idle', a: 0.723 },
+        atk: { f: 'elephant-beast-atk', a: 0.933, k: 0.96, dx: 16 },
+        hit: { f: 'elephant-beast-hit', a: 0.804, k: 0.98, dx: -6 } }
+    },
+    // 暴龍雷克斯（家長 2026-12-26：「角色優先做暴龍，並為其再創造下一型態類似西方"噴火飛龍"，攻擊方式則是噴射火焰」）
+    //   動物型態：橘色小暴龍、紅色拳擊短褲，出招是張大嘴往前吼。王者型態：紅鱗金翼的噴火飛龍，出招是身體前傾張嘴（火焰另外一張圖，FX.fire）
+    trex: {
+      beast: { h: 250, pbox: [52, 8, 112],
+        idle: { f: 'trex-beast-idle', a: 0.720 },
+        atk: { f: 'trex-beast-atk', a: 0.942, k: 0.93, dx: 16 },
+        hit: { f: 'trex-beast-hit', a: 0.849, k: 1.00, dx: -6 } },
+      king: { h: 262, pbox: [62, 6, 100],
+        idle: { f: 'trex-king-idle', a: 0.761 },
+        atk: { f: 'trex-king-atk', a: 0.945, k: 0.94, dx: 18 },
+        hit: { f: 'trex-king-hit', a: 0.896, k: 0.92, dx: -6 } }
     }
   };
   // 對戰背景：一張 16:9 的圖。和原本程式畫的道場一樣「貼齊下緣、左右置中、多的裁掉」，所以圖的下方三分之一要是地面。
-  //   priv: true＝只包在家用版裡（校門口那一張）；公開網站沒有這張圖，就照舊用程式畫的道場
-  var STAGE = { f: 'bg-gate', priv: true };
+  //   校門口那一張原本只包在家用版裡（priv），2026-12-26 起和其他圖一樣放在 art\；圖拿不到時照舊用程式畫的道場
+  var STAGE = { f: 'bg-gate' };
   // inline＝{ 檔名: 'data:image/webp;base64,…' }，打包家用版時由 build.ps1 填進來（公開版沒有這一段）
   QF.ART = { on: true, base: base, sprites: SPRITES, inline: window.QF_ART_INLINE || {} };
 
@@ -6050,8 +6114,12 @@ window.QF = {};
   //   a＝圖的寬÷高、w＝在 200 寬的框裡畫多寬、bottom＝圖的下緣放在框的哪個高度（上面多出來的手臂會超出框，本來就要露出來）
   var FX = {
     // 肌肉虎從天上捶下來的那一隻手。家長 2026-12-26：「虎掌呈現不好，改為握拳的虎拳」→ 用握拳的圖（張開的虎掌那張收在 art-src\unused）
-    paw: { f: 'fx-tiger-fist', a: 0.531, w: 158, bottom: 206 }
+    paw: { f: 'fx-tiger-fist', a: 0.531, w: 158, bottom: 206 },
+    // 噴火飛龍噴出來的火：左邊細（嘴巴）、右邊是大火團。不走上面那個 200×200 的框，對戰程式直接拿網址（QF.ART.fxUrl）自己拉長、轉向
+    fire: { f: 'fx-fire', a: 2.639 }
   };
+  QF.ART.fxUrl = function (name) { var p = FX[name]; return p && QF.ART.on ? src(p, p) : ''; };
+  QF.ART.fxInfo = function (name) { return FX[name] || null; };
   QF.ART.fx = function (name) {
     var p = FX[name], u = p && QF.ART.on && src(p, p);
     if (!u) return '';
@@ -6059,26 +6127,106 @@ window.QF = {};
     return '<svg viewBox="0 0 200 200"><image href="' + u + '" x="' + (100 - p.w / 2).toFixed(1) + '" y="' + (p.bottom - hgt).toFixed(1) + '" width="' + p.w + '" height="' + hgt.toFixed(1) + '"/></svg>';
   };
 
-  // 身上有穿道具的時候先用原本程式畫的角色（道具才看得到）；等道具的圖也畫好再換過來
-  function dressed(id, opt) {
-    var wear = opt.wear !== undefined ? opt.wear : (QF.wearOf ? QF.wearOf(id) : null);
-    return !!wear && Object.keys(wear).some(function (cat) { return wear[cat]; });
+  // ---------- 道具疊圖：道具各自是一張圖，貼在角色圖的頭上、手上 ----------
+  // 圖片角色沒辦法像程式畫的角色那樣一層一層換衣服，所以帽子、武器另外畫成圖，照每個姿勢的「定位點」貼上去。
+  // GEAR：道具 id → 圖。a＝寬÷高；(ax, ay)＝道具圖上要對準定位點的那一點（0～1）
+  //   頭上戴的：w＝道具的寬是頭寬的幾倍、up＝對準「頭的中心往頭頂方向移幾個頭寬」的地方（帽子戴在頭頂，頭盔整顆罩住所以是 0）
+  //   手上拿的：len＝道具的長度是站姿身高的幾倍；(ax, ay)＝握把的位置
+  var GEAR = {
+    // 聖誕帽：第一張畫成從下往上看、露出帽子內側，貼上去像飄在頭上（家長 2026-12-26：「這聖誕帽絕對是不及格」）→ 重畫成平視、白毛邊是一條橫帶；
+    //   對準的是「白毛邊的下緣中間」，放在髮際線的位置，毛邊蓋住頭頂
+    //   第二張白毛邊底下還有一圈灰色的帽口（家長：「平視似乎還不夠我還是能看到帽子內緣」）→ 沿毛邊的弧線裁掉、戴深一點（up 0.18 → 0.10）
+    'hat-xmas': { f: 'item-hat-xmas', a: 1.769, w: 1.42, up: 0.10, ax: 0.60, ay: 0.97 },
+    'hat-knight': { f: 'item-hat-knight', a: 0.719, w: 1.30, up: 0.02, ax: 0.55, ay: 0.60 },
+    'wp-steel': { f: 'item-wp-steel', a: 0.329, len: 0.62, ax: 0.47, ay: 0.84 },
+    // 家長 2026-12-26：「握武器的角度以及道具的凸顯度不夠明顯，小孩的收藏慾望會降低很多，武器要大要誇張。」
+    //   → 武器放大約 1.5 倍（len＝武器的長度是角色身高的幾成：0.54～0.72），出招時才往前揮
+    // 家長 2026-12-26：「就算是這隻狼原本握拳的角度拿武器，斧頭也不該是向前傾斜」→ 站姿的武器直立、略往後靠向自己（−8°，像舉著備戰），不往前倒
+    // 2026-12-26 第二批武器（一張圖四把，握柄在下）：木劍短一點；斧頭的握柄在圖的左邊（斧刃朝右＝朝前）
+    'wp-wood': { f: 'item-wp-wood', a: 0.285, len: 0.54, ax: 0.50, ay: 0.84 },
+    'wp-staff': { f: 'item-wp-staff', a: 0.275, len: 0.68, ax: 0.46, ay: 0.80 },
+    'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, ax: 0.48, ay: 0.80 },
+    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, ax: 0.26, ay: 0.80 }
+  };
+  // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
+  //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
+  var ANCH = {
+    'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, 0] },
+    'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68] },
+    'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, -30] },
+    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], hn: [0.93, 0.39, 0] },
+    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], hn: [0.94, 0.415, 68] },
+    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], hn: [0.93, 0.33, 30] },
+    'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, 0] },
+    'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68] },
+    'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, -30] },
+    'deer-beast-idle': { hd: [0.53, 0.20, 0.25, 0], hn: [0.90, 0.355, 0] },
+    'deer-beast-atk': { hd: [0.34, 0.26, 0.27, -5], hn: [0.73, 0.53, 60] },
+    'deer-beast-hit': { hd: [0.60, 0.24, 0.25, 8], hn: [0.165, 0.315, -30] },
+    'wolf-human-idle': { hd: [0.53, 0.125, 0.17, 0], hn: [0.845, 0.29, -8] },
+    'wolf-human-atk': { hd: [0.455, 0.13, 0.17, 0], hn: [0.93, 0.27, 68] },
+    'wolf-human-hit': { hd: [0.255, 0.13, 0.17, -12], hn: [0.90, 0.26, 35] },
+    'wolf-beast-idle': { hd: [0.565, 0.19, 0.26, 0], hn: [0.90, 0.33, -8] },
+    'wolf-beast-atk': { hd: [0.48, 0.20, 0.26, 0], hn: [0.90, 0.315, 60] },
+    'wolf-beast-hit': { hd: [0.385, 0.19, 0.26, -10], hn: [0.915, 0.355, 35] },
+    'cat-human-idle': { hd: [0.525, 0.13, 0.18, 0], hn: [0.845, 0.285, -8] },
+    'cat-human-atk': { hd: [0.475, 0.13, 0.18, 0], hn: [0.92, 0.27, 68] },
+    'cat-human-hit': { hd: [0.26, 0.135, 0.18, -12], hn: [0.91, 0.255, 35] },
+    'cat-beast-idle': { hd: [0.58, 0.17, 0.21, 0], hn: [0.875, 0.295, -8] },
+    'cat-beast-atk': { hd: [0.515, 0.17, 0.21, 0], hn: [0.93, 0.29, 68] },
+    'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, 35] }
+  };
+  QF.ART.gear = GEAR; QF.ART.anchors = ANCH;      // 測試頁調位置用
+
+  function wearOf(id, opt) { return opt.wear !== undefined ? opt.wear : (QF.wearOf ? QF.wearOf(id) : null); }
+  // 身上穿的東西，圖片角色畫不畫得出來：帽子、武器、盾牌、裝飾品都要有道具圖（GEAR）；衣服和褲子先不管——角色維持原本的穿著，加成照算。
+  // 只要有一件畫不出來，就退回原本程式畫的角色（道具才看得到）。
+  function fits(set, wear) {
+    return Object.keys(wear || {}).every(function (cat) {
+      var it = wear[cat];
+      return !it || cat === 'top' || cat === 'pants' || (GEAR[it.id] && !!ANCH[set.idle.f]);
+    });
   }
+  // QF.ART.dress（或設定 options.artDress）：'art'＝有穿道具也一律用圖；'svg'＝只要穿了道具就用程式畫的（舊規則）；沒設＝照 fits
   function has(id, form, opt) {
     var set = QF.ART.on && SPRITES[id] && SPRITES[id][form];
     if (!set || !src(set.idle, set)) return null;
     if (!opt || form === 'king') return set;
-    var always = QF.ART.dress === 'art' || (QF.state && QF.state.options && QF.state.options.artDress === 'art');
-    return !always && dressed(id, opt) ? null : set;
+    var mode = QF.ART.dress || (QF.state && QF.state.options && QF.state.options.artDress), wear = wearOf(id, opt);
+    if (mode === 'art') return set;
+    if (mode === 'svg') return wear && Object.keys(wear).some(function (cat) { return wear[cat]; }) ? null : set;
+    return fits(set, wear) ? set : null;
   }
   QF.artOf = function (id, form) { return has(id, form) || null; };
 
-  function img(cls, p, set) {
+  // 把道具貼在這一張姿勢圖上。x, y, w, h＝這張圖畫在哪裡、多大；sh＝站姿的身高
+  function gearOn(p, wear, x, y, w, h, sh) {
+    var an = ANCH[p.f], s = '';
+    if (!an || !wear) return s;
+    // 道具圖也是「面向右」畫的（頭盔的臉部開口在右邊）。翻面的姿勢原圖是面向左，所以道具要先自己鏡射一次才對得上臉，
+    // 之後再跟著整張圖一起翻回來（家長 2026-12-26：「這騎士帽被打時也都不吻合」——就是少了這一步，開口跑到後腦勺）
+    function put(g, tx, ty, gw, rot) {
+      var gh = gw / g.a, u = src(g, g), t = tx.toFixed(1) + ' ' + ty.toFixed(1);
+      return u ? '<image href="' + u + '" x="' + (tx - g.ax * gw).toFixed(1) + '" y="' + (ty - g.ay * gh).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) +
+        '" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') +
+        '" preserveAspectRatio="xMidYMid meet"/>' : '';
+    }
+    var wp = wear.weapon && GEAR[wear.weapon.id], hat = wear.hat && GEAR[wear.hat.id];
+    if (hat && an.hd) {
+      var d = an.hd[2] * h, r = an.hd[3] * Math.PI / 180;
+      s += put(hat, x + an.hd[0] * w + Math.sin(r) * hat.up * d, y + an.hd[1] * h - Math.cos(r) * hat.up * d, hat.w * d, an.hd[3]);
+    }
+    // 武器畫在帽子上面（後畫）：武器放大之後會伸到頭旁邊，不能被帽子蓋住
+    if (wp && an.hn) s += put(wp, x + an.hn[0] * w, y + an.hn[1] * h, wp.len * sh * wp.a, an.hn[2]);
+    return s;
+  }
+  function img(cls, p, set, wear) {
     if (!p) return '';
     var h = set.h * (p.k || 1), w = h * p.a, x = 100 - w / 2 + (p.dx || 0), y = 270 - h + (p.dy || 0);
-    // 規矩：原圖一律「面向右」。畫出來面向左的那一張標 flip: true，在這裡左右翻面（以圖的中心為軸，位置不變）
+    // 規矩：原圖一律「面向右」。畫出來面向左的那一張標 flip: true，在這裡左右翻面（以圖的中心為軸，位置不變）；貼上去的道具跟著一起翻
     var tf = p.flip ? ' transform="translate(' + (2 * x + w).toFixed(1) + ',0) scale(-1,1)"' : '';
-    return '<image class="' + cls + '" href="' + src(p, set) + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '"' + tf + ' preserveAspectRatio="xMidYMid meet"/>';
+    return '<g class="a-pose ' + cls + '"' + tf + '><image href="' + src(p, set) + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
+      '" preserveAspectRatio="xMidYMid meet"/>' + gearOn(p, wear, x, y, w, h, set.h) + '</g>';
   }
   // battle.js 會去找這些部位做小動作（搖尾巴、甩頭、換手）；圖片角色沒有分部位，放空的群組讓它找得到、動了也沒影響
   var EMPTY = ['f-back', 'f-tail', 'f-armB', 'f-legs', 'f-body', 'f-head', 'f-armF f-guard', 'f-armF f-punch'].map(function (c) { return '<g class="' + c + '"></g>'; }).join('');
@@ -6087,12 +6235,12 @@ window.QF = {};
     opt = opt || {};
     var form = opt.human ? 'human' : opt.king ? 'king' : 'beast', set = has(id, form, opt);
     if (!set) return draw.call(QF, id, opt);
-    var pb = set.pbox || [40, 20, 120];
+    var pb = set.pbox || [40, 20, 120], wear = form === 'king' ? null : wearOf(id, opt);      // 王者型態有自己的造型，道具先不貼
     var s = '<svg class="fsvg art' + (opt.portrait ? ' fport' : '') + '" viewBox="' + (opt.portrait ? pb[0] + ' ' + pb[1] + ' ' + pb[2] + ' ' + pb[2] : '-20 -10 240 290') + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-art="' + (++seq) + '">';
-    if (opt.portrait) return s + img('a-idle', set.idle, set) + '</svg>';
+    if (opt.portrait) return s + img('a-idle', set.idle, set, wear) + '</svg>';
     s += '<ellipse class="f-shadow" cx="100" cy="270" rx="58" ry="8" fill="rgba(0,0,0,.3)"/>';
-    return s + '<g class="f-all">' + EMPTY + img('a-idle', set.idle, set) + img('a-atk', set.atk || set.idle, set) + img('a-hit', set.hit || set.idle, set) +
-      (set.howl ? img('a-howl', set.howl, set) : '') + '</g></svg>';      // a-howl＝招式專用的姿勢（灰狼的仰天長嘯），battle.js 在 svg 加上 howling 時才顯示
+    return s + '<g class="f-all">' + EMPTY + img('a-idle', set.idle, set, wear) + img('a-atk', set.atk || set.idle, set, wear) + img('a-hit', set.hit || set.idle, set, wear) +
+      (set.howl ? img('a-howl', set.howl, set, wear) : '') + '</g></svg>';      // a-howl＝招式專用的姿勢（灰狼的仰天長嘯），battle.js 在 svg 加上 howling 時才顯示
   };
 
   // 對戰背景：有圖就用圖，沒有（公開網站、圖還沒畫）就用原本程式畫的道場。
@@ -6111,7 +6259,7 @@ window.QF = {};
     '.st-atk .fsvg.art .a-idle,.st-hit .fsvg.art .a-idle,.st-ko .fsvg.art .a-idle{opacity:0}' +
     '.st-atk .fsvg.art .a-atk{opacity:1}' +
     '.st-hit .fsvg.art .a-hit,.st-ko .fsvg.art .a-hit{opacity:1}' +
-    '.fsvg.art .a-howl{opacity:0}.fsvg.art.howling image{opacity:0!important}.fsvg.art.howling .a-howl{opacity:1!important}' +
+    '.fsvg.art .a-howl{opacity:0}.fsvg.art.howling .a-pose{opacity:0!important}.fsvg.art.howling .a-howl{opacity:1!important}' +
     // 圖本身已經有前傾、後仰的姿勢，整隻再轉的角度就小一點
     '.st-atk .fsvg.art .f-all{transform:rotate(2deg)}' +
     '.st-hit .fsvg.art .f-all{transform:rotate(-5deg)}' +
@@ -7186,6 +7334,7 @@ window.QF = {};
       if (km === 'slam') return tigerSlam(ai, onImpact, hold, special);
       if (km === 'toss') return deerToss(ai, onImpact, hold, special);
       if (km === 'dream') return catDream(ai, onImpact, hold, special);
+      if (km === 'fire') return dragonFire(ai, onImpact, hold, special);
       var wp = fancy && !special && QF.weaponOf ? QF.weaponOf(id) : null;
       if (wp && wp.type) return armed(ai, wp.type, onImpact, hold);
       var kind = fancy && (me.beast || special) ? STYLE[id] : null;
@@ -7453,6 +7602,36 @@ window.QF = {};
       unpose(arm);
       A.getAnimations().forEach(function (a) { a.cancel(); });
       if (flat) await wait(170);      // 等對手彈回原來的樣子
+    }
+    // 噴火飛龍（暴龍的王者型態。家長 2026-12-26：「攻擊方式則是噴射火焰」）：站在原地往後一縮、再往前探頭張嘴 → 一道火焰從嘴巴一路噴到對手身上
+    // → 火燒到的瞬間扣血、畫面震一下 → 火焰抖動著燒一會兒再熄掉。必殺技：火焰更粗、燒更久，中途再補一波火星。
+    // 火焰是一張圖（js\art.js 的 FX.fire，左邊細、右邊是大火團）：左端釘在嘴巴上，拉長到對手那裡，再轉向對手的高度；沒有圖時是 style.css 畫的漸層火舌。
+    async function dragonFire(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1;
+      setState(ai, 'atk');
+      play(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-12 * dir) + 'px)', offset: 0.55 }, { transform: 'translateX(' + (8 * dir) + 'px)' }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+      await wait(230);
+      var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect(), ar = arena.getBoundingClientRect();
+      var mouth = { x: (dir > 0 ? ra.right - ra.width * 0.1 : ra.left + ra.width * 0.1) - ar.left, y: ra.top - ar.top + ra.height * 0.32 }, to = center(di, 0.5);
+      var info = QF.ART && QF.ART.fxInfo ? QF.ART.fxInfo('fire') : null, url = A.querySelector('.fsvg.art') && QF.ART && QF.ART.fxUrl ? QF.ART.fxUrl('fire') : '';
+      var len = Math.max(140, Math.abs(to.x - mouth.x) + rd.width * 0.3), tall = len / (info ? info.a : 2.6) * (special ? 1.3 : 1);
+      var deg = Math.atan2(to.y - mouth.y, Math.abs(to.x - mouth.x)) * 180 / Math.PI * dir, burn = (special ? 620 : 300) + (hold || 260);
+      var fire = afx('fire', mouth.x, mouth.y, url ? '<img src="' + url + '" alt="">' : '', burn + 600);
+      fire.style.width = len + 'px'; fire.style.height = tall + 'px'; fire.style.marginTop = (-tall / 2) + 'px';
+      function at(sx, sy) { return 'rotate(' + deg.toFixed(1) + 'deg) scale(' + (sx * dir) + ',' + sy + ')'; }
+      QF.sfx('whoosh');
+      play(fire, [{ transform: at(0.12, 0.4), opacity: 0.6 }, { transform: at(1, 1), opacity: 1 }], { duration: 190, easing: 'ease-out', fill: 'both' });
+      await wait(170);
+      onImpact();
+      restart(arena, 'shake');
+      burst(to, '✦', '#ffb347', special ? 10 : 6, 90);
+      play(fire, [{ transform: at(1, 1) }, { transform: at(1.04, 0.86) }, { transform: at(0.98, 1.08) }, { transform: at(1.03, 0.92) }, { transform: at(1, 1) }], { duration: 260, iterations: Math.ceil(burn / 260), delay: 20 });
+      if (special) setTimeout(function () { if (alive) { burst(to, '✦', '#ffd23f', 8, 120); restart(arena, 'shake'); } }, 320);
+      await wait(burn);
+      play(fire, [{ transform: at(1, 1), opacity: 1 }, { transform: at(1.06, 0.3), opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      setState(ai, 'idle');
+      await anim(A, [{ transform: 'translateX(' + (8 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+      A.getAnimations().forEach(function (a) { a.cancel(); });
     }
     // 把防守方壓扁：以腳底為軸心，一下子壓成扁扁寬寬的一片，停 ms 毫秒，再彈回來（先拉長一點、再回到原樣）
     function squash(di, ms) {
@@ -7777,10 +7956,11 @@ window.QF = {};
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT;   // 這一題剛好連對滿 3 題：先變身，這一擊就算爆擊
         var crit = me.beast || morphNow;
         // 時間到了才答對（late）：速度分數直接給 0，也就是最低的攻擊力（6 滴；必殺技也只乘最低的 1.5 倍）
-        var d = QF.calcDamage(res.late ? { score: 0, special: special, beast: crit } : { usedRatio: res.usedRatio, level: q.level, special: special, beast: crit });
-        netTurn(i, q, { ok: true, dmg: geared(i, d.damage), crit: crit, special: special, base: d.base, skill: d.skill });
+        var kingNow = me.king || kingDue(me);                  // 王者型態（含這一題剛好變身的）：玩家的攻擊力再 ×QF.KING_BONUS，電腦沒有
+        var d = QF.calcDamage(res.late ? { score: 0, special: special, beast: crit, king: kingNow } : { usedRatio: res.usedRatio, level: q.level, special: special, beast: crit, king: kingNow });
+        netTurn(i, q, { ok: true, dmg: geared(i, d.damage), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow });
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
-        res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + gearNote(i));
+        res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + (kingNow ? '・王者 ×' + QF.KING_BONUS : '') + gearNote(i));
         QF.sfx('ok'); updateHud();
         await answerPop(q, { ok: true }, res.learned ? 700 : 380);   // 英文題：先跳出單字卡（念出來、停 4 秒），再出招
         // 連對滿 6 題：小老虎變肌肉虎、小鹿變大角鹿（更新4）。連對題數靠防禦題累積、還沒進動物型態的，一次變到位
@@ -7880,7 +8060,7 @@ window.QF = {};
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT, crit = me.beast || morphNow;
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
         verdict.className = 'verdict ok';
-        verdict.textContent = '✔ ' + me.name + ' 答對了！攻擊力 ' + (Number(ev.base) || dmg) + (special ? ' × 必殺技 ' + (Number(ev.skill) || 1) + ' 倍' : '') + (crit ? '・爆擊' : '');
+        verdict.textContent = '✔ ' + me.name + ' 答對了！攻擊力 ' + (Number(ev.base) || dmg) + (special ? ' × 必殺技 ' + (Number(ev.skill) || 1) + ' 倍' : '') + (crit ? '・爆擊' : '') + (ev.king ? '・王者 ×' + QF.KING_BONUS : '');
         QF.sfx('ok'); updateHud();
         await wait(450);
         if (kingDue(me)) await kingMorph(i, true);
@@ -7931,7 +8111,7 @@ window.QF = {};
       if (ok) {
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT, crit = me.beast || morphNow;
         var d = QF.calcDamage({ score: lv.lo + Math.random() * (lv.hi - lv.lo), beast: crit });
-        var pow = QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.5
+        var pow = QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.4（QF.CPU_POW）。電腦變成王者型態也不乘 QF.KING_BONUS
         verdict.className = 'verdict ok';
         verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + (cfg.cpu === 'hell' ? '地獄級' : '強悍') + ' ×' + pow : '') + gearNote(i);
         updateHud();
@@ -8146,7 +8326,7 @@ window.QF = {};
     document.addEventListener('keydown', onKey, true);
     document.querySelector('#app .screen').appendChild(shade);
   }
-  // 家長的測試角色：本命角色是灰狼的那位玩家（小灰狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
+  // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
   QF.TESTER = 'wolf';
   QF.testerOf = function (kids) {
     return QF.state.players.filter(function (p) { return p.fighter === QF.TESTER && kids.indexOf(p) < 0; })[0] || null;
@@ -8180,7 +8360,7 @@ window.QF = {};
       if (QF.isDefaultName(p.name)) p.name = QF.FIGHTERS[p.fighter].name;   // 還叫「玩家一」的，換成角色的名字
       // 年級：開打前用它來選「出哪一份題目」。舊存檔沒有這一欄：照內建題組的對象補上（之後可以在家長設定裡改）
       if (p.grade === undefined) p.grade = p.fighter === 'tiger' ? '一年級' : p.fighter === 'deer' ? '四年級' : '';
-      // 英文打字題的時間倍數：舊存檔沒有這一欄。一年級的小老虎還不熟鍵盤位置，預設 2 倍；其他人不加（家長設定可以改）
+      // 英文打字題的時間倍數：舊存檔沒有這一欄。一年級的道虎還不熟鍵盤位置，預設 2 倍；其他人不加（家長設定可以改）
       if (p.enScale === undefined) p.enScale = p.fighter === 'tiger' ? 2 : 1;
     });
     QF.seedPacks(s);   // 加入還沒加過的內建題組包（照孩子學校進度做的）
@@ -8203,12 +8383,24 @@ window.QF = {};
     function ownerOf(id) { return QF.state.players.filter(function (p) { return p.fighter === id; })[0] || null; }
     function pickN(p) { return p && QF.picksFor ? QF.picksFor(p) : 0; }
     var picks = QF.state.players.reduce(function (a, p) { return a + pickN(p); }, 0);
+    // 家長 2026-12-26：「我希望它是每3秒會人形跟動物形輪流變化」。主選單的四個角色每 QF.TITLE_SWAP 毫秒在本人型態、動物型態之間換一次（從動物型態開始）。
+    // 離開主選單後這個格子就不在畫面上了，計時器自己停掉。
+    function cycle(box, id) {
+      var human = false, wrap = box.querySelector('.fwrap');
+      var t = setInterval(function () {
+        if (!box.isConnected) { clearInterval(t); return; }
+        human = !human;
+        wrap.innerHTML = QF.fighterSVG(id, { human: human });
+        wrap.classList.remove('swap'); void wrap.offsetWidth; wrap.classList.add('swap');
+      }, QF.TITLE_SWAP || 3000);
+    }
     QF.show(h('div.screen.title',
       h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' }), h('p', { text: '答對題目，就是你的必殺技！' })),
       h('div.lineup' + (picks ? '.hasbubble' : ''), QF.FIGHTER_IDS.map(function (id, i) {
         // 點角色：跳出這位玩家最近七天的遊戲時間和答題分析
         var box = fighterBox('lineup-f', id, i >= 2), owner = ownerOf(id), n = pickN(owner);
         // 可以挑道具的那位：角色頭上冒出對話框（家長 2026-12-25：「可以挑1件」應該顯示在角色上方，才知道是誰的）。點對話框直接進他的道具庫
+        cycle(box, id);
         if (n) box.appendChild(h('button.pickbubble', { text: '🎟 可以挑 ' + n + ' 件道具！', title: '到道具庫挑', onclick: function (e) { e.stopPropagation(); QF.showWardrobe(owner.id); } }));
         return h('div.lineup-col.tap', { title: '看最近七天的紀錄', onclick: function () { showWeek(id); } },
           box, h('div.lineup-name', { text: QF.fighterName(id) }));
@@ -8337,13 +8529,13 @@ window.QF = {};
   QF.showSetup = function (mode) {
     var st = QF.state, P = st.players, msg = '';
     // 題目跟著本命角色走（家長 2026-12-25）：
-    //   左邊只有孩子的本命角色（小老虎、小花鹿）可以選：選誰就出誰的學習進度，作答也記在他的學習紀錄。
+    //   左邊只有孩子的本命角色（道虎、欣鹿）可以選：選誰就出誰的學習進度，作答也記在他的學習紀錄。
     //   右邊（雙人對戰）任何角色都可以選：選到孩子的本命角色＝那個孩子自己的進度；
     //   選其他角色＝出和左邊那位孩子同一份（同等級）的題目，算「陪玩」，作答不列入學習紀錄。
     // 「孩子」＝有填年級的玩家；都沒填的話退回前兩位玩家。這台裝置上一次選的角色會記住。
     var kids = P.filter(function (p) { return p.grade; });
     if (!kids.length) kids = P.slice(0, 2);
-    // 家長的測試角色（小灰狼，家長 2026-12-25）：左邊也可以選。題目借孩子的題庫來出（下面可以挑借誰的），
+    // 家長的測試角色（子狼，家長 2026-12-25）：左邊也可以選。題目借孩子的題庫來出（下面可以挑借誰的），
     // 作答、時間、道具都記在測試角色自己的紀錄，不會動到兩個孩子的學習紀錄。
     var tester = QF.testerOf(kids);
     var LEFT = kids.map(function (p) { return p.fighter; }).concat(tester ? [tester.fighter] : []).filter(function (id, k, arr) { return arr.indexOf(id) === k; });
@@ -8605,11 +8797,11 @@ window.QF = {};
       h('div.frow', ['new', 'practice', 'mastered'].map(function (lv) {
         return lab('「' + QF.LEVELS[lv] + '」的題組', sel(SLOW, o.slow[lv], function (v) { o.slow[lv] = parseInt(v, 10); QF.save(); }));
       })),
-      h('div.sub2', { text: '其他規則：自己連續答對 3 題會變身成動物型態（每一擊都是爆擊，傷害 ×' + QF.BEAST_BONUS + '），答錯一題就變回本人型態——只要一直答對，換回合也維持動物型態；自己連續答錯 2 題，對手打過來時會多一題「防禦題」，答對就能擋下來。' }),
+      h('div.sub2', { text: '其他規則：自己連續答對 3 題會變身成動物型態（每一擊都是爆擊，傷害 ×' + QF.BEAST_BONUS + '），答錯一題就變回本人型態——只要一直答對，換回合也維持動物型態；玩家變成王者型態（第三型態）之後，每一擊再 ×' + QF.KING_BONUS + '（電腦沒有這個加成）；自己連續答錯 2 題，對手打過來時會多一題「防禦題」，答對就能擋下來。' }),
       h('div.sub2', { text: '英文聽音選擇題：電腦念一個英文單字（念兩次：第一次平常的速度、第二次放慢，畫面上不顯示），孩子用選的——聽開頭的音選字母、聽組合音選拼法、聽音選單字、聽單字選圖或選意思；題目旁邊的大喇叭可以再聽一次（放慢念），答完會跳出這個單字讓孩子看一眼。電腦的語音念不出單獨一個字母的音，所以字母音是用「這個音開頭的單字」來練。把「語音（念英文單字、念題目）」關掉、或這台裝置沒有語音功能時，聽音題不會出現。' }),
       h('div.sub2', { text: '特色招式：動物型態出招、或放必殺技的時候，每種動物用自己的招式——螳螂揮雙鐮、獅子和暴龍吼出聲波、老鼠呼叫一群小夥伴、長頸鹿伸長脖子甩過去、大象和獨角獸衝撞（大象的必殺技再甩一下鼻子）、小豬滾過去、小鹿飛踢、鱷魚和鯊魚大口咬、狼虎貓用爪子抓。這只是畫面效果，扣幾滴血的算法不變。長頸鹿、大象、老鼠、鱷魚、鯊魚、獨角獸的動物型態改成側臉。' }),
       h('div.sub2', { text: '武器招式：手上拿著武器時，一般攻擊（本人型態、動物型態都是）改用武器出招——弓是拉弓把箭射出去、劍是正手反手各揮一下、刀是斜斜一刀砍下去、斧頭是舉高再劈下來、矛是往前刺、魔杖發出一顆星星、木槌重重敲下去。必殺技照舊用動物自己的招式。灰狼的必殺技是「月圓狼嚎」：天黑、滿月升起，趴在地上對著月亮嚎叫，一群狼同伴衝向對手，然後變身成「血腥狼王」；狼王只是造型，會一直維持到答錯一題為止。這些都只是畫面效果，扣幾滴血的算法不變。' }),
-      h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：小老虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；小花鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。暹羅貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
+      h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
       h('div.sub2', { text: '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；這一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
         QF.EVENTS.map(function (e) { return e.name + '（' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '）改成達標一天就可以挑一件，這幾天不算進每週的次數。'; }).join('') +
