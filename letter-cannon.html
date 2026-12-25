@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字母砲台</title>
+<style>
+:root {
+  /* 畫面寬度由視窗高度反推：--div 是「畫面＋輸入區」的高度相對於寬度的比例，每種模式不同 */
+  --div: 0.70;
+  --w: min(96vw, calc((100vh - 100px) / var(--div)), 1100px);
+  --bg: #0e1524;
+  --panel: #18233a;
+  --line: #2c3b5c;
+  --ink: #eef3ff;
+  --dim: #9fb0d0;
+  --gold: #ffcf4a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: radial-gradient(1200px 700px at 50% -10%, #1b2a4a, var(--bg));
+  color: var(--ink);
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+#app { width: var(--w); margin: 0 auto; padding-top: 6px; }
+
+/* ---- 上方資訊列 ---- */
+#hud { display: flex; align-items: center; justify-content: space-between; height: 40px; gap: 8px; }
+.hud-side { display: flex; align-items: center; gap: 8px; flex: 1; }
+.hud-side.right { justify-content: flex-end; }
+.pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 15px; white-space: nowrap; }
+#h-combo { font-weight: 900; font-size: 20px; color: var(--gold); min-width: 120px; text-align: center; }
+.ic { width: 36px; height: 32px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 16px; cursor: pointer; }
+.ic:hover { background: #22304f; }
+
+/* ---- 遊戲畫面 ---- */
+#stage { margin-top: 6px; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); line-height: 0; }
+#cv { width: 100%; aspect-ratio: 960 / 510; display: block; }
+
+/* ---- 螢幕鍵盤 ---- */
+html.m-zhuyin { --div: 0.755; }
+html.m-piano { --div: 0.75; }
+#kb.keys { margin: 8px auto 0; width: fit-content; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--w) * 0.006); }
+.krow { display: flex; gap: calc(var(--w) * 0.006); }
+/* 和實體鍵盤一樣，每一排往右錯開一點 */
+.krow.r1 { margin-left: calc(var(--w) * 0.036); }
+.krow.r2 { margin-left: calc(var(--w) * 0.054); }
+.krow.r3 { margin-left: calc(var(--w) * 0.09); }
+html.m-abc .krow.r1 { margin-left: 0; }
+html.m-abc .krow.r2 { margin-left: calc(var(--w) * 0.018); }
+html.m-abc .krow.r3 { margin-left: calc(var(--w) * 0.054); }
+.key {
+  position: relative;
+  width: calc(var(--w) * 0.066); height: calc(var(--w) * 0.047);
+  border-radius: calc(var(--w) * 0.009);
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 26%, #131c30);
+  color: var(--ink);
+  font: 900 calc(var(--w) * 0.024) "Arial Rounded MT Bold", Arial, sans-serif;
+  cursor: pointer; padding: 0;
+  transition: transform .06s;
+}
+.key.two { font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif; }
+.key .cap { position: absolute; left: 9%; top: 4%; font: 700 calc(var(--w) * 0.011) Arial, sans-serif; opacity: .7; }
+.key .sym { font-size: calc(var(--w) * 0.026); font-weight: 900; }
+.key.home::after { content: ""; position: absolute; left: 34%; right: 34%; bottom: 14%; height: 3px; border-radius: 2px; background: #fff; opacity: .85; }
+.key.off { opacity: .32; }
+.key.next { background: var(--c); box-shadow: 0 0 0 3px #fff, 0 0 18px var(--c); transform: translateY(-3px); opacity: 1; }
+.key.ok { background: #35c46a; border-color: #b9ffd0; transform: translateY(2px); }
+.key.bad { background: #e5484d; border-color: #ffc2c4; transform: translateY(2px); }
+
+/* ---- 琴鍵 ---- */
+/* 琴鍵高度：橫放時剛好塞滿，直放（平板）時用掉下面多出來的空間，手指比較好按 */
+#kb.piano { position: relative; display: flex; height: clamp(calc(var(--w) * 0.2), calc(100vh - 100px - var(--w) * 0.55), calc(var(--w) * 0.44)); margin-top: 8px; touch-action: none; }
+.pk { padding: 0; cursor: pointer; touch-action: none; font-family: "Arial Rounded MT Bold", Arial, "Microsoft JhengHei", sans-serif; }
+.pk.white { flex: 1; display: flex; align-items: flex-end; background: linear-gradient(#ffffff, #e3e8f2); border: 2px solid #131a2b; border-radius: 0 0 calc(var(--w) * 0.012) calc(var(--w) * 0.012); }
+.pk.white .pl { width: 100%; padding: 9% 0; background: var(--c); color: #fff; font-weight: 900; font-size: calc(var(--w) * 0.021); text-shadow: 0 1px 3px rgba(0,0,0,.65); border-radius: 0 0 calc(var(--w) * 0.009) calc(var(--w) * 0.009); }
+.pk.black { position: absolute; top: 0; height: 60%; z-index: 2; display: flex; align-items: flex-end; justify-content: center; color: #fff; background: linear-gradient(#3b4359, #0e121c); border: 2px solid #05070c; border-radius: 0 0 calc(var(--w) * 0.008) calc(var(--w) * 0.008); }
+.pk.black .pl { font-size: calc(var(--w) * 0.0105); font-weight: 800; padding-bottom: 10%; }
+.pl.hi1::before { content: "•"; display: block; line-height: .5; }
+.pl.hi2::before { content: "••"; display: block; line-height: .5; }
+.pk.off { filter: brightness(.42); }
+.pk.white.next { background: var(--c); box-shadow: inset 0 0 0 calc(var(--w) * 0.005) #fff; }
+.pk.black.next { background: #9db0dc; box-shadow: 0 0 0 3px #fff; }
+.pk.white.ok, .pk.black.ok { background: #35c46a; }
+.pk.white.bad, .pk.black.bad { background: #e5484d; }
+
+#legend { margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; font-size: 12px; color: var(--dim); height: 20px; overflow: hidden; }
+.chip::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+
+/* ---- 選單與結果 ---- */
+.layer { position: fixed; inset: 0; background: rgba(8, 12, 22, .86); overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 18px 12px; z-index: 10; }
+.layer.hidden { display: none; }
+.card { width: min(940px, 100%); background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 18px 22px 22px; margin: auto; }
+.card.small { width: min(480px, 100%); text-align: center; }
+#modes { display: flex; gap: 10px; justify-content: center; margin: 10px 0 12px; }
+.mode { flex: 1; max-width: 240px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #121b2f; border: 2px solid var(--line); border-radius: 14px; color: var(--ink); padding: 10px 8px; font: inherit; font-size: 19px; cursor: pointer; }
+.mode .mi { font-weight: 900; font-size: 20px; color: #9fd0ff; }
+.mode.on { background: var(--gold); border-color: var(--gold); color: #1c1503; }
+.mode.on .mi { color: #1c1503; }
+.mode:hover { border-color: #5b79b8; }
+h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 2px; color: var(--gold); text-align: center; }
+h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
+.lead { margin: 0; text-align: center; color: #d5def2; font-size: 15px; line-height: 1.7; }
+
+#cannons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cannon { background: #121b2f; border: 2px solid var(--line); border-radius: 16px; color: var(--ink); cursor: pointer; padding: 6px 4px 10px; font: inherit; }
+.cannon canvas { width: 100%; max-width: 200px; aspect-ratio: 180 / 150; display: block; margin: 0 auto; }
+.cannon b { display: block; font-size: 17px; }
+.cannon small { color: var(--dim); font-size: 12px; }
+.cannon.on { border-color: var(--gold); background: #24304c; box-shadow: 0 0 0 2px var(--gold) inset; }
+
+#opts { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.opt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--dim); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { background: #121b2f; color: var(--ink); border: 0; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--gold); color: #1c1503; font-weight: 800; }
+
+#levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lv { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; text-align: left; background: #121b2f; border: 2px solid var(--line); border-radius: 14px; color: var(--ink); padding: 8px 10px; font: inherit; cursor: pointer; }
+.lv:hover, .cannon:hover { border-color: #5b79b8; }
+.lv .no { grid-row: span 3; font: 900 28px Arial, sans-serif; color: var(--gold); width: 38px; text-align: center; }
+.lv .nm { font-weight: 800; font-size: 15px; }
+.lv .ks { font-weight: 700; font-size: 13px; color: #9fd0ff; letter-spacing: 1px; }
+.lv.song .no { color: #7fe0a8; }
+.lv .st { font-size: 13px; color: var(--dim); }
+.lv .st i { font-style: normal; color: var(--gold); letter-spacing: 1px; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.btn { background: #121b2f; border: 2px solid var(--line); color: var(--ink); border-radius: 12px; padding: 10px 20px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.btn.main { background: var(--gold); color: #1c1503; border-color: var(--gold); }
+.btn.hidden { display: none; }
+#r-stars { font-size: 44px; letter-spacing: 6px; color: var(--gold); min-height: 56px; }
+#r-stars .no { color: #3a4763; }
+#r-stats { text-align: left; margin: 6px auto 0; width: fit-content; font-size: 16px; line-height: 1.9; }
+#r-stats b { color: var(--gold); }
+
+@media (max-width: 720px) {
+  #cannons, #levels { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-side">
+      <span id="h-level" class="pill">字母砲台</span>
+      <span id="h-left" class="pill">剩 0 顆</span>
+    </div>
+    <div id="h-combo"></div>
+    <div class="hud-side right">
+      <span id="h-acc" class="pill">正確率 100%</span>
+      <button id="b-sound" class="ic" type="button" title="聲音">🔊</button>
+      <button id="b-pause" class="ic" type="button" title="暫停（Esc）">⏸</button>
+    </div>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="kb"></div>
+  <div id="legend"></div>
+</div>
+
+<div id="menu" class="layer">
+  <div class="card">
+    <h1>字母砲台</h1>
+    <div id="modes"></div>
+    <p class="lead" id="lead"></p>
+    <h2>１　選一座砲台</h2>
+    <div id="cannons"></div>
+    <h2>２　設定</h2>
+    <div id="opts"></div>
+    <h2>３　選一關開始</h2>
+    <div id="levels"></div>
+  </div>
+</div>
+
+<div id="pause" class="layer hidden">
+  <div class="card small">
+    <h1>暫停中</h1>
+    <div class="btns">
+      <button id="p-go" class="btn main" type="button">繼續</button>
+      <button id="p-menu" class="btn" type="button">回選單</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="layer hidden">
+  <div class="card small">
+    <h1 id="r-title"></h1>
+    <div id="r-stars"></div>
+    <div id="r-stats"></div>
+    <div class="btns">
+      <button id="r-next" class="btn main" type="button">下一關</button>
+      <button id="r-again" class="btn" type="button">再玩一次</button>
+      <button id="r-menu" class="btn" type="button">回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 四座砲台的畫法。座標以砲台中心為原點，砲管朝 +x；由 drawCannon 負責旋轉。 */
+(function () {
+  'use strict';
+  var LC = window.LC = window.LC || {};
+  var TAU = Math.PI * 2;
+  var INK = '#18202f';
+
+  LC.CANNONS = [
+    { id: 'tiger', name: '虎紋砲', note: '橘底黑條紋' },
+    { id: 'cat', name: '暹羅貓砲', note: '奶油色配深咖啡重點色' },
+    { id: 'deer', name: '鹿角砲', note: '白斑點與鹿角' },
+    { id: 'wolf', name: '狼牙砲', note: '灰毛與尖牙' }
+  ];
+
+  function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); }
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+    c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+    c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+    c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath();
+  }
+  function poly(c, pts) {
+    c.beginPath(); c.moveTo(pts[0], pts[1]);
+    for (var i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.closePath();
+  }
+  function ink(c, fill, w) { c.fillStyle = fill; c.fill(); c.lineWidth = w || 3; c.strokeStyle = INK; c.stroke(); }
+  function radial(c, a, b) { var g = c.createRadialGradient(-8, -10, 4, 0, 0, 40); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+
+  // 砲管與砲口（rec = 後座位移）
+  function barrel(c, rec, fill) { rrect(c, 4 - rec, -14, 68, 28, 7); ink(c, fill); }
+  function muzzle(c, rec, fill) { rrect(c, 62 - rec, -18, 17, 36, 6); ink(c, fill); }
+  function eyes(c, fill, pupil, slit) {
+    for (var s = -1; s <= 1; s += 2) {
+      circle(c, 16, s * 15, 5.5); ink(c, fill, 2.5);
+      c.fillStyle = pupil;
+      if (slit) { c.beginPath(); c.ellipse(17, s * 15, 3.6, 1.5, 0, 0, TAU); c.fill(); }
+      else { circle(c, 17.5, s * 15, 2.4); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,.9)'; circle(c, 14.5, s * 15 - 1.8, 1.3); c.fill();
+    }
+  }
+  function clipTurret(c) { circle(c, 0, 0, 34.5); c.clip(); }
+
+  var DRAW = {
+    tiger: function (c, rec) {
+      var s, i;
+      for (s = -1; s <= 1; s += 2) {           // 圓耳朵，耳背有白點
+        circle(c, -17, s * 32, 13); ink(c, '#f08a1c');
+        circle(c, -18, s * 34, 7); c.fillStyle = '#231712'; c.fill();
+        circle(c, -19, s * 35.5, 2.6); c.fillStyle = '#fff'; c.fill();
+      }
+      barrel(c, rec, '#f59e2c');
+      c.fillStyle = '#1d1410';                 // 砲管上的黑條紋
+      for (i = 0; i < 2; i++) { poly(c, [24 + i * 17 - rec, -13, 30 + i * 17 - rec, -13, 26 + i * 17 - rec, 13, 20 + i * 17 - rec, 13]); c.fill(); }
+      muzzle(c, rec, '#fff3dc');
+      circle(c, 0, 0, 36); ink(c, radial(c, '#ffbe5c', '#ee8418'));
+      c.save(); clipTurret(c); c.fillStyle = '#1d1410';
+      var A = [62, 100, 140];
+      for (s = -1; s <= 1; s += 2) {
+        for (i = 0; i < A.length; i++) wedge(c, s * A[i] * Math.PI / 180, 7, 15);
+      }
+      wedge(c, Math.PI, 6, 18);
+      c.restore();
+      eyes(c, '#ffe9a8', '#1d1410');
+    },
+
+    cat: function (c, rec) {
+      var s;
+      c.lineCap = 'round';                     // 深咖啡尾巴
+      c.beginPath(); c.moveTo(-32, 4); c.bezierCurveTo(-58, 10, -64, -18, -48, -28);
+      c.lineWidth = 12; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = 7; c.strokeStyle = '#4a3328'; c.stroke();
+      for (s = -1; s <= 1; s += 2) {           // 深咖啡尖耳
+        poly(c, [0, s * 30, -31, s * 20, -30, s * 54]); c.lineJoin = 'round'; ink(c, '#5a3f31');
+        poly(c, [-13, s * 35, -25, s * 31, -26, s * 44]); c.fillStyle = '#c48a80'; c.fill();
+      }
+      var g = c.createLinearGradient(8 - rec, 0, 64 - rec, 0);
+      g.addColorStop(0, '#f3e6d0'); g.addColorStop(1, '#4a3328');
+      barrel(c, rec, g);
+      muzzle(c, rec, '#4a3328');
+      circle(c, 0, 0, 36); ink(c, radial(c, '#fff7e8', '#e6d3b4'));
+      c.save(); clipTurret(c);                 // 臉部重點色
+      var m = c.createRadialGradient(30, 0, 2, 30, 0, 26);
+      m.addColorStop(0, 'rgba(74,51,40,.95)'); m.addColorStop(1, 'rgba(74,51,40,0)');
+      c.fillStyle = m; c.fillRect(-40, -40, 80, 80);
+      c.restore();
+      eyes(c, '#39a2ff', '#0c2a55');
+    },
+
+    deer: function (c, rec) {
+      var s, i;
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (i = 0; i < 2; i++) {                // 鹿角：先畫深色外框，再畫淺色
+        c.lineWidth = i ? 5 : 10; c.strokeStyle = i ? '#ecd9b2' : INK;
+        for (s = -1; s <= 1; s += 2) {
+          c.beginPath();
+          c.moveTo(-4, s * 30); c.lineTo(-13, s * 50); c.lineTo(-31, s * 58);
+          c.moveTo(-9, s * 42); c.lineTo(6, s * 54);
+          c.moveTo(-20, s * 53); c.lineTo(-18, s * 68);
+          c.stroke();
+        }
+      }
+      for (s = -1; s <= 1; s += 2) {           // 葉子形的耳朵
+        c.beginPath(); c.ellipse(-25, s * 27, 12, 6, s * 0.6, 0, TAU); ink(c, '#b8793f');
+      }
+      barrel(c, rec, '#cf9257');
+      muzzle(c, rec, '#fbeed6');
+      rrect(c, 76 - rec, -8, 6, 16, 3); ink(c, '#3a2a22', 2);
+      circle(c, 0, 0, 36); ink(c, radial(c, '#d59a5d', '#a56730'));
+      c.save(); clipTurret(c); c.fillStyle = 'rgba(255,250,238,.95)';
+      var P = [-19, -13, 4.5, -23, 6, 4, -8, -24, 3.6, -6, 19, 4.6, -29, -3, 3.4, -12, 2, 3.8, 5, -27, 3.4, 7, 26, 3.2];
+      for (i = 0; i < P.length; i += 3) { circle(c, P[i], P[i + 1], P[i + 2]); c.fill(); }
+      c.restore();
+      eyes(c, '#fff4e0', '#2b1d14');
+    },
+
+    wolf: function (c, rec) {
+      var s, i;
+      c.lineJoin = 'round';
+      for (s = -1; s <= 1; s += 2) {           // 尖耳，耳尖較深
+        poly(c, [3, s * 29, -29, s * 18, -34, s * 56]); ink(c, '#7d8794');
+        poly(c, [-22, s * 40, -31, s * 38, -34, s * 56]); c.fillStyle = '#2b323c'; c.fill();
+      }
+      for (s = -1; s <= 1; s += 2) {           // 砲口兩側的尖牙
+        poly(c, [75 - rec, s * 17, 75 - rec, s * 5, 96 - rec, s * 11]); ink(c, '#fff', 2.5);
+      }
+      barrel(c, rec, '#7d8794');
+      rrect(c, 8 - rec, -5.5, 56, 11, 5.5); c.fillStyle = '#d3dae2'; c.fill();
+      muzzle(c, rec, '#4a5563');
+      c.beginPath();                           // 一圈尖尖的毛
+      for (i = 0; i < 36; i++) {
+        var a = i / 36 * TAU + 0.09, r = i % 2 ? 33 : 41;
+        c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+      }
+      c.closePath(); ink(c, radial(c, '#a3adba', '#646d79'));
+      c.save(); clipTurret(c);
+      var m = c.createRadialGradient(28, 0, 2, 28, 0, 22);
+      m.addColorStop(0, 'rgba(232,238,243,.95)'); m.addColorStop(1, 'rgba(232,238,243,0)');
+      c.fillStyle = m; c.fillRect(-40, -40, 80, 80);
+      c.restore();
+      eyes(c, '#ffc93c', '#1a1206', true);
+    }
+  };
+
+  // 從圓周往圓心收尖的條紋（a = 方向角）
+  function wedge(c, a, halfDeg, tip) {
+    var h = halfDeg * Math.PI / 180;
+    c.beginPath();
+    c.moveTo(Math.cos(a - h) * 38, Math.sin(a - h) * 38);
+    c.lineTo(Math.cos(a + h) * 38, Math.sin(a + h) * 38);
+    c.lineTo(Math.cos(a) * tip, Math.sin(a) * tip);
+    c.closePath(); c.fill();
+  }
+
+  LC.MUZZLE = 80;   // 砲口離中心的距離
+
+  // 砲台底下的石頭圓盤
+  LC.drawBase = function (c, x, y, r) {
+    circle(c, x, y, r + 6); c.fillStyle = '#0a1120'; c.fill();
+    circle(c, x, y, r);
+    var st = c.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.12, x, y, r);
+    st.addColorStop(0, '#5d7099'); st.addColorStop(1, '#313f60');
+    c.fillStyle = st; c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#7f95c4'; c.stroke();
+    for (var i = 0; i < 12; i++) {
+      var a = i / 12 * TAU;
+      circle(c, x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8), 2.6); c.fillStyle = '#a3b6de'; c.fill();
+    }
+  };
+
+  LC.drawCannon = function (c, id, x, y, angle, recoil, scale) {
+    c.save();
+    c.translate(x, y); c.rotate(angle || 0); c.scale(scale || 1, scale || 1);
+    c.lineJoin = 'round';
+    (DRAW[id] || DRAW.tiger)(c, (recoil || 0) * 10);
+    c.restore();
+  };
+})();
+</script>
+<script>
+/* 三種模式的設定：球上是什麼符號、對應哪顆鍵、有哪些關卡。
+   規則本身（只打最前面、按對消一顆、按錯多一顆）在 game.js，三種模式共用。 */
+(function () {
+  'use strict';
+  var LC = window.LC = window.LC || {};
+
+  /* ---------- 鍵盤與手指 ---------- */
+  var FINGERS = [
+    { name: '左手小指', color: '#e5484d' }, { name: '左手無名指', color: '#f2872b' },
+    { name: '左手中指', color: '#d9a80f' }, { name: '左手食指', color: '#35a849' },
+    { name: '右手食指', color: '#1fa3b3' }, { name: '右手中指', color: '#3b7cf0' },
+    { name: '右手無名指', color: '#8a5cf0' }, { name: '右手小指', color: '#e2489a' }
+  ];
+  var COL_FINGER = [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 7];   // 每一直排由哪根手指負責
+  // 實體鍵盤四排，以及台灣標準注音鍵盤上同一顆鍵印的注音
+  var CAPS = ['1234567890-', 'QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM,./'];
+  var ZHUYIN = ['ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ', 'ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ', 'ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ', 'ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ'];
+
+  function codeOf(cap) {            // 鍵帽上的字 → 瀏覽器回報的實體鍵位名稱
+    if (/[A-Z]/.test(cap)) return 'Key' + cap;
+    if (/[0-9]/.test(cap)) return 'Digit' + cap;
+    return { '-': 'Minus', ';': 'Semicolon', ',': 'Comma', '.': 'Period', '/': 'Slash' }[cap];
+  }
+  function arr(v) { return typeof v === 'string' ? v.split('') : v; }
+  // 關卡：set 會出現的符號、focus 多出現的符號、n 顆數、v 每秒前進幾像素、song 固定順序（歌曲）
+  function L(name, tag, set, focus, n, v, song) {
+    return { name: name, tag: tag, set: arr(set), focus: arr(focus || ''), n: n, v: v, song: song || null };
+  }
+
+  function typingMode(id, name, icon, what, rows, symRows, levels) {
+    var m = { id: id, name: name, icon: icon, what: what, kind: 'keys', keys: [], syms: {}, byCode: {}, levels: levels };
+    rows.forEach(function (r) {
+      CAPS[r].split('').forEach(function (cap, col) {
+        if (!symRows && !/[A-Z]/.test(cap)) return;
+        var sym = symRows ? symRows[r].charAt(col) : cap, code = codeOf(cap);
+        m.keys.push({ id: sym, cap: cap, row: r, code: code, home: cap === 'F' || cap === 'J' });
+        m.syms[sym] = { c: FINGERS[COL_FINGER[col]].color };
+        m.byCode[code] = sym;
+      });
+    });
+    return m;
+  }
+
+  /* ---------- 英文字母 ---------- */
+  var ALL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  var ABC = typingMode('abc', '英文字母', 'ABC', '字母', [1, 2, 3], null, [
+    L('食指的家', 'F J', 'FJ', '', 16, 14),
+    L('中指出動', 'D K', 'FJDK', 'DK', 20, 15),
+    L('無名指出動', 'S L', 'FJDKSL', 'SL', 22, 16),
+    L('基本鍵到齊', 'A S D F J K L', 'ASDFJKL', 'A', 24, 17),
+    L('食指往中間', 'G H', 'ASDFGHJKL', 'GH', 26, 18),
+    L('上排左手', 'Q W E R T', 'ASDFGQWERT', 'QWERT', 28, 18),
+    L('上排右手', 'Y U I O P', 'HJKLYUIOP', 'YUIOP', 28, 18),
+    L('上排加基本鍵', '上排＋中排', 'ASDFGHJKLQWERTYUIOP', '', 32, 20),
+    L('下排', 'Z X C V B N M', 'ASDFJKLZXCVBNM', 'ZXCVBNM', 32, 20),
+    L('二十六個字母', 'A 到 Z', ALL, '', 36, 22),
+    L('加速', 'A 到 Z', ALL, '', 44, 30),
+    L('極速', 'A 到 Z', ALL, '', 56, 40)
+  ]);
+
+  /* ---------- ㄅㄆㄇ：照鍵盤的直排一組一組教 ---------- */
+  var SHENG = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ', YUN = 'ㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ', TONE = 'ˊˇˋ˙';
+  var ZY = typingMode('zhuyin', '注音', 'ㄅㄆㄇ', '注音', [0, 1, 2, 3], ZHUYIN, [
+    L('ㄅㄆㄇㄈ', '最左邊一直排', 'ㄅㄆㄇㄈ', '', 16, 14),
+    L('ㄉㄊㄋㄌ', '第二直排', 'ㄉㄊㄋㄌ', '', 16, 14),
+    L('ㄅ到ㄌ', '前兩排一起', 'ㄅㄆㄇㄈㄉㄊㄋㄌ', '', 22, 15),
+    L('ㄍㄎㄏ', '第三直排', 'ㄍㄎㄏ', '', 16, 14),
+    L('ㄐㄑㄒ', '第四直排', 'ㄐㄑㄒ', '', 16, 14),
+    L('ㄓㄔㄕㄖ', '第五直排', 'ㄓㄔㄕㄖ', '', 18, 14),
+    L('ㄗㄘㄙ', '第六直排', 'ㄗㄘㄙ', '', 16, 14),
+    L('聲母大集合', '21 個聲母', SHENG, '', 32, 16),
+    L('ㄧㄨㄩ', '第七直排', 'ㄧㄨㄩ', '', 16, 14),
+    L('ㄚㄛㄜㄝ', '第八直排', 'ㄚㄛㄜㄝ', '', 18, 14),
+    L('ㄞㄟㄠㄡ', '第九直排', 'ㄞㄟㄠㄡ', '', 18, 14),
+    L('ㄢㄣㄤㄥㄦ', '最右邊', 'ㄢㄣㄤㄥㄦ', '', 20, 14),
+    L('韻母大集合', '16 個韻母', YUN, '', 30, 16),
+    L('聲調', 'ˊ ˇ ˋ ˙', TONE, '', 16, 14),
+    L('三十七個注音', 'ㄅ 到 ㄦ', SHENG + YUN, '', 40, 18),
+    L('全部加聲調', '加速', SHENG + YUN + TONE, '', 48, 26)
+  ]);
+
+  /* ---------- 鋼琴：C4 到 C6 兩個八度，十五個白鍵加十個黑鍵 ---------- */
+  var PC_COLOR = ['#e5484d', null, '#f2872b', null, '#d9a80f', '#35a849', null, '#1fa3b3', null, '#3b7cf0', null, '#8a5cf0'];
+  // 電腦鍵盤：低的一組用最下排（黑鍵在中排），高的一組用上排（黑鍵在數字排）
+  var PIANO_CODES = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM',
+    'KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'];
+  LC.NOTE_NAMES = {
+    sol: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
+    abc: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
+    num: ['1', '♯1', '2', '♯2', '3', '4', '♯4', '5', '♯5', '6', '♯6', '7']
+  };
+  function N(str) { return str.split(' ').map(function (t) { return 'n' + t; }); }
+  var MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  // 用簡譜寫歌：數字是第幾個音，後面加逗號是低八度；base 是這首歌的 Do 在第幾個琴鍵
+  function song(str, base) {
+    return str.split(' ').map(function (t) {
+      var n = base + MAJOR[+t.charAt(0) - 1];
+      if (t.charAt(1) === ',') n -= 12;
+      return 'n' + n;
+    });
+  }
+  function S(name, tag, notes, v) {
+    var set = notes.filter(function (x, i) { return notes.indexOf(x) === i; });
+    return L(name, tag, set, '', notes.length, v, notes);
+  }
+  var LOW = N('0 2 4 5 7 9 11 12'), HIGH = N('12 14 16 17 19 21 23 24');
+  var WHITE = N('0 2 4 5 7 9 11 12 14 16 17 19 21 23 24'), BLACK = N('1 3 6 8 10 13 15 18 20 22');
+  var PIANO = { id: 'piano', name: '鋼琴', icon: '🎹', what: '音', kind: 'piano', keys: [], syms: {}, byCode: {} };
+  for (var n = 0; n < PIANO_CODES.length; n++) {
+    var pc = n % 12, black = !PC_COLOR[pc];
+    PIANO.keys.push({ id: 'n' + n, black: black, code: PIANO_CODES[n] });
+    PIANO.syms['n' + n] = { c: black ? '#5b6680' : PC_COLOR[pc], pc: pc, hi: Math.floor(n / 12), f: 261.63 * Math.pow(2, n / 12) };   // hi：高幾個八度，顯示成上面幾個點
+    PIANO.byCode[PIANO_CODES[n]] = 'n' + n;
+  }
+  PIANO.levels = [
+    L('Do Re Mi', '三個音', N('0 2 4'), '', 16, 14),
+    L('Do 到 Sol', '五個音', N('0 2 4 5 7'), '', 20, 15),
+    L('Fa 到高音 Do', '五個音', N('5 7 9 11 12'), '', 22, 15),
+    L('低的一組', 'Do 到高音 Do', LOW, '', 26, 17),
+    L('高的一組', '高音 Do 到最高 Do', HIGH, '', 26, 17),
+    L('兩組白鍵', '十五個白鍵', WHITE, '', 30, 18),
+    L('黑鍵', '低的五個黑鍵', N('1 3 6 8 10'), '', 20, 15),
+    L('全部黑鍵', '十個黑鍵', BLACK, '', 24, 16),
+    L('白鍵加黑鍵', '二十五個鍵', WHITE.concat(BLACK), '', 34, 18),
+    L('加速', '二十五個鍵', WHITE.concat(BLACK), '', 42, 28),
+    S('小星星', '歌曲', song('1 1 5 5 6 6 5 4 4 3 3 2 2 1 5 5 4 4 3 3 2 5 5 4 4 3 3 2 1 1 5 5 6 6 5 4 4 3 3 2 2 1', 0), 16),
+    S('瑪莉有隻小綿羊', '歌曲', song('3 2 1 2 3 3 3 2 2 2 3 5 5 3 2 1 2 3 3 3 3 2 2 3 2 1', 0), 16),
+    S('小蜜蜂', '歌曲', song('5 3 3 4 2 2 1 2 3 4 5 5 5 5 3 3 4 2 2 1 3 5 5 3 2 2 2 2 2 3 4 3 3 3 3 3 4 5 5 3 3 4 2 2 1 3 5 5 1', 0), 16),
+    S('歡樂頌', '歌曲', song('3 3 4 5 5 4 3 2 1 1 2 3 3 2 2 3 3 4 5 5 4 3 2 1 1 2 3 2 1 1', 0), 16),
+    S('兩隻老虎', '歌曲・有高音', song('1 2 3 1 1 2 3 1 3 4 5 3 4 5 5 6 5 4 3 1 5 6 5 4 3 1 1 5, 1 1 5, 1', 7), 16),
+    S('生日快樂', '歌曲・有一個黑鍵', song('5, 5, 6, 5, 1 7, 5, 5, 6, 5, 2 1 5, 5, 5 3 1 7, 6, 4 4 3 1 2 1', 5), 16)
+  ];
+
+  LC.FINGERS = FINGERS;
+  LC.MODES = { abc: ABC, zhuyin: ZY, piano: PIANO };
+  LC.MODE_ORDER = ['abc', 'zhuyin', 'piano'];
+})();
+</script>
+<script>
+/* 字母砲台：單一軌道的練習遊戲，三種模式（英文字母、ㄅㄆㄇ、鋼琴）共用這份規則。
+   規則：只能打最前面那顆球；按對就消掉，按錯的符號會變成一顆新球排到最前面。 */
+(function () {
+  'use strict';
+  var LC = window.LC = window.LC || {};
+  var TAU = Math.PI * 2;
+
+  var W = 960, H = 510;          // 畫面的邏輯尺寸
+  var D = 44, R = 21;            // 球與球的間距、球的半徑
+  var CX = 430, CY = 422, PR = 72, CS = 1.15;   // 砲台位置、底座半徑、砲台放大倍數
+  var MIN_HEAD = 110;            // 最前面那顆至少要露出入口這麼遠
+  var SHOT_V = 4200;             // 子彈沿軌道前進的速度（每秒像素）
+  var SPEEDS = [{ v: 0.7, t: '慢' }, { v: 1, t: '普通' }, { v: 1.5, t: '快' }, { v: 2.2, t: '飛快' }];
+  var TONES = 'ˊˇˋ˙';
+
+  /* ---------- 存檔（只存在這台裝置的瀏覽器裡） ---------- */
+  var KEY = 'letter-cannon-save';
+  var save = { mode: 'abc', cannon: 'tiger', speed: 1, hint: true, upper: true, sound: true, note: 'sol', stars: {} };
+  try {
+    var old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (old && typeof old === 'object') Object.keys(save).forEach(function (k) { if (typeof old[k] === typeof save[k]) save[k] = old[k]; });
+  } catch (e) { /* 存檔壞掉就用預設值 */ }
+  if (!LC.MODES[save.mode]) save.mode = 'abc';
+  if (!LC.NOTE_NAMES[save.note]) save.note = 'sol';
+  // 舊存檔的星星只有英文字母一種，搬到 stars.abc
+  if (!save.stars.abc && !save.stars.zhuyin && !save.stars.piano) save.stars = { abc: save.stars };
+  LC.MODE_ORDER.forEach(function (id) { if (!save.stars[id] || typeof save.stars[id] !== 'object') save.stars[id] = {}; });
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 存不了也能玩 */ } }
+
+  var M = LC.MODES[save.mode];   // 目前的模式
+  function label(id) {           // 球上與琴鍵上顯示的字
+    if (M.id === 'abc') return save.upper ? id : id.toLowerCase();
+    if (M.kind === 'piano') return LC.NOTE_NAMES[save.note][M.syms[id].pc];
+    return id;
+  }
+
+  /* ---------- 軌道：幾段直線與半圓接起來 ---------- */
+  var SEGS = [], LEN = 0;
+  function addLine(x1, y1, x2, y2) {
+    var len = Math.hypot(x2 - x1, y2 - y1);
+    SEGS.push({ line: true, x1: x1, y1: y1, x2: x2, y2: y2, len: len }); LEN += len;
+  }
+  function addArc(cx, cy, r, a0, a1) {
+    var len = Math.abs(a1 - a0) * r;
+    SEGS.push({ line: false, cx: cx, cy: cy, r: r, a0: a0, a1: a1, len: len }); LEN += len;
+  }
+  (function () {
+    var y = 62, r = 60, xl = 140, xr = 820;
+    addLine(-70, y, xr, y);
+    addArc(xr, y + r, r, -Math.PI / 2, Math.PI / 2);
+    addLine(xr, y + 2 * r, xl, y + 2 * r);
+    addArc(xl, y + 3 * r, r, -Math.PI / 2, -Math.PI * 1.5);
+    addLine(xl, y + 4 * r, xr, y + 4 * r);
+    addArc(xr, y + 5 * r, r, -Math.PI / 2, Math.PI / 2);
+    addLine(xr, y + 6 * r, CX + PR + R + 2, y + 6 * r);
+  })();
+  var RUSH = LEN * 0.24;         // 珠串離砲台還很遠時會快速滾進來
+
+  // 沿軌道走了 s 像素時的位置
+  function posAt(s) {
+    if (s <= 0) return { x: SEGS[0].x1 + s, y: SEGS[0].y1 };
+    for (var i = 0; i < SEGS.length; i++) {
+      var sg = SEGS[i];
+      if (s <= sg.len || i === SEGS.length - 1) {
+        var t = Math.min(1, s / sg.len);
+        if (sg.line) return { x: sg.x1 + (sg.x2 - sg.x1) * t, y: sg.y1 + (sg.y2 - sg.y1) * t };
+        var a = sg.a0 + (sg.a1 - sg.a0) * t;
+        return { x: sg.cx + Math.cos(a) * sg.r, y: sg.cy + Math.sin(a) * sg.r };
+      }
+      s -= sg.len;
+    }
+  }
+  function tracePath(c) {
+    c.beginPath();
+    SEGS.forEach(function (sg, i) {
+      if (sg.line) { if (!i) c.moveTo(sg.x1, sg.y1); c.lineTo(sg.x2, sg.y2); }
+      else c.arc(sg.cx, sg.cy, sg.r, sg.a0, sg.a1, sg.a1 < sg.a0);
+    });
+  }
+
+  /* ---------- 聲音：用瀏覽器直接合成，不需要音檔 ---------- */
+  var AC = null;
+  function audio() {
+    if (!save.sound) return null;
+    try {
+      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+      if (AC.state === 'suspended') AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, to, delay) {
+    var ac = audio(); if (!ac) return;
+    var t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), gn = ac.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    gn.gain.setValueAtTime(vol || 0.12, t0);
+    gn.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(gn); gn.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  // 琴音：基音加一點高八度的泛音，敲下去很快變小聲
+  function pianoNote(freq) {
+    var ac = audio(); if (!ac) return;
+    var t0 = ac.currentTime, out = ac.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.exponentialRampToValueAtTime(0.3, t0 + 0.008);
+    out.gain.exponentialRampToValueAtTime(0.001, t0 + 1.1);
+    out.connect(ac.destination);
+    [[1, 'triangle', 1], [2, 'sine', 0.3], [3, 'sine', 0.1]].forEach(function (h) {
+      var o = ac.createOscillator(), gn = ac.createGain();
+      o.type = h[1]; o.frequency.value = freq * h[0]; gn.gain.value = h[2];
+      o.connect(gn); gn.connect(out); o.start(t0); o.stop(t0 + 1.15);
+    });
+  }
+  var sfx = {
+    fire: function () { tone(1150, 0.07, 'triangle', 0.06, 520); },
+    pop: function (combo) { tone(480 + Math.min(combo, 14) * 38, 0.09, 'triangle', 0.14); },
+    bad: function () { tone(170, 0.24, 'sawtooth', 0.12, 80); },
+    push: function () { tone(520, 0.1, 'square', 0.07); tone(780, 0.14, 'square', 0.07, 0, 0.09); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.14, 0, i * 0.11); }); },
+    lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.24, 'sawtooth', 0.09, 0, i * 0.14); }); }
+  };
+
+  /* ---------- 一局的狀態 ---------- */
+  var g = null;                  // 目前這一局；null 表示在選單
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // 排出這一關的順序：歌曲照譜走；其他關卡隨機，focus 的符號多出現，盡量不連續同一個
+  function sequence(lv) {
+    if (lv.song) return lv.song.slice();
+    var pool = [], out = [], i;
+    lv.set.forEach(function (id) { for (i = 0; i < (lv.focus.indexOf(id) >= 0 ? 3 : 1); i++) pool.push(id); });
+    while (out.length < lv.n) {
+      var id = pool[Math.floor(Math.random() * pool.length)], n = out.length;
+      if (n && out[n - 1] === id && (Math.random() < 0.65 || (n > 1 && out[n - 2] === id))) continue;
+      out.push(id);
+    }
+    return out;
+  }
+
+  function start(i) {
+    var lv = M.levels[i];
+    g = {
+      i: i, lv: lv, base: lv.v * save.speed,
+      chain: sequence(lv).map(function (id) { return { ch: id, fs: null }; }),   // chain[0] 是最前面那顆；fs 有值表示還在從砲口滾過來
+      head: MIN_HEAD,              // 最前面那顆沿軌道走了多遠
+      hits: 0, miss: 0, combo: 0, best: 0, t: 0, missBy: {},
+      shots: [], parts: [], floats: [],
+      recoil: 0, shake: 0, flash: 0,
+      end: null, endT: 0, paused: false
+    };
+    ['menu', 'pause', 'result'].forEach(function (id) { $(id).classList.add('hidden'); });
+    $('h-level').textContent = M.name + '　第 ' + (i + 1) + ' 關　' + lv.name;
+    markKeys();
+  }
+
+  // 玩家按了一個符號（鍵盤、滑鼠或觸控都走這裡）
+  function press(id) {
+    if (!g || g.paused || g.end || !g.chain.length) return;
+    var front = g.chain[0], piano = M.kind === 'piano';
+    if (piano) pianoNote(M.syms[id].f);              // 鋼琴不管對錯都會響
+    g.recoil = 1;
+    if (id === front.ch) {
+      g.chain.shift();
+      // 被打中的球先留在軌道上，等子彈沿軌道跑到才爆
+      var hit = { ch: id, s: front.fs != null ? front.fs : g.head };
+      g.head -= D;                                   // 下一顆變成最前面，位置不動
+      if (g.chain.length && g.head < MIN_HEAD) g.head = MIN_HEAD;
+      g.hits++; g.combo++; if (g.combo > g.best) g.best = g.combo;
+      g.shots.push({ s: LEN, ch: id, hit: hit, combo: g.combo });   // 子彈從軌道終點（砲口）出發
+      if (!piano) sfx.fire();
+      flashKey(id, 'ok');
+      if (g.combo % 10 === 0 && g.chain.length) {    // 每連對 10 顆，整串退後一點
+        g.head = Math.max(MIN_HEAD, g.head - D * 1.5);
+        g.floats.push({ x: CX, y: CY - 86, txt: '連對 ' + g.combo + ' 顆！珠串後退', t: 0, life: 1.4, color: '#ffcf4a', size: 22 });
+        if (!piano) sfx.push();
+      }
+      if (!g.chain.length) finish('win');
+    } else {
+      g.miss++; g.combo = 0;
+      g.missBy[front.ch] = (g.missBy[front.ch] || 0) + 1;
+      g.head += D;                                   // 按錯的符號排到最前面，離砲台更近一顆
+      g.chain.unshift({ ch: id, fs: LEN });          // 從砲口沿軌道滾到最前面的位置
+      g.shake = 1; g.flash = 1;
+      g.floats.push({ x: CX, y: CY - 136, txt: '按錯了，多一顆 ' + label(id), t: 0, life: 1.3, color: '#ff9c9c', size: 22 });
+      if (!piano) sfx.bad();
+      flashKey(id, 'bad');
+      if (g.head >= LEN) { g.head = LEN; finish('lose'); }
+    }
+  }
+
+  function finish(kind) {
+    if (g.end) return;
+    g.end = kind; g.endT = kind === 'win' ? (M.kind === 'piano' ? 0.9 : 0.45) : 0.8;
+    if (kind === 'lose') { sfx.lose(); g.shake = 1.4; }
+  }
+
+  function update(dt) {
+    var i, v = 0;
+    if (!g.end) {
+      g.t += dt;
+      if (g.chain.length) {
+        v = g.base + (g.head < RUSH ? Math.min(700, (RUSH - g.head) * 2.4) : 0);
+        g.head += v * dt;
+        if (g.head >= LEN) { g.head = LEN; finish('lose'); }
+      }
+    } else if (g.endT > 0 && !(g.end === 'win' && g.shots.length)) {   // 過關要等最後一發子彈打到
+      g.endT -= dt;
+      if (g.endT <= 0) { if (g.end === 'win') sfx.win(); showResult(); }
+    }
+    for (i = 0; i < g.chain.length; i++) {            // 按錯的球從砲口沿軌道滾到它的位置
+      var b = g.chain[i];
+      if (b.fs != null) { b.fs -= SHOT_V * dt; if (b.fs <= g.head - i * D) b.fs = null; }
+    }
+    for (i = g.shots.length - 1; i >= 0; i--) {       // 子彈沿軌道往回跑，追上目標就爆
+      var s = g.shots[i];
+      s.hit.s = Math.min(LEN, s.hit.s + v * dt);      // 目標跟著珠串一起移動
+      s.s -= SHOT_V * dt;
+      if (s.s <= s.hit.s + R) {
+        var hp = posAt(s.hit.s);
+        burst(hp.x, hp.y, M.syms[s.ch].c);
+        if (M.kind !== 'piano') sfx.pop(s.combo);
+        g.shots.splice(i, 1);
+      }
+    }
+    for (i = g.parts.length - 1; i >= 0; i--) {
+      var q = g.parts[i];
+      q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 520 * dt;
+      if (q.t >= q.life) g.parts.splice(i, 1);
+    }
+    for (i = g.floats.length - 1; i >= 0; i--) {
+      g.floats[i].t += dt;
+      if (g.floats[i].t >= g.floats[i].life) g.floats.splice(i, 1);
+    }
+    g.recoil = Math.max(0, g.recoil - dt * 7);
+    g.shake = Math.max(0, g.shake - dt * 3.2);
+    g.flash = Math.max(0, g.flash - dt * 2.6);
+  }
+
+  function burst(x, y, color) {
+    for (var i = 0; i < 10; i++) {
+      var a = Math.random() * TAU, v = 90 + Math.random() * 190;
+      g.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, life: 0.35 + Math.random() * 0.25, color: i % 3 ? color : '#fff', r: 2.5 + Math.random() * 3 });
+    }
+    g.floats.push({ x: x, y: y - 8, txt: '+1', t: 0, life: 0.6, color: '#fff', size: 16 });
+  }
+
+  /* ---------- 畫面 ---------- */
+  var cv = $('cv'), ctx = cv.getContext('2d'), bg = document.createElement('canvas'), scale = 1, clock = 0;
+  var FONT = '"Arial Rounded MT Bold", Arial, "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif';
+
+  function resize() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(320, Math.round(cv.clientWidth * dpr));
+    cv.width = w; cv.height = Math.round(w * H / W);
+    scale = cv.width / W;
+    bg.width = cv.width; bg.height = cv.height;
+    paintBackground(bg.getContext('2d'));
+  }
+
+  // 不會動的東西只畫一次：夜空、軌道、入口、砲台底座
+  function paintBackground(c) {
+    var i, sky = c.createLinearGradient(0, 0, 0, H * scale);
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    sky.addColorStop(0, '#16223d'); sky.addColorStop(1, '#0f2a35');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (i = 0; i < 90; i++) {
+      c.fillStyle = 'rgba(190,215,255,' + (0.08 + rnd() * 0.22).toFixed(2) + ')';
+      c.beginPath(); c.arc(rnd() * W, rnd() * H, 0.8 + rnd() * 1.6, 0, TAU); c.fill();
+    }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    tracePath(c); c.lineWidth = 58; c.strokeStyle = '#0a1120'; c.stroke();
+    tracePath(c); c.lineWidth = 50; c.strokeStyle = '#27375a'; c.stroke();
+    tracePath(c); c.lineWidth = 40; c.strokeStyle = '#1d2a47'; c.stroke();
+    c.setLineDash([3, 15]); tracePath(c); c.lineWidth = 3; c.strokeStyle = 'rgba(160,190,240,.28)'; c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#070c16';                           // 左上角的入口
+    c.beginPath(); c.moveTo(0, 26); c.lineTo(20, 26); c.arc(20, 62, 36, -Math.PI / 2, Math.PI / 2); c.lineTo(0, 98); c.closePath(); c.fill();
+    c.lineWidth = 4; c.strokeStyle = '#3d527f'; c.stroke();
+    LC.drawBase(c, CX, CY, PR);
+  }
+
+  function ball(x, y, id, r, alpha) {
+    var sy = M.syms[id], col = sy.c, txt = label(id), n = txt.length, isTone = TONES.indexOf(id) >= 0;
+    var gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, col); gr.addColorStop(1, shade(col));
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = gr; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(8,12,22,.85)'; ctx.stroke();
+    if (isTone) { toneMark(x, y, id, r); ctx.globalAlpha = 1; return; }
+    // 字數越多字越小
+    var size = r * (n === 1 ? 1.25 : n === 2 ? 1.0 : n === 3 ? 0.84 : 0.7);
+    var ty = y + 1.5 + (sy.hi ? r * 0.16 : 0);
+    ctx.font = '900 ' + Math.round(size) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(3, r * 0.2); ctx.strokeStyle = 'rgba(8,12,22,.9)'; ctx.lineJoin = 'round';
+    ctx.strokeText(txt, x, ty);
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, x, ty);
+    for (var d = 0; d < (sy.hi || 0); d++) {            // 高音：每高一組，上面多一點
+      ctx.beginPath(); ctx.arc(x + (d - (sy.hi - 1) / 2) * r * 0.42, y - r * 0.6, r * 0.14, 0, TAU);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(8,12,22,.9)'; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 聲調符號在字型裡又小又偏上，各裝置長得也不一樣，所以直接用線條畫
+  function toneMark(x, y, id, r) {
+    var pass, k = r * 0.34;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (pass = 0; pass < 2; pass++) {                  // 先畫深色外框，再畫白色
+      ctx.strokeStyle = ctx.fillStyle = pass ? '#fff' : 'rgba(8,12,22,.9)';
+      ctx.lineWidth = r * (pass ? 0.24 : 0.46);
+      ctx.beginPath();
+      if (id === 'ˊ') { ctx.moveTo(x - k * 0.8, y + k); ctx.lineTo(x + k * 0.8, y - k); ctx.stroke(); }
+      else if (id === 'ˋ') { ctx.moveTo(x - k * 0.8, y - k); ctx.lineTo(x + k * 0.8, y + k); ctx.stroke(); }
+      else if (id === 'ˇ') { ctx.moveTo(x - k * 1.15, y - k * 0.7); ctx.lineTo(x, y + k * 0.8); ctx.lineTo(x + k * 1.15, y - k * 0.7); ctx.stroke(); }
+      else { ctx.arc(x, y, r * (pass ? 0.2 : 0.31), 0, TAU); ctx.fill(); }
+    }
+  }
+  // 子彈後面拖著的尾巴：沿軌道往砲口方向取幾小段，越遠越淡越細
+  function trail(s, color) {
+    ctx.lineCap = 'round'; ctx.strokeStyle = color;
+    for (var k = 0; k < 8; k++) {
+      var a = posAt(Math.min(LEN, s + k * 15)), b = posAt(Math.min(LEN, s + (k + 1) * 15));
+      ctx.globalAlpha = 0.55 * (1 - k / 8); ctx.lineWidth = 17 - k * 1.8;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function shade(hex) {
+    var n = parseInt(hex.slice(1), 16), k = 0.55;
+    return 'rgb(' + Math.round((n >> 16) * k) + ',' + Math.round(((n >> 8) & 255) * k) + ',' + Math.round((n & 255) * k) + ')';
+  }
+
+  function draw() {
+    var i, p;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bg, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (!g) { LC.drawCannon(ctx, save.cannon, CX, CY, 0, 0, CS); return; }
+    if (g.shake > 0) ctx.translate((Math.random() - 0.5) * 9 * g.shake, (Math.random() - 0.5) * 9 * g.shake);
+
+    var near = (g.head - (LEN - D * 7)) / (D * 7);      // 快撞到砲台時，最後一段閃紅光
+    if (near > 0 && g.chain.length) {
+      var last = SEGS[SEGS.length - 1];
+      ctx.lineCap = 'round'; ctx.lineWidth = 50;
+      ctx.strokeStyle = 'rgba(255,70,70,' + (Math.min(1, near) * (0.22 + 0.2 * Math.sin(clock * 9))).toFixed(3) + ')';
+      ctx.beginPath(); ctx.moveTo(last.x1, last.y1); ctx.lineTo(last.x2, last.y2); ctx.stroke();
+    }
+
+    for (i = g.chain.length - 1; i >= 0; i--) {         // 從後面畫到前面，最前面那顆在最上層
+      var b = g.chain[i], s = g.head - i * D;
+      if (s < -R) continue;
+      if (b.fs != null) { trail(b.fs, M.syms[b.ch].c); s = b.fs; }
+      p = posAt(s);
+      ball(p.x, p.y, b.ch, i === 0 ? R + 2 : R);
+    }
+    if (g.chain.length && !g.end) {                     // 標出現在要打哪一顆
+      p = posAt(g.chain[0].fs != null ? g.chain[0].fs : g.head);
+      var pulse = 0.5 + 0.5 * Math.sin(clock * 7);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 + 0.45 * pulse).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, R + 6 + pulse * 3, 0, TAU); ctx.stroke();
+      var ty = p.y - R - 16 - pulse * 4;
+      ctx.fillStyle = '#ffcf4a'; ctx.strokeStyle = '#18202f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p.x - 9, ty - 10); ctx.lineTo(p.x + 9, ty - 10); ctx.lineTo(p.x, ty + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    for (i = 0; i < g.shots.length; i++) {              // 被打中的球留在軌道上，等子彈沿軌道跑到
+      var sh = g.shots[i];
+      p = posAt(sh.hit.s); ball(p.x, p.y, sh.ch, R, 0.8);
+      trail(sh.s, M.syms[sh.ch].c);
+      p = posAt(sh.s); ball(p.x, p.y, sh.ch, 14);
+    }
+    LC.drawCannon(ctx, save.cannon, CX, CY, 0, g.recoil, CS);
+    if (g.recoil > 0.35) {                              // 砲口火光
+      var mx = CX + LC.MUZZLE * CS + 6;
+      ctx.globalAlpha = g.recoil; ctx.fillStyle = '#fff3b0';
+      ctx.beginPath(); ctx.arc(mx, CY, 9 + 12 * g.recoil, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx, CY, 4 + 6 * g.recoil, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (i = 0; i < g.parts.length; i++) {
+      var q = g.parts[i];
+      ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.color;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (i = 0; i < g.floats.length; i++) {
+      var f = g.floats[i], k = f.t / f.life;
+      ctx.globalAlpha = 1 - k * k;
+      ctx.font = '900 ' + f.size + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,12,22,.9)'; ctx.strokeText(f.txt, f.x, f.y - k * 34);
+      ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y - k * 34);
+    }
+    ctx.globalAlpha = 1;
+    if (g.flash > 0) {                                  // 按錯時畫面邊緣閃紅
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62);
+      vg.addColorStop(0, 'rgba(255,60,60,0)'); vg.addColorStop(1, 'rgba(255,60,60,' + (0.5 * g.flash).toFixed(3) + ')');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  /* ---------- 下方的輸入區：打字模式是螢幕鍵盤，鋼琴模式是琴鍵 ---------- */
+  var keyEl = {}, nextKey = null;
+  function bind(b, id) {
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(id); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 觸控長按不要跳選單
+    keyEl[id] = b;
+  }
+  function buildInput() {
+    var kb = $('kb'), lg = $('legend');
+    kb.innerHTML = ''; lg.innerHTML = ''; keyEl = {}; nextKey = null;
+    if (M.kind === 'piano') {
+      var whites = 0, ww = 100 / M.keys.filter(function (k) { return !k.black; }).length;   // 一個白鍵佔寬度的百分比
+      kb.className = 'piano';
+      M.keys.forEach(function (k) {
+        var b = el('button', 'pk ' + (k.black ? 'black' : 'white')), sy = M.syms[k.id];
+        b.type = 'button'; b.style.setProperty('--c', sy.c);
+        if (k.black) { b.style.width = (ww * 0.62) + '%'; b.style.left = (whites * ww - ww * 0.31) + '%'; }   // 黑鍵疊在兩個白鍵中間
+        else whites++;
+        b.appendChild(el('span', 'pl' + (sy.hi ? ' hi' + sy.hi : ''), label(k.id)));
+        bind(b, k.id); kb.appendChild(b);
+      });
+      lg.appendChild(el('span', '', '上面每多一點就高一組。電腦鍵盤：低的一組 Z X C V B N M（黑鍵 S D G H J），高的一組 Q W E R T Y U I（黑鍵 2 3 5 6 7）'));
+      return;
+    }
+    var rows = {};
+    kb.className = 'keys';
+    M.keys.forEach(function (k) {
+      if (!rows[k.row]) { rows[k.row] = el('div', 'krow r' + k.row); kb.appendChild(rows[k.row]); }
+      var b = el('button', 'key' + (k.home ? ' home' : ''));
+      b.type = 'button'; b.style.setProperty('--c', M.syms[k.id].c);
+      if (k.cap !== k.id) { b.classList.add('two'); b.appendChild(el('span', 'cap', k.cap)); b.appendChild(el('span', 'sym', k.id)); }
+      else b.textContent = k.id;
+      bind(b, k.id); rows[k.row].appendChild(b);
+    });
+    LC.FINGERS.forEach(function (f) { var c = el('span', 'chip', f.name); c.style.setProperty('--c', f.color); lg.appendChild(c); });
+  }
+  function markKeys() {                                  // 這一關不會出現的鍵變淡
+    M.keys.forEach(function (k) { keyEl[k.id].classList.toggle('off', !!g && g.lv.set.indexOf(k.id) < 0); });
+  }
+  function flashKey(id, cls) {
+    var b = keyEl[id]; if (!b) return;
+    b.classList.add(cls); setTimeout(function () { b.classList.remove(cls); }, 160);
+  }
+  function syncHud() {
+    var want = g && !g.end && save.hint && g.chain.length ? g.chain[0].ch : null;
+    if (want !== nextKey) {
+      if (nextKey && keyEl[nextKey]) keyEl[nextKey].classList.remove('next');
+      if (want && keyEl[want]) keyEl[want].classList.add('next');
+      nextKey = want;
+    }
+    if (!g) return;
+    var all = g.hits + g.miss;
+    $('h-left').textContent = '剩 ' + g.chain.length + ' 顆';
+    $('h-acc').textContent = '正確率 ' + (all ? Math.round(g.hits / all * 100) : 100) + '%';
+    $('h-combo').textContent = g.combo >= 3 ? '連對 ' + g.combo + ' 顆' : '';
+  }
+
+  /* ---------- 選單、暫停、結果 ---------- */
+  var LEAD = {
+    abc: '看最前面那顆球（有白圈的那顆），在鍵盤上按同一個字母把它打掉。',
+    zhuyin: '看最前面那顆球（有白圈的那顆），在鍵盤上按同一個注音把它打掉。每顆鍵的位置和鍵盤上印的注音一樣。',
+    piano: '看最前面那顆球（有白圈的那顆），在下面的琴鍵上彈同一個音把它打掉。球上面有點的是高音，一點高一組。用手指點螢幕、滑鼠或電腦鍵盤都可以。'
+  };
+  function setMode(id) {
+    if (!LC.MODES[id]) return;
+    save.mode = id; M = LC.MODES[id]; store();
+    document.documentElement.className = 'm-' + id;      // 版面高度依模式調整
+    buildInput(); buildMenu(); resize();
+  }
+
+  function buildMenu() {
+    var tabs = $('modes'); tabs.innerHTML = '';
+    LC.MODE_ORDER.forEach(function (id) {
+      var m = LC.MODES[id], b = el('button', 'mode' + (id === M.id ? ' on' : ''));
+      b.type = 'button';
+      b.appendChild(el('span', 'mi', m.icon)); b.appendChild(el('b', '', m.name));
+      b.addEventListener('click', function () { setMode(id); });
+      tabs.appendChild(b);
+    });
+    $('lead').textContent = LEAD[M.id] + '按錯的會變成一顆新的球排到最前面，要再按一次才打得掉。別讓球撞到砲台！';
+
+    var box = $('cannons'); box.innerHTML = '';
+    LC.CANNONS.forEach(function (c) {
+      var b = el('button', 'cannon' + (c.id === save.cannon ? ' on' : '')), pic = el('canvas');
+      b.type = 'button'; pic.width = 360; pic.height = 300;
+      var x = pic.getContext('2d'); x.scale(2, 2);
+      LC.drawBase(x, 76, 75, 56);
+      LC.drawCannon(x, c.id, 76, 75, 0, 0, 0.9);
+      b.appendChild(pic); b.appendChild(el('b', '', c.name)); b.appendChild(el('small', '', c.note));
+      b.addEventListener('click', function () { save.cannon = c.id; store(); buildMenu(); });
+      box.appendChild(b);
+    });
+
+    var opts = $('opts'); opts.innerHTML = '';
+    function seg(text, list, key) {
+      var o = el('div', 'opt'), s = el('span', 'seg');
+      o.appendChild(el('span', '', text));
+      list.forEach(function (it) {
+        var b = el('button', save[key] === it.v ? 'on' : '', it.t); b.type = 'button';
+        b.addEventListener('click', function () {
+          save[key] = it.v; store(); buildInput(); buildMenu();
+          $('b-sound').textContent = save.sound ? '🔊' : '🔇';
+        });
+        s.appendChild(b);
+      });
+      o.appendChild(s); opts.appendChild(o);
+    }
+    seg('速度', SPEEDS, 'speed');
+    seg('下一個按鍵提示', [{ v: true, t: '開' }, { v: false, t: '關' }], 'hint');
+    if (M.id === 'abc') seg('球上的字母', [{ v: true, t: '大寫 A' }, { v: false, t: '小寫 a' }], 'upper');
+    if (M.kind === 'piano') seg('球上顯示', [{ v: 'sol', t: '唱名 Do' }, { v: 'abc', t: '音名 C' }, { v: 'num', t: '數字 1' }], 'note');
+    seg('聲音', [{ v: true, t: '開' }, { v: false, t: '關' }], 'sound');
+
+    var lvs = $('levels'); lvs.innerHTML = '';
+    M.levels.forEach(function (lv, i) {
+      var b = el('button', 'lv' + (lv.song ? ' song' : '')), n = save.stars[M.id][i] || 0, st = el('span', 'st');
+      b.type = 'button';
+      b.appendChild(el('span', 'no', String(i + 1)));
+      b.appendChild(el('span', 'nm', lv.name));
+      b.appendChild(el('span', 'ks', lv.tag));
+      st.appendChild(el('i', '', '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n)));
+      st.appendChild(document.createTextNode(' ' + lv.n + ' 顆・每分 ' + Math.round(lv.v * save.speed / D * 60)));
+      b.appendChild(st);
+      b.addEventListener('click', function () { start(i); });
+      lvs.appendChild(b);
+    });
+  }
+
+  function toMenu() {
+    g = null; buildMenu(); markKeys();
+    ['pause', 'result'].forEach(function (id) { $(id).classList.add('hidden'); });
+    $('menu').classList.remove('hidden');
+    $('h-level').textContent = '字母砲台'; $('h-left').textContent = ''; $('h-acc').textContent = ''; $('h-combo').textContent = '';
+  }
+  function pause(on) {
+    if (!g || g.end) return;
+    g.paused = on;
+    $('pause').classList.toggle('hidden', !on);
+  }
+
+  function showResult() {
+    var all = g.hits + g.miss, acc = all ? g.hits / all : 1, win = g.end === 'win';
+    var stars = !win ? 0 : acc >= 0.95 ? 3 : acc >= 0.85 ? 2 : 1, mine = save.stars[M.id];
+    if (win && stars > (mine[g.i] || 0)) { mine[g.i] = stars; store(); }
+    $('r-title').textContent = win ? '過關！' : '球撞到砲台了';
+    var rs = $('r-stars'); rs.innerHTML = '';
+    for (var i = 0; i < 3; i++) rs.appendChild(el('span', i < stars ? '' : 'no', '★'));
+    var st = $('r-stats'); st.innerHTML = '';
+    function row(text, val) { var d = el('div', '', text + '：'); d.appendChild(el('b', '', val)); st.appendChild(d); }
+    row('正確率', Math.round(acc * 100) + '%（按對 ' + g.hits + ' 次、按錯 ' + g.miss + ' 次）');
+    row('最多連對', g.best + ' 顆');
+    row('速度', g.t > 1 ? '每分鐘 ' + Math.round(g.hits / g.t * 60) + ' 顆（用了 ' + Math.round(g.t) + ' 秒）' : '—');
+    var weak = Object.keys(g.missBy).sort(function (a, b) { return g.missBy[b] - g.missBy[a]; }).slice(0, 4);
+    row('要多練的' + M.what, weak.length ? weak.map(function (k) { return label(k) + (['', '（高音）', '（最高音）'][M.syms[k].hi || 0]) + ' ' + g.missBy[k] + ' 次'; }).join('、') : '沒有，全部按對');
+    $('r-next').classList.toggle('hidden', !win || g.i >= M.levels.length - 1);
+    $('r-again').classList.toggle('main', !win);
+    $('result').classList.remove('hidden');
+  }
+
+  /* ---------- 輸入 ---------- */
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') { if (g && !g.end) pause(!g.paused); return; }
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (g && g.paused) { e.preventDefault(); pause(false); }
+      else if (!$('result').classList.contains('hidden')) {
+        e.preventDefault();
+        ($('r-next').classList.contains('hidden') ? $('r-again') : $('r-next')).click();
+      }
+      return;
+    }
+    // 用實體鍵位判斷，不受注音輸入法與 Caps Lock 影響
+    var id = M.byCode[e.code || ''];
+    if (!id && M.id === 'abc' && /^[a-zA-Z]$/.test(e.key)) id = e.key.toUpperCase();
+    if (!id || !g) return;
+    e.preventDefault();
+    if (e.repeat) return;                                // 按住不放不算連按
+    press(id);
+  });
+  $('b-pause').addEventListener('click', function () { if (g) pause(!g.paused); });
+  $('b-sound').addEventListener('click', function () { save.sound = !save.sound; store(); this.textContent = save.sound ? '🔊' : '🔇'; });
+  $('p-go').addEventListener('click', function () { pause(false); });
+  $('p-menu').addEventListener('click', toMenu);
+  $('r-menu').addEventListener('click', toMenu);
+  $('r-again').addEventListener('click', function () { start(g.i); });
+  $('r-next').addEventListener('click', function () { start(g.i + 1); });
+  window.addEventListener('blur', function () { pause(true); });
+  window.addEventListener('resize', resize);
+
+  /* ---------- 主迴圈 ---------- */
+  var lastTs = 0;
+  function step(dt) { clock += dt; if (g && !g.paused) update(dt); syncHud(); }
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+    step(dt); draw();
+    requestAnimationFrame(frame);
+  }
+
+  document.documentElement.className = 'm-' + M.id;
+  buildInput();
+  $('b-sound').textContent = save.sound ? '🔊' : '🔇';
+  resize();
+  toMenu();
+  requestAnimationFrame(frame);
+
+  // 測試用：不靠動畫計時也能推進遊戲
+  LC.dev = {
+    state: function () { return g; }, press: press, start: start, len: LEN, mode: setMode,
+    current: function () { return M; },
+    step: function (dt, n) { for (var i = 0; i < (n || 1); i++) step(dt); draw(); }
+  };
+})();
+</script>
+</body>
+</html>
