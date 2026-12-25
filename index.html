@@ -5995,12 +5995,14 @@ window.QF = {};
       beast: { h: 256, pbox: [50, 12, 104],
         idle: { f: 'wolf-beast-idle', a: 0.719 },
         atk: { f: 'wolf-beast-atk', a: 0.941, k: 0.99, dx: 16 },
-        hit: { f: 'wolf-beast-hit', a: 0.779, k: 0.99, dx: -6 } },
+        hit: { f: 'wolf-beast-hit', a: 0.779, k: 0.99, dx: -6 },
+        howl: { f: 'wolf-beast-howl', a: 0.709, k: 1.00 } },      // 必殺技「月圓狼嚎」專用：雙手握拳、仰天長嘯
       // 狼王：冷冽。長風衣、銀白鬃毛、紅眼
       king: { h: 262, pbox: [52, 4, 100],
         idle: { f: 'wolf-king-idle', a: 0.624 },
         atk: { f: 'wolf-king-atk', a: 1.033, k: 0.90, dx: 24 },
-        hit: { f: 'wolf-king-hit', a: 0.801, k: 0.91, dx: -6 } }
+        hit: { f: 'wolf-king-hit', a: 0.801, k: 0.91, dx: -6 },
+        howl: { f: 'wolf-king-howl', a: 0.775, k: 1.00 } }
     },
     deer: {
       // 出招是飛踢：整個人離地，所以往上抬一點（dy 是負的）
@@ -6044,6 +6046,19 @@ window.QF = {};
     if (set.priv) return dev ? 'art-private/' + p.f + '.webp' : '';
     return QF.ART.base ? QF.ART.base + p.f + '.webp' : '';
   }
+  // 招式特效用的圖。QF.ART.fx('paw') 回傳一段和原本程式畫的特效同樣外框（viewBox 0 0 200 200）的 svg，沒有圖就回傳空字串。
+  //   a＝圖的寬÷高、w＝在 200 寬的框裡畫多寬、bottom＝圖的下緣放在框的哪個高度（上面多出來的手臂會超出框，本來就要露出來）
+  var FX = {
+    // 肌肉虎從天上捶下來的那一隻手。家長 2026-12-26：「虎掌呈現不好，改為握拳的虎拳」→ 用握拳的圖（張開的虎掌那張收在 art-src\unused）
+    paw: { f: 'fx-tiger-fist', a: 0.531, w: 158, bottom: 206 }
+  };
+  QF.ART.fx = function (name) {
+    var p = FX[name], u = p && QF.ART.on && src(p, p);
+    if (!u) return '';
+    var hgt = p.w / p.a;
+    return '<svg viewBox="0 0 200 200"><image href="' + u + '" x="' + (100 - p.w / 2).toFixed(1) + '" y="' + (p.bottom - hgt).toFixed(1) + '" width="' + p.w + '" height="' + hgt.toFixed(1) + '"/></svg>';
+  };
+
   // 身上有穿道具的時候先用原本程式畫的角色（道具才看得到）；等道具的圖也畫好再換過來
   function dressed(id, opt) {
     var wear = opt.wear !== undefined ? opt.wear : (QF.wearOf ? QF.wearOf(id) : null);
@@ -6076,7 +6091,8 @@ window.QF = {};
     var s = '<svg class="fsvg art' + (opt.portrait ? ' fport' : '') + '" viewBox="' + (opt.portrait ? pb[0] + ' ' + pb[1] + ' ' + pb[2] + ' ' + pb[2] : '-20 -10 240 290') + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-art="' + (++seq) + '">';
     if (opt.portrait) return s + img('a-idle', set.idle, set) + '</svg>';
     s += '<ellipse class="f-shadow" cx="100" cy="270" rx="58" ry="8" fill="rgba(0,0,0,.3)"/>';
-    return s + '<g class="f-all">' + EMPTY + img('a-idle', set.idle, set) + img('a-atk', set.atk || set.idle, set) + img('a-hit', set.hit || set.idle, set) + '</g></svg>';
+    return s + '<g class="f-all">' + EMPTY + img('a-idle', set.idle, set) + img('a-atk', set.atk || set.idle, set) + img('a-hit', set.hit || set.idle, set) +
+      (set.howl ? img('a-howl', set.howl, set) : '') + '</g></svg>';      // a-howl＝招式專用的姿勢（灰狼的仰天長嘯），battle.js 在 svg 加上 howling 時才顯示
   };
 
   // 對戰背景：有圖就用圖，沒有（公開網站、圖還沒畫）就用原本程式畫的道場。
@@ -6095,6 +6111,7 @@ window.QF = {};
     '.st-atk .fsvg.art .a-idle,.st-hit .fsvg.art .a-idle,.st-ko .fsvg.art .a-idle{opacity:0}' +
     '.st-atk .fsvg.art .a-atk{opacity:1}' +
     '.st-hit .fsvg.art .a-hit,.st-ko .fsvg.art .a-hit{opacity:1}' +
+    '.fsvg.art .a-howl{opacity:0}.fsvg.art.howling image{opacity:0!important}.fsvg.art.howling .a-howl{opacity:1!important}' +
     // 圖本身已經有前傾、後仰的姿勢，整隻再轉的角度就小一點
     '.st-atk .fsvg.art .f-all{transform:rotate(2deg)}' +
     '.st-hit .fsvg.art .f-all{transform:rotate(-5deg)}' +
@@ -7322,8 +7339,14 @@ window.QF = {};
       try {
         await wait(460);
         var all = A.querySelector('.f-all'), head = A.querySelector('.f-head'), pic = !!A.querySelector('.fsvg.art');
-        if (pic) {
-          // 圖片角色（家長 2026-12-26：「角色如果是往上揚，可能會比往前傾更好」）：圖沒有分開的頭可以轉，
+        var art = A.querySelector('.fsvg.art'), howlPic = !!(art && art.querySelector('.a-howl'));
+        if (howlPic) {
+          // 圖片角色有專用的長嘯圖（家長 2026-12-26：「狼嚎多做一張圖，雙手握拳仰天長嘯，來搭配動畫」）：
+          // 換成那一張，整個人往上一挺、再微微前後晃（像用力嚎叫）
+          art.classList.add('howling');
+          pose(all, '100px 268px', [[0, 'scale(.94)'], [0.35, 'scale(1.06) translateY(-6px)'], [1, 'scale(1.03) translateY(-3px)']], 320);
+        } else if (pic) {
+          // 圖片角色但沒有長嘯圖（家長 2026-12-26：「角色如果是往上揚，可能會比往前傾更好」）：圖沒有分開的頭可以轉，
           // 所以不趴下去，改成用站姿整個人往後仰、挺胸抬頭對著月亮嚎叫
           pose(all, '100px 268px', [[0, 'rotate(0deg)'], [1, 'rotate(-17deg) translateY(-8px)']], 300);
         } else {
@@ -7335,7 +7358,7 @@ window.QF = {};
         // 嚎叫的時候嘴巴張成圓圓的（畫在頭那一層裡面，跟著頭一起轉；站起來時拿掉）
         if (head && !pic) head.insertAdjacentHTML('beforeend', '<ellipse class="howlmouth" cx="108" cy="127" rx="7.5" ry="10.5" fill="#4a1a26" stroke="#2b2230" stroke-width="3"/>');
         QF.sfx('howl');
-        var mouth = pic ? spot(ai, 62, 34) : spot(ai, 236, 150);
+        var mouth = howlPic ? spot(ai, 128, 24) : pic ? spot(ai, 62, 34) : spot(ai, 236, 150);
         for (k = 0; k < 4; k++) {
           play(afx('howl', mouth.x, mouth.y, '', 1300), [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0.95 },
             { transform: 'translate(-50%,-50%) translate(' + (-10 * dir) + 'px,-90px) scale(2.2)', opacity: 0 }], { duration: 700, delay: k * 150, easing: 'ease-out', fill: 'both' });
@@ -7354,6 +7377,7 @@ window.QF = {};
         hitFx('claw', ai, true);
         await wait((hold || 440) + 160);
         unpose(all); unpose(head);
+        if (art) art.classList.remove('howling');
         var om = A.querySelector('.howlmouth'); if (om) om.remove();
         setState(ai, 'idle');
         if (!S[ai].king) await kingMorph(ai);
@@ -7400,7 +7424,9 @@ window.QF = {};
       await anim(A, [{ transform: 'translate(0,0)' }, { transform: at }], { duration: 220, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
       // 大虎掌出現在對手頭頂上方，停一下（讓人看清楚要拍下來了）
       var feet = center(di, 1), size = rd.height * (special ? 0.92 : 0.74), endY = feet.y - rd.height * 0.13 - size * 0.34, drop = rd.height * 0.8, T = 'translate(-50%,-50%) ';
-      var paw = afx('paw', feet.x, endY, PAW, 2400);
+      // 出招的是圖片角色、而且虎掌的圖也畫好了 → 用圖片虎掌（js\art.js）；否則用上面程式畫的那一隻
+      var pawPic = A.querySelector('.fsvg.art') && QF.ART && QF.ART.fx ? QF.ART.fx('paw') : '';
+      var paw = afx('paw', feet.x, endY, pawPic || PAW, 2400);
       paw.style.width = paw.style.height = size + 'px';
       play(paw, [{ transform: T + 'translateY(' + (-drop - 30) + 'px) scale(.6)', opacity: 0 }, { transform: T + 'translateY(' + (-drop) + 'px) scale(1)', opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'both' });
       await wait(special ? 300 : 190);
