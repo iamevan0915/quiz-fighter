@@ -914,7 +914,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(34)';
+  QF.VERSION = '2026.12.26(35)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -10424,7 +10424,7 @@ window.QF = {};
    ・第 1～5 天過關各拿一件「本週限定裝備」（帽子、衣服、褲子、武器、盾牌），這一週在首頁和平常的對戰也可以穿（第 33 版），下週一就換新的一批。
    ・強度：每件裝備讓玩家的攻擊 ×(1 + 0.1 × 件數)、被打的傷害除以同一個數；敵人第 d 天的攻擊 ×QF.ADV.atk[d-1]、血量 ×QF.ADV.hp[d-1]
      （第 22 版重新配過，見 QF.ADV 的說明）。照進度拿到裝備＝稍微輕鬆；缺裝備＝後面幾天敵人打人很痛、很難贏；第 7 天滿裝對上魔王才打平。
-   ・（第 28 版起）今天以前的每一天都可以打；比昨天更早的日子是補打，要答對率 100% 才有三顆星。七天全過（含打敗魔王）才可以擲骰子，留下一件變成永久道具。
+   ・（第 28 版起）今天以前的每一天都可以打；比昨天更早的日子是補打，要答對率 92% 以上才有三顆星（第 35 版；第 28～34 版是 100%）。七天全過（含打敗魔王）才可以擲骰子，留下一件變成永久道具。
    ・作答走同一套對戰（QF.startBattle 的 cfg.adv），所以作答紀錄、練習時間、弱點分析都和格鬥模式是同一份。
      守關者約 4 成、魔王約 6 成出弱點題（js\questions.js 的 weakPool）。
    ・進度記在學習紀錄裡（會同步到雲端）：
@@ -10470,7 +10470,8 @@ window.QF = {};
     // 女王的祝福：同一小關連輸 after 次開始，每多輸一次加一層（最多 max 層）；每一層多 shield 滴護盾、敵人的攻擊再乘 cut。
     // 強度拉高之後，答對率不到九成、拿不到裝備的孩子後面幾天很難贏；有這個，多試幾次一定過得了關（但是裝備還是要三顆星才有）。
     bless: { after: 2, shield: 40, cut: 0.85, max: 4 },
-    star2: 0.5, star3: 0.85, star3late: 1,                           // 當天答對率「超過」star2 兩顆星、star3「以上」三顆星；三顆星才發當天的限定裝備
+    star2: 0.5, star3: 0.85, star3late: 0.92,      // 第 35 版（家長 2026-12-26：「補打的標準降為92%」，原本 100%）
+                              // 當天答對率「超過」star2 兩顆星、star3「以上」三顆星；三顆星才發當天的限定裝備
     // 每一週的限定裝備（那一週的週一 → 套裝、武器、盾牌、魔王）。沒列到的週照 cycle 輪。
     // 套裝要先畫好一家四口穿上去的圖（js\art.js 的 OUTFITS）才排進來，不然衣服、褲子穿了看不出來。
     // 第 23 版 每天的限定裝備改成隨機抽（家長 2026-12-26：「週一到週五的隨機道具不能是重複部位，但是會在隨機六個部位中搭配，
@@ -10613,6 +10614,7 @@ window.QF = {};
   function lateDay(d) { return d < dayNo() - 1; }                                     // 比昨天更早＝補打日
   function lateKey(p, d, id) { return dayKey(p, d) + 'L' + id; }
   function runLate(p, d, id) { var x = stats(p)[lateKey(p, d, id)]; return !!x && x.r > 0; }
+  function latePct() { return Math.round(QF.ADV.star3late * 100) + '%'; }      // 補打日三顆星的標準（畫面上的文字都用這個）
   function rateStars(rate, late) { return rate >= (late ? QF.ADV.star3late : QF.ADV.star3) - 1e-9 ? 3 : rate > QF.ADV.star2 + 1e-9 ? 2 : 1; }
   // ---------- 評星（第 22 版） ----------
   // 「一輪」＝把這一天的三小關從頭打到尾一次。第一輪的代號固定是 a（跟著過關進度走，重新整理也接得上）；
@@ -10629,7 +10631,7 @@ window.QF = {};
   // 這一天的評分＝打完的每一輪裡答對率最高的那一輪（家長 2026-12-26：「每天的評分都採取最高分的那一個」）。一輪都沒有＝null
   // 第 34 版（家長 2026-12-26：「這裡2/3都有全對了，可以保留紀錄，重打3/3，只要有全對，仍然可以有三顆星」）：
   //   評分改成「每一小關各自保留答對率最高的那一次」再加起來算，補星只要重打分數最低（還沒全對）的那一小關，不用三小關全部重來。
-  //   ・準時打的（今天、昨天）照 85% 算；只要用到補打日打的紀錄，就要三小關加起來 100% 才有三顆星。兩種算法取星星多的那一個，
+  //   ・準時打的（今天、昨天）照 85% 算；只要用到補打日打的紀錄，就要三小關加起來達到補打標準（star3late，第 35 版起 92%）才有三顆星。兩種算法取星星多的那一個，
   //     所以準時拿到的三顆星不會被收回，改版前的星星也只會一樣或變多。
   // 這一小關打贏過的每一次裡，答對率最高的那一次 { r, n, rate }；一次都沒有＝null。onTime＝只看準時打的那幾次
   function stageBest(p, d, k, onTime) {
@@ -10744,7 +10746,7 @@ window.QF = {};
     run.n += res.n; run.ok += res.ok;
     if (res.win && canPlay(d, p)) {
       delete losses[lk];
-      if (lateDay(d) && !runLate(p, d, runId)) QF.addStat(p, lateKey(p, d, runId), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：這一輪是補打的（比昨天更早的日子），要答對率 100% 才有三顆星');
+      if (lateDay(d) && !runLate(p, d, runId)) QF.addStat(p, lateKey(p, d, runId), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：這一輪是補打的（比昨天更早的日子），要答對率 ' + latePct() + ' 以上才有三顆星');
       // 評星用：這一輪打贏這一小關的那一次，對幾題、錯幾題（輸掉的那幾次不算）
       if (res.n && !stats(p)[runKey(p, d, runId, k)]) {
         QF.addStat(p, runKey(p, d, runId, k), res.ok, res.n - res.ok, 0,
@@ -10789,13 +10791,13 @@ window.QF = {};
       // 這一天的評分：打完的每一輪裡，答對率最高的那一輪
       if (x.thisRun) reward.push(h('div.giftline', { text: '這一小關這次的答對率 ' + pctText(x.thisRun) + '（每一小關各留最好的一次）' }));
       reward.push(h('div.advscore', h('span', { text: '第 ' + d + ' 天的答對率 ' + pctText(x.score) }), starNode(x.stars)));
-      if (lateDay(d) && x.stars < 3) reward.push(h('div.giftline', { text: '這一天是補打的：三小關都要全部答對才有三顆星。已經全對的小關會留著，只要重打還沒全對的那一小關。' }));
+      if (lateDay(d) && x.stars < 3) reward.push(h('div.giftline', { text: '這一天是補打的：三小關加起來要答對率 ' + latePct() + ' 以上才有三顆星。打好的小關會留著，只要重打分數最低的那一小關。' }));
       if (x.piece) {
         reward.push(h('div.giftgot.advgot', h('div.itempic.big', { html: QF.itemIcon(x.piece) }),
           h('b', { text: '🎁 三顆星！拿到本週限定裝備「' + x.piece.name + '」！闖關的時候攻擊和防禦變成 ×' + gearMul(got.length).toFixed(1) + '。這一週結束（週日）就會消失。' })));
       } else if (x.missed) {
         reward.push(h('div.giftgot.advgot.miss', h('div.itempic.big', { html: QF.itemIcon(x.missed) }),
-          h('b', { text: '要三顆星（' + (lateDay(d) ? '補打的日子要答對率 100%' : '答對率 ' + Math.round(A.star3 * 100) + '% 以上') + '）才拿得到「' + x.missed.name + '」。' +
+          h('b', { text: '要三顆星（' + (lateDay(d) ? '補打的日子要答對率 ' + latePct() + ' 以上' : '答對率 ' + Math.round(A.star3 * 100) + '% 以上') + '）才拿得到「' + x.missed.name + '」。' +
             (canFix ? '打好的小關會留著，只要重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關就好！' : '這一天已經不能重打了。') })));
       }
       if (x.first && d === 6) reward.push(h('div.giftgot.advgot', h('b', { text: '💪 第 6 天過關！明天（週日）就是本週魔王「' + QF.fighterName(plan.boss) + '」。' })));
@@ -10861,7 +10863,7 @@ window.QF = {};
     if (!allDone(p)) {
       box.appendChild(h('b', { text: '🎲 七天全部過關、打敗本週魔王，就可以擲骰子，從 5 件限定裝備裡留下 1 件變成永久道具！' }));
       box.appendChild(line('骰到 1～5＝留下第 1～5 件；骰到 6＝自己選一件。', '.dim'));
-      if (miss.length) box.appendChild(line('第 ' + miss.join('、') + ' 天還沒過關：可以補打（補打的日子要答對率 100% 才有三顆星和裝備）。七天都過關就可以擲骰子！', '.msg.sm'));
+      if (miss.length) box.appendChild(line('第 ' + miss.join('、') + ' 天還沒過關：可以補打（補打的日子要答對率 ' + latePct() + ' 以上才有三顆星和裝備）。七天都過關就可以擲骰子！', '.msg.sm'));
       return box;
     }
     var face = h('div.dieface', { text: '🎲' }), out = h('div.dieout'), btn;
@@ -10950,7 +10952,7 @@ window.QF = {};
           }),
           part ? h('span.dim', { text: '打到一半（' + cleared(p, d) + '／' + QF.ADV.stages + '）' }) : null);
       }),
-      h('div.dim', { text: '按下去就會把那一天改成那個狀態（原本那一天的紀錄從頭算）。第 1～5 天設成三顆星＝拿到那一天的限定裝備。這個角色七天都可以直接打（還沒到的日子也可以）；比昨天更早的日子和孩子一樣算補打，要答對率 100% 才有三顆星；孩子的角色沒有這個按鈕。' }));
+      h('div.dim', { text: '按下去就會把那一天改成那個狀態（原本那一天的紀錄從頭算）。第 1～5 天設成三顆星＝拿到那一天的限定裝備。這個角色七天都可以直接打（還沒到的日子也可以）；比昨天更早的日子和孩子一樣算補打，要答對率 ' + latePct() + ' 以上才有三顆星；孩子的角色沒有這個按鈕。' }));
   }
 
   QF.showAdventure = function (pid) {
@@ -10979,7 +10981,7 @@ window.QF = {};
       var what = it ? it.name : d === 7 ? '本週魔王' : d === 6 ? '更強的敵人' : '神秘裝備';
       var txt = s === 'done' ? (fix ? '可以補星' : stars < 3 && d <= 5 ? '沒拿到裝備' : '') : s === 'now' ? '今天 ' + c + '／' + A.stages : s === 'makeup' ? (gm ? '可以打 ' : '可補打 ') + c + '／' + A.stages : '';
       var tap = s === 'now' || s === 'makeup' || fix;
-      var lateNote = (s === 'makeup' || fix) && lateDay(d) ? h('span.st.late', { text: '全對才★★★' }) : null;      // 補打日：100% 才三顆星
+      var lateNote = (s === 'makeup' || fix) && lateDay(d) ? h('span.st.late', { text: latePct() + ' 才★★★' }) : null;      // 補打日：100% 才三顆星
       var node = h((tap ? 'button' : 'div') + '.advstop.' + s + (fix ? '.fix' : '') + (d === nd ? '.next' : ''),
         { style: '--x:' + STOPS[i][0] + ';--y:' + STOPS[i][1] + ';z-index:' + (10 - d), title: '第 ' + d + ' 天（' + wd + '）：' + sceneOf(d)[1] + '・' + what },      // 前面的棧點疊在上面：它下面的字不會被下一站的頭像蓋住
         h('b', { text: (d === t ? '今天・' : '') + '第 ' + d + ' 天' }),
@@ -11018,9 +11020,9 @@ window.QF = {};
       h('div.advroadsvg', { html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
         '<path class="far" d="M' + last[0] + ',' + last[1] + ' C' + (last[0] + 6) + ',' + last[1] + ' 86,61 87,57.5"/>' + seg('edge') + seg('rd', true) + seg('dash') + '</svg>' }),
       stops);
-    var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (gm ? '出發！' : nd < t - 1 ? '補打' : nd < t ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）' + (lateDay(nd) ? '・全對才三顆星' : ''),
+    var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (gm ? '出發！' : nd < t - 1 ? '補打' : nd < t ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）' + (lateDay(nd) ? '・' + latePct() + ' 以上才三顆星' : ''),
         onclick: function () { startStage(p, nd); } })
-      : fd ? h('button.btn.big.pink.advgo', { text: '⭐ 補星：重打第 ' + fd + ' 天 第 ' + (Math.max(0, weakStage(p, fd)) + 1) + ' 小關（其他小關的紀錄會留著' + (lateDay(fd) ? '，補打要全對才三顆星' : '') + '）' + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
+      : fd ? h('button.btn.big.pink.advgo', { text: '⭐ 補星：重打第 ' + fd + ' 天 第 ' + (Math.max(0, weakStage(p, fd)) + 1) + ' 小關（其他小關的紀錄會留著' + (lateDay(fd) ? '，補打要 ' + latePct() + ' 以上才三顆星' : '') + '）' + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
         onclick: function () { startStage(p, fd); } })
       : h('div.advrest', { text: t === 7 ? '這一週的關卡都打完了，下週一有新的限定裝備和新的魔王！' : '今天的關卡打完了，明天再來挑戰第 ' + (t + 1) + ' 天！想多練習可以去「挑戰電腦」。' });
     QF.show(h('div.screen.adv',
@@ -11036,7 +11038,7 @@ window.QF = {};
         h('div.advmain',
           road,
           go,
-          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以補星：每一小關各留答對率最高的那一次，只要重打分數最低的那一小關，不用三小關全部重來。更早沒打到、或沒有三顆星的日子也可以補打，但是補打要三小關都全部答對（100%）才有三顆星；已經全對的小關會留著。' }))),
+          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以補星：每一小關各留答對率最高的那一次，只要重打分數最低的那一小關，不用三小關全部重來。更早沒打到、或沒有三顆星的日子也可以補打，但是補打要答對率 ' + latePct() + ' 以上才有三顆星；打好的小關會留著。' }))),
       gm && gmOpen ? gmCard(p) : null,
       diceCard(p, plan),
       h('div.dim.advrule', { text: '拿到的限定裝備這一週在首頁和平常的對戰也可以穿（到「🎒 道具庫」穿上），週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
