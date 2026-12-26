@@ -933,7 +933,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(44)';
+  QF.VERSION = '2026.12.26(45)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6948,7 +6948,8 @@ window.QF = {};
     // 2026-12-26 第二批帽子（一張圖四頂，都是平視、看不到帽口內側）：有帽簷的對準「帽身和帽簷交界的中間」，帽簷比頭寬很多（要誇張）
     'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
     'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
-    'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 1.95, up: 0.32, ax: 0.50, ay: 0.84 },
+    // 第 45 版（家長 2026-12-26：「斗笠可以大一點遮住眼睛到鼻子附近，有種隱藏俠客的感覺」）：w 1.95 → 2.4、up 0.32 → -0.10，帽緣壓到鼻子附近，只露出嘴巴
+    'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 2.4, up: -0.10, ax: 0.50, ay: 0.84 },
     'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
@@ -7083,10 +7084,10 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'],
-    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'],
-    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'], 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'],
-    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport']
+    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
+    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
+    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
+    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw']
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
