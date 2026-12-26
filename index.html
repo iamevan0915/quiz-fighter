@@ -702,6 +702,69 @@ button.advday { cursor: pointer; box-shadow: 0 4px 0 var(--ol); }
 .advday.fix .st { color: var(--yellow); }
 .giftgot.advgot.miss { background: #e9e6f7; }
 
+/* ---------- 第 23 版 闖關路線圖：一條彎路、七個棧點、路的盡頭是烏龜城堡 ---------- */
+.advroad { position: relative; width: 100%; height: 340px; --pin: 62px; border: 3px solid var(--ol); border-radius: 20px; overflow: hidden;
+  background: radial-gradient(circle at 14% 16%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 38% 9%, #fff 0 1px, transparent 2px), radial-gradient(circle at 63% 15%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 80% 7%, #fff 0 1px, transparent 2px),
+    radial-gradient(120% 60% at 20% 100%, #2f7a55 0 60%, transparent 61%), radial-gradient(120% 70% at 85% 105%, #276b4b 0 60%, transparent 61%), linear-gradient(#262a63 0%, #3a4590 55%, #1f5a40 56%, #1b4d38 100%); }
+.advroadsvg, .advroadsvg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.advroad path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.advroad path.edge { stroke: var(--ol); stroke-width: 30px; }
+.advroad path.rd { stroke: #a8946f; stroke-width: 22px; }
+.advroad path.rd.on { stroke: #ffd98a; }
+.advroad path.dash { stroke: rgba(255, 255, 255, .5); stroke-width: 3px; stroke-dasharray: 2 14; }
+.advroad path.far { stroke: rgba(255, 255, 255, .45); stroke-width: 5px; stroke-dasharray: 1 12; }
+.advstop { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, calc(-22px - var(--pin) / 2)); width: 108px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: center; }
+button.advstop { cursor: pointer; }
+.advstop > b { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 10px; background: rgba(22, 18, 44, .85); font-size: 13px; white-space: nowrap; }
+.advstop .pin { position: relative; width: var(--pin); height: var(--pin); flex: none; border-radius: 50%; border: 4px solid var(--ol); background: #f0edff; display: grid; place-items: center; box-shadow: 0 4px 0 var(--ol); font-size: 28px; color: #5b4fa8; font-weight: 900; }
+.advstop .pin > .itempic { width: 74%; height: 74%; }
+.advstop .pin > .itempic.nogear { opacity: .4; filter: grayscale(1); }
+.advstop .pin > .portrait { width: 100%; height: 100%; border: 0; }
+.advstop .pin > i { position: absolute; right: -8px; bottom: -6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ol); font-style: normal; font-size: 13px; }
+.advstop .pin > i.ok { background: var(--green); color: #fff; }
+.advstop .pin > i.lock { background: #57508a; font-size: 11px; }
+.advstop .advstars { margin-top: 3px; padding: 2px 7px; border-radius: 10px; background: rgba(22, 18, 44, .85); }
+.advstop .what, .advstop .st { font-size: 11px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.advstop .st { font-size: 12px; font-weight: 900; color: var(--yellow); }
+.advstop.done .pin { border-color: var(--green); }
+.advstop.now .pin, .advstop.makeup .pin, .advstop.fix .pin { border-color: var(--yellow); }
+.advstop.next .pin { animation: pickglow 1.1s ease-in-out infinite alternate; }
+.advstop.locked .pin > :not(i) { filter: grayscale(.9); opacity: .55; }
+.advstop.locked > b, .advstop.locked .what { opacity: .7; }
+.advstop.missed { opacity: .6; }
+.advstop.missed .st { color: #ff9a9a; }
+.advme { position: absolute; left: -28px; top: 4px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--yellow); background: var(--pc, #888); overflow: hidden; box-shadow: 0 3px 0 var(--ol); animation: advme 1s ease-in-out infinite alternate; }
+@keyframes advme { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+.advcastle { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; line-height: .8; animation: advcastle 3.2s ease-in-out infinite alternate; }
+.advcastle span:first-child { font-size: 40px; }
+.advcastle span:last-child { font-size: 34px; transform: scaleX(-1); }
+@keyframes advcastle { from { transform: translate(-50%, -50%); } to { transform: translate(-20%, -56%); } }
+@media (max-width: 760px) {
+  .advroad { --pin: 48px; height: 300px; }
+  .advstop { width: 84px; }
+  .advstop > b { font-size: 11px; padding: 0 5px; }
+  .advstop .what { font-size: 10px; }
+  .advstop .advstars { font-size: 12px; padding: 2px 4px; letter-spacing: 0; }
+  .advme { width: 32px; height: 32px; left: -22px; }
+  .advcastle span:first-child { font-size: 30px; } .advcastle span:last-child { font-size: 26px; }
+}
+@media (max-width: 500px) {
+  .advroad { --pin: 38px; height: 260px; }
+  .advstop { width: 50px; }
+  .advstop > b { font-size: 9px; padding: 0 3px; }
+  .advstop .what { display: none; }
+  .advstop .advstars { font-size: 10px; padding: 1px 2px; }
+}
+/* GM 設置（只有測試角色看得到） */
+.btn.advgmbtn { background: #7ad7ff; color: #06324a; }
+.btn.advgmbtn.on { box-shadow: 0 0 0 3px var(--yellow); }
+.card.advgm { width: 100%; max-width: 1000px; gap: 8px; border-color: #7ad7ff; }
+.card.advgm > b { color: #7ad7ff; font-size: 16px; }
+.advgmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.advgmrow > b { width: 62px; }
+.advgmrow .btn.sm.on { background: var(--yellow); color: #3a2a00; }
+
 </style>
 </head>
 <body>
@@ -818,7 +881,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(22)';
+  QF.VERSION = '2026.12.26(23)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -10223,7 +10286,7 @@ window.QF = {};
 
 </script>
 <script>
-/* 知識對決 — adventure.js：闖關冒險（第 21 版）
+/* 知識對決 — adventure.js：闖關冒險（第 21 版開始；第 22 版評星與強度；第 23 版路線圖與隨機抽裝備）
    家長 2026-12-26 的設計（原話）：
    「每天一點小關卡一步一步邁向魔王的城堡拯救暹羅貓女王，但是魔王會一直派出防守的小兵進行出題防禦。(這遊戲永遠抵達不了城堡)」
    「我希望道具是有時效的一週結束會消失。每天一件道具，第二天的強度是裝備上第一天道具能稍微輕鬆打贏，第三天的強度是
@@ -10279,17 +10342,25 @@ window.QF = {};
     star2: 0.5, star3: 0.85,                           // 當天答對率「超過」star2 兩顆星、star3「以上」三顆星；三顆星才發當天的限定裝備
     // 每一週的限定裝備（那一週的週一 → 套裝、武器、盾牌、魔王）。沒列到的週照 cycle 輪。
     // 套裝要先畫好一家四口穿上去的圖（js\art.js 的 OUTFITS）才排進來，不然衣服、褲子穿了看不出來。
+    // 第 23 版 每天的限定裝備改成隨機抽（家長 2026-12-26：「週一到週五的隨機道具不能是重複部位，但是會在隨機六個部位中搭配，
+    //   若身上穿戴的某一個套裝道具，則其他部位未得到的套裝道具出現機率會提高。」）。
+    //   ・plan 裡有寫 set 的那一週照舊是固定的五件（只剩第 21 版就開始的聖誕週，已經有人拿到裝備，不能中途換）；其他週只指定魔王，裝備用抽的。
+    //   ・六個部位（帽子、衣服、褲子、武器、盾牌、裝飾品）每個部位機會一樣大，抽過的部位後面幾天不會再出現 → 五天剛好五個不同的部位。
+    //   ・這一週已經拿到（三顆星）的套裝道具，同一套還沒出現的其他部位，一件就算 setBoost 個部位的份量。
+    //   ・抽到哪一件會記下來（📅週一|🏰g<第幾天>#<道具代號>），之後不會變；還沒輪到的那幾天在地圖上是「？神秘裝備」。
+    setBoost: 3,
     plan: {
       '2026-12-21': { set: 'xmas', weapon: 'wp-staff', shield: 'sh-crystal', boss: 'trex' },
-      '2026-12-28': { set: 'boar', weapon: 'wp-axe', shield: 'sh-wood', boss: 'croc' },
-      '2027-01-04': { set: 'dino', weapon: 'wp-steel', shield: 'sh-steel', boss: 'shark' }
+      '2026-12-28': { boss: 'croc' },
+      '2027-01-04': { boss: 'shark' }
     },
-    cycle: [{ set: 'xmas', weapon: 'wp-staff', shield: 'sh-crystal' }, { set: 'boar', weapon: 'wp-hammer', shield: 'sh-pot' }, { set: 'dino', weapon: 'wp-spear', shield: 'sh-steel' }],
     now: null                                         // 測試用：假裝今天是這一天（例如 '2026-12-30'）；平常是 null
   };
 
   var WD = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
   var DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  // 路線圖上七個棧點、城堡的位置（左、上，各佔圖的幾成）
+  var STOPS = [[7, 64], [20, 40], [33, 66], [46, 42], [59, 64], [72, 40], [84, 60]], CASTLE = [95, 26];
   var losses = {};      // 同一小關連輸幾次（只記在這次開啟的網頁裡，重新整理就歸零）
   var runs = {};        // 這一天到目前為止的作答（全部小關加起來算一場，過關時才記進「當天的正確率」）
 
@@ -10316,15 +10387,60 @@ window.QF = {};
   // ---------- 這一週的內容 ----------
   function kings() { return QF.SKIN_IDS.filter(function (id) { return !!QF.kingInfo(id); }); }
   // 這一週的限定裝備（5 件，第 1～5 天各一件）和魔王
+  // items 一定是 5 格（第 1～5 天）；隨機抽的那幾週，還沒抽的那一天是 null
   function planOf(player) {
-    var base = new Date(2026, 11, 21), i = Math.round((monday(today()) - base) / 604800000), c = QF.ADV.cycle;
-    var p = QF.ADV.plan[wkDate()] || c[((i % c.length) + c.length) % c.length];
+    var base = new Date(2026, 11, 21), i = Math.round((monday(today()) - base) / 604800000);
+    var p = QF.ADV.plan[wkDate()] || {};
     function part(cat) { return QF.ITEMS.filter(function (x) { return x.set === p.set && x.cat === cat; })[0] || null; }
-    var items = [part('hat'), part('top'), part('pants'), QF.findItem(p.weapon), QF.findItem(p.shield)].filter(Boolean);
+    var items = p.set ? [part('hat'), part('top'), part('pants'), QF.findItem(p.weapon), QF.findItem(p.shield)]
+      : [1, 2, 3, 4, 5].map(function (d) { return player ? gearOf(player, d) : null; });
     var ks = kings().filter(function (id) { return !player || id !== player.fighter; });
     var boss = p.boss && QF.FIGHTERS[p.boss] && (!player || p.boss !== player.fighter) ? p.boss : ks[((i % ks.length) + ks.length) % ks.length] || QF.SKIN_IDS[0];
     var set = QF.SETS.filter(function (s) { return s[0] === p.set; })[0];
-    return { set: p.set, name: set ? set[1] : '', items: items, boss: boss };
+    return { set: p.set || '', name: set ? set[1] : '', items: items, boss: boss, random: !p.set };
+  }
+  // ---------- 隨機抽的限定裝備（第 23 版） ----------
+  function gearKey(d) { return wk() + '|🏰g' + d + '#'; }
+  // 第 d 天抽到的那一件；還沒抽＝null。（兩台裝置同時各抽到不同的：同步之後兩邊都認代號排前面的那一件）
+  function gearOf(p, d) {
+    var st = QF.state.stats[p.id] || {}, pre = gearKey(d);
+    var ids = Object.keys(st).filter(function (k) { return k.indexOf(pre) === 0 && st[k].r > 0; }).map(function (k) { return k.slice(pre.length); }).sort();
+    for (var i = 0; i < ids.length; i++) { var it = QF.findItem(ids[i]); if (it) return it; }
+    return null;
+  }
+  // 抽得到的道具：已經上架、這個角色穿上去畫得出來的（帽子、武器、盾牌、裝飾品要有道具圖；衣服、褲子要有畫好的套裝圖）。
+  // 道具庫裡已經永久擁有的先不抽（擲骰子留下來也沒有用）；某個部位全部都有了，那個部位就照抽。
+  function gearPool(p) {
+    var art = QF.ART || {}, of = (art.outfits || {})[p.fighter + '-human'] || [], own = QF.freeItems(p) ? [] : QF.ownedIds(p);
+    var all = QF.liveItems().filter(function (it) {
+      return it.cat === 'top' || it.cat === 'pants' ? of.indexOf(it.set) >= 0 : !art.gear || !!art.gear[it.id];
+    });
+    return all.filter(function (it) { return own.indexOf(it.id) < 0 || !all.some(function (x) { return x.cat === it.cat && own.indexOf(x.id) < 0; }); });
+  }
+  // 抽第 d 天的那一件：前面幾天出現過的部位不抽；每個部位的份量都是 1（平分給那個部位的每一件）；
+  // 這一週已經拿到的套裝道具，同一套的其他部位一件就是 setBoost。亂數用「玩家＋這一週＋第幾天」當種子。
+  function drawGear(p, d) {
+    var used = {}, sets = {}, n = {}, i, it;
+    for (i = 1; i < d; i++) { it = gearOf(p, i); if (it) { used[it.cat] = 1; if (it.set && starsOf(p, i) >= 3) sets[it.set] = 1; } }
+    var pool = gearPool(p).filter(function (x) { return !used[x.cat]; });
+    pool.forEach(function (x) { n[x.cat] = (n[x.cat] || 0) + 1; });
+    var w = pool.map(function (x) { return x.set && sets[x.set] ? QF.ADV.setBoost : 1 / n[x.cat]; });
+    var r = rng(p.id + wk() + '|gear' + d)() * w.reduce(function (a, b) { return a + b; }, 0);
+    for (i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) return pool[i]; }
+    return pool[pool.length - 1] || null;
+  }
+  // 把第 1～upTo 天還沒抽的那幾天依序抽好、記下來（固定五件的那一週不用抽）
+  function settleGear(p, upTo) {
+    if ((QF.ADV.plan[wkDate()] || {}).set) return;
+    var changed = false;
+    for (var d = 1; d <= Math.min(5, upTo); d++) {
+      if (gearOf(p, d)) continue;
+      var it = drawGear(p, d);
+      if (!it) continue;
+      QF.addStat(p, gearKey(d) + it.id, 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天抽到的限定裝備：' + it.name);
+      changed = true;
+    }
+    if (changed) QF.save();
   }
   function minion(player, plan, d, k) {
     var pool = QF.SKIN_IDS.filter(function (id) { return id !== player.fighter && id !== plan.boss; });
@@ -10333,24 +10449,32 @@ window.QF = {};
 
   // ---------- 進度 ----------
   function stats(p) { return QF.state.stats[p.id] || {}; }
-  function dayKey(d) { return wk() + '|🏰d' + d; }
-  function cleared(p, d) { var r = stats(p)[dayKey(d)]; return Math.max(0, Math.min(QF.ADV.stages, r ? r.r : 0)); }   // 這一天過了幾小關
+  // 第 23 版 GM（測試角色，子狼）：家長 2026-12-26「子狼的角色闖關可以讓我從第一天闖到第七天(因為我是GM要測試體驗)，並幫我的闖關介面補一個"GM設置"icon
+  //   讓我能調整這七天的闖關狀態進行設置，比如果可以把低一天設定為任一顆星，甚至是沒玩狀態」
+  //   ・GM 七天都可以直接打（不受「只能打今天和昨天」限制），照第 1 天到第 7 天的順序往下走。
+  //   ・GM 設置：把某一天設成 沒玩／一顆星／兩顆星／三顆星。學習紀錄只能往上加、不能刪（雲端同步是加總），所以做法是幫那一天「換一本新的紀錄」：
+  //     📅週一|🏰gm<第幾天> 的答對欄＝重設過幾次（gen）；那一天的紀錄代碼後面多一個 ~<gen>，舊的那一本就不再看了。
+  //     設成幾顆星＝在新的那一本寫「過了三小關」＋一輪代號 gm 的成績（一顆星 40%、兩顆星 70%、三顆星 100%）。
+  function isGM(p) { return !!p && QF.freeItems(p); }
+  function gen(p, d) { var r = stats(p)[wk() + '|🏰gm' + d]; return r ? r.r : 0; }
+  function dayKey(p, d) { var g = gen(p, d); return wk() + '|🏰d' + d + (g ? '~' + g : ''); }
+  function cleared(p, d) { var r = stats(p)[dayKey(p, d)]; return Math.max(0, Math.min(QF.ADV.stages, r ? r.r : 0)); }   // 這一天過了幾小關
   function dayDone(p, d) { return cleared(p, d) >= QF.ADV.stages; }
-  function canPlay(d) { var t = dayNo(); return d === t || d === t - 1; }                                              // 只能打今天和昨天的關
+  function canPlay(d, p) { var t = dayNo(); return isGM(p) || d === t || d === t - 1; }                                              // 只能打今天和昨天的關
   // ---------- 評星（第 22 版） ----------
   // 「一輪」＝把這一天的三小關從頭打到尾一次。第一輪的代號固定是 a（跟著過關進度走，重新整理也接得上）；
   // 過關之後再挑戰的每一輪各有自己的代號（只記在這次開啟的網頁裡，打到一半重新整理＝那一輪不算，重新來）。
   // 紀錄：📅週一|🏰d<天>r<輪的代號>#<小關 0～2>，答對欄、答錯欄＝這一輪打贏這一小關的那一次對幾題、錯幾題。
-  function runKey(d, id, k) { return dayKey(d) + 'r' + id + '#' + k; }
+  function runKey(p, d, id, k) { return dayKey(p, d) + 'r' + id + '#' + k; }
   // 某一輪的成績 { rate, r, n }；三小關沒有打完＝null
   function runScore(p, d, id) {
     var st = stats(p), r = 0, n = 0;
-    for (var k = 0; k < QF.ADV.stages; k++) { var x = st[runKey(d, id, k)]; if (!x || x.r + x.w < 1) return null; r += x.r; n += x.r + x.w; }
+    for (var k = 0; k < QF.ADV.stages; k++) { var x = st[runKey(p, d, id, k)]; if (!x || x.r + x.w < 1) return null; r += x.r; n += x.r + x.w; }
     return { rate: r / n, r: r, n: n };
   }
   // 這一天的評分＝打完的每一輪裡答對率最高的那一輪（家長 2026-12-26：「每天的評分都採取最高分的那一個」）。一輪都沒有＝null
   function dayScore(p, d) {
-    var st = stats(p), pre = dayKey(d) + 'r', ids = {}, best = null;
+    var st = stats(p), pre = dayKey(p, d) + 'r', ids = {}, best = null;
     Object.keys(st).forEach(function (key) { if (key.indexOf(pre) === 0) ids[key.slice(pre.length).split('#')[0]] = 1; });
     Object.keys(ids).forEach(function (id) { var s = runScore(p, d, id); if (s && (!best || s.rate > best.rate)) best = s; });
     return best;
@@ -10367,17 +10491,19 @@ window.QF = {};
   function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
   function starNode(n) { return h('span.advstars', h('i', { text: '★★★'.slice(0, n) }), h('u', { text: '☆☆☆'.slice(0, 3 - n) })); }
   function pctText(s) { return s ? Math.floor(s.rate * 1000) / 10 + '%' : '—'; }      // 無條件捨去到小數一位：89.99% 不會顯示成 90%
-  function pieces(p, plan) { return plan.items.filter(function (it, i) { return starsOf(p, i + 1) >= 3; }); }          // 已經拿到的限定裝備（那一天要三顆星）
+  function pieces(p, plan) { return plan.items.filter(function (it, i) { return !!it && starsOf(p, i + 1) >= 3; }); }          // 已經拿到的限定裝備（那一天要三顆星）
   function gearMul(n) { return 1 + QF.ADV.gearStep * n; }
   function allDone(p) { for (var d = 1; d <= 7; d++) if (!dayDone(p, d)) return false; return true; }
   // 這一週已經來不及的那幾天（比昨天更早、沒過關）
-  function missed(p) { var out = [], t = dayNo(); for (var d = 1; d < t - 1; d++) if (!dayDone(p, d)) out.push(d); return out; }
+  function missed(p) { var out = [], t = isGM(p) ? 0 : dayNo(); for (var d = 1; d < t - 1; d++) if (!dayDone(p, d)) out.push(d); return out; }
   function stateOf(p, d) {
     var t = dayNo();
-    return dayDone(p, d) ? 'done' : d === t ? 'now' : d === t - 1 ? 'makeup' : d > t ? 'locked' : 'missed';
+    return dayDone(p, d) ? 'done' : d === t ? 'now' : d === t - 1 || isGM(p) ? 'makeup' : d > t ? 'locked' : 'missed';
   }
   // 接下來該打哪一天：昨天沒打完先補昨天（比較簡單、還能多拿一件裝備），再打今天的
-  function nextDay(p) { var t = dayNo(); return t > 1 && !dayDone(p, t - 1) ? t - 1 : !dayDone(p, t) ? t : 0; }
+  function nextDay(p) {
+    if (isGM(p)) { for (var d = 1; d <= 7; d++) if (!dayDone(p, d)) return d; return 0; }      // GM：照第 1 天到第 7 天的順序
+    var t = dayNo(); return t > 1 && !dayDone(p, t - 1) ? t - 1 : !dayDone(p, t) ? t : 0; }
   function wearOf(got) { var w = null; got.forEach(function (it) { (w = w || {})[it.cat] = it; }); return w; }
   function real(p) { return QF.findPlayer(p.id) || p; }
 
@@ -10402,10 +10528,11 @@ window.QF = {};
   function startStage(p, d) {
     p = real(p);
     var c = cleared(p, d), rk = p.id + wk() + '|' + d, k, runId;
-    if (!canPlay(d) || (c >= QF.ADV.stages && starsOf(p, d) >= 3)) { QF.showAdventure(p.id); return; }
+    if (!canPlay(d, p) || (c >= QF.ADV.stages && starsOf(p, d) >= 3)) { QF.showAdventure(p.id); return; }
     if (!QF.state.sets.some(QF.usable)) { QF.toast('題庫是空的，請先到「家長設定 → 題庫」新增題目。'); return; }
     if (c < QF.ADV.stages) { k = c; runId = 'a'; }
     else { var rp = replay[rk] || (replay[rk] = { id: newRunId(), k: 0 }); k = rp.k; runId = rp.id; }
+    settleGear(p, d);      // 今天的限定裝備到這裡一定抽好了
     var A = QF.ADV, plan = planOf(p), kind = kindOf(d, k), isBoss = kind === A.boss;
     var got = pieces(p, plan), G = gearMul(got.length), SA = (A.atk[d - 1] || 1) * (kind.atk || 1), SH = (A.hp[d - 1] || 1) * (kind.hp || 1);
     var lk = p.id + wk() + '|' + d + '|' + k, bless = blessOf(lk);      // 女王的祝福有幾層（0＝沒有）
@@ -10429,11 +10556,11 @@ window.QF = {};
     var A = QF.ADV, plan = planOf(p), rk = p.id + wk() + '|' + d, run = runs[rk] || (runs[rk] = { n: 0, ok: 0 });
     var item = plan.items[d - 1] || null, had = starsOf(p, d) >= 3, first = false, again = runId !== 'a', runEnd = false;
     run.n += res.n; run.ok += res.ok;
-    if (res.win && canPlay(d)) {
+    if (res.win && canPlay(d, p)) {
       delete losses[lk];
       // 評星用：這一輪打贏這一小關的那一次，對幾題、錯幾題（輸掉的那幾次不算）
-      if (res.n && !stats(p)[runKey(d, runId, k)]) {
-        QF.addStat(p, runKey(d, runId, k), res.ok, res.n - res.ok, 0,
+      if (res.n && !stats(p)[runKey(p, d, runId, k)]) {
+        QF.addStat(p, runKey(p, d, runId, k), res.ok, res.n - res.ok, 0,
           '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天' + (again ? '再挑戰' : '') + '第 ' + (k + 1) + ' 小關（' + kind.name + '）：這一小關答對、答錯的題數（評星用，取答對率最高的一輪）');
       }
       if (again) {        // 再挑戰的這一輪往下一小關走；三小關打完就結束這一輪
@@ -10441,7 +10568,7 @@ window.QF = {};
         if (rp && rp.id === runId) { rp.k = k + 1; if (rp.k >= A.stages) { delete replay[rk]; runEnd = true; } }
       } else if (cleared(p, d) === k) {
         // 只在「這一小關還沒記過」的時候加一：重新整理、兩台裝置都不會把同一小關記兩次（最壞多算一小關）
-        QF.addStat(p, dayKey(d), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：「答對」欄＝過了幾小關（' + A.stages + '＝過關）');
+        QF.addStat(p, dayKey(p, d), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：「答對」欄＝過了幾小關（' + A.stages + '＝過關）');
         first = dayDone(p, d);      // 剛好是這一下把這一天打完
       }
       if (first) {
@@ -10470,7 +10597,7 @@ window.QF = {};
     QF.advWear = { fid: p.fighter, wear: wearOf(got) };      // 剛拿到的那一件馬上穿上
     var title = !res.win ? '差一點！再試一次' : x.first ? (d === 7 ? '👑 打敗本週魔王！' : '🏰 第 ' + d + ' 天過關！')
       : x.piece ? '⭐ 補到三顆星！' : x.again && x.end ? '✔ 第 ' + d + ' 天再挑戰完成！' : '✔ 打敗' + kind.name + '！';
-    var reward = [], canFix = x.done && x.stars < 3 && canPlay(d);
+    var reward = [], canFix = x.done && x.stars < 3 && canPlay(d, p);
     if (res.win && x.end) {
       // 這一天的評分：打完的每一輪裡，答對率最高的那一輪
       if (x.thisRun) reward.push(h('div.giftline', { text: '這一輪的答對率 ' + pctText(x.thisRun) + '（評分取最高的那一輪）' }));
@@ -10507,13 +10634,16 @@ window.QF = {};
   }
 
   // ---------- 擲骰子：留下一件變成永久道具 ----------
-  function keptOf(p, plan) { return plan.items.filter(function (it) { var r = stats(p)[wk() + '|🏰keep#' + it.id]; return !!r && r.r > 0; })[0] || null; }
+  function keptOf(p) {      // 這一週擲骰子留下的那一件（直接看紀錄，不靠這一週的裝備表）
+    var st = stats(p), pre = wk() + '|🏰keep#', id = Object.keys(st).filter(function (k) { return k.indexOf(pre) === 0 && st[k].r > 0 && k.slice(pre.length) !== '🎟'; })[0];
+    return id ? QF.findItem(id.slice(pre.length)) : null;
+  }
   function ticketKept(p) { var r = stats(p)[wk() + '|🏰keep#🎟']; return !!r && r.r > 0; }
   // 骰子點數：用「玩家＋這一週」算出來，重新整理、換一台裝置都是同一個數字。
   // 骰到的那一件如果本來就有了，自動再擲一次；五件全部都有了＝改拿一次「挑道具的機會」。
   function rollOf(p, plan) {
     var own = QF.freeItems(p) ? [] : QF.ownedIds(p), rnd = rng(p.id + '|' + wk() + '|dice');
-    var open = plan.items.filter(function (it) { return own.indexOf(it.id) < 0; }), v, i;
+    var open = plan.items.filter(function (it) { return !!it && own.indexOf(it.id) < 0; }), v, i;
     if (!open.length) return { v: 1 + Math.floor(rnd() * 6), ticket: true };
     for (i = 0; i < 60; i++) {
       v = 1 + Math.floor(rnd() * 6);
@@ -10604,38 +10734,91 @@ window.QF = {};
       }))));
   }
 
+  // ---------- GM 設置（只有測試角色看得到） ----------
+  var gmOpen = false;
+  var GMRATE = [0, 0.4, 0.7, 1];      // 設成一、二、三顆星時寫進去的答對率
+  function gmSet(p, d, n) {           // n：0＝沒玩、1～3＝幾顆星
+    var A = QF.ADV, ok = Math.round(10 * GMRATE[n]), k;
+    QF.addStat(p, wk() + '|🏰gm' + d, 1, 0, 0, '🏰 GM 設置：' + wkDate() + ' 這一週第 ' + d + ' 天重設過幾次（測試用，那一天的紀錄從頭算）');
+    delete replay[p.id + wk() + '|' + d];
+    for (k = 0; k < A.stages; k++) delete losses[p.id + wk() + '|' + d + '|' + k];
+    if (n) {
+      QF.addStat(p, dayKey(p, d), A.stages, 0, 0, '🏰 GM 設置：' + wkDate() + ' 這一週闖關第 ' + d + ' 天直接設成過關（' + n + ' 顆星）');
+      for (k = 0; k < A.stages; k++) QF.addStat(p, runKey(p, d, 'gm', k), ok, 10 - ok, 0, '🏰 GM 設置：' + wkDate() + ' 這一週闖關第 ' + d + ' 天第 ' + (k + 1) + ' 小關的評星成績（測試用）');
+      settleGear(p, d);
+    }
+    QF.save();
+  }
+  function gmCard(p) {
+    var names = ['沒玩', '★☆☆', '★★☆', '★★★'];
+    return h('div.card.advgm',
+      h('b', { text: '🛠 GM 設置（只有' + QF.fighterName(p.fighter) + '看得到）：把每一天直接設成想要的狀態' }),
+      WD.map(function (wd, i) {
+        var d = i + 1, cur = starsOf(p, d), part = !dayDone(p, d) && cleared(p, d) > 0;
+        return h('div.advgmrow', h('b', { text: '第 ' + d + ' 天' }),
+          names.map(function (nm, n) {
+            return h('button.btn.sm' + (n === cur && !part ? '.on' : ''), { text: nm, onclick: function () { gmSet(p, d, n); QF.showAdventure(p.id); } });
+          }),
+          part ? h('span.dim', { text: '打到一半（' + cleared(p, d) + '／' + QF.ADV.stages + '）' }) : null);
+      }),
+      h('div.dim', { text: '按下去就會把那一天改成那個狀態（原本那一天的紀錄從頭算）。第 1～5 天設成三顆星＝拿到那一天的限定裝備。這個角色七天都可以直接打，不受「只能打今天和昨天」的限制；孩子的角色沒有這個按鈕。' }));
+  }
+
   QF.showAdventure = function (pid) {
     var p = pid ? QF.findPlayer(pid) : null;
     if (QF.lockGear) QF.lockGear(false);
     if (!p) { showPick(); return; }
-    var A = QF.ADV, plan = planOf(p), got = pieces(p, plan), t = dayNo(), nd = nextDay(p), G = gearMul(got.length);
+    var A = QF.ADV, t = dayNo(), nd = nextDay(p);
+    // 隨機抽的限定裝備：昨天以前的先抽好；今天的那一件，等昨天拿到三顆星（或今天已經開打）才揭曉——
+    // 昨天還在補星的話先不抽，這樣昨天補到的套裝道具才來得及幫今天「同一套比較容易出現」加分。真的開打時（startStage）一定會抽。
+    var gm = isGM(p);
+    settleGear(p, gm ? nd || 5 : t === 1 || starsOf(p, t - 1) >= 3 || cleared(p, t) > 0 ? t : t - 1);
+    var plan = planOf(p), got = pieces(p, plan), G = gearMul(got.length);
     QF.advWear = { fid: p.fighter, wear: wearOf(got) };
-    var days = WD.map(function (wd, i) {
+    // 沒有新的關可以打的時候：今天或昨天還沒三顆星的，提醒可以補星（有裝備的那一天優先，先補比較早的那一天）
+    var fd = (gm ? [1, 2, 3, 4, 5, 6, 7] : [t - 1, t]).filter(function (d) { return d >= 1 && dayDone(p, d) && starsOf(p, d) < 3; });
+    fd = fd.filter(function (d) { return d <= 5; })[0] || fd[0] || 0;
+    // 第 23 版 路線圖（家長 2026-12-26：「不要只有表格式的第一天~第七天，而是一個road map畫面，有七個棧點，每個棧點都是一天，
+    //   棧點會顯示目前達成幾顆星」）。一條彎彎的路上七個棧點，走過的路段變亮；路的盡頭是永遠走不到的烏龜城堡；玩家的頭像站在下一個要打的棧點。
+    var here = nd || fd || t;
+    var stops = WD.map(function (wd, i) {
       var d = i + 1, s = stateOf(p, d), it = plan.items[i], c = cleared(p, d), stars = starsOf(p, d);
-      var fix = s === 'done' && stars < 3 && canPlay(d);      // 過關了但沒有三顆星，而且還在可以重打的那兩天：可以補星
-      var pic = it ? h('div.itempic' + (s === 'done' && stars < 3 ? '.nogear' : ''), { html: QF.itemIcon(it), title: it.name })
-        : d === 7 ? h('div.portrait.advboss', { html: QF.fighterSVG(plan.boss, { portrait: true }), style: '--pc:' + QF.FIGHTERS[plan.boss].color })
-        : h('div.advicon', { text: '💪' });
-      var txt = s === 'done' ? (fix ? '可以補星' : stars < 3 && it ? '沒拿到裝備' : '✔ 過關') : s === 'now' ? '今天 ' + c + '／' + A.stages : s === 'makeup' ? '可補打 ' + c + '／' + A.stages : s === 'locked' ? '🔒' : '✖ 沒打到';
+      var fix = s === 'done' && stars < 3 && canPlay(d, p);      // 過關了但沒有三顆星，而且還在可以重打的那兩天：可以補星
+      var pic = it ? h('div.itempic' + (s === 'done' && stars < 3 ? '.nogear' : ''), { html: QF.itemIcon(it) })
+        : d === 7 ? h('div.portrait', { html: QF.fighterSVG(plan.boss, { portrait: true }), style: '--pc:' + QF.FIGHTERS[plan.boss].color })
+        : h('span', { text: d === 6 ? '💪' : '？' });
+      var what = it ? it.name : d === 7 ? '本週魔王' : d === 6 ? '更強的敵人' : '神秘裝備';
+      var txt = s === 'done' ? (fix ? '可以補星' : stars < 3 && d <= 5 ? '沒拿到裝備' : '') : s === 'now' ? '今天 ' + c + '／' + A.stages : s === 'makeup' ? (gm ? '可以打 ' : '可補打 ') + c + '／' + A.stages : s === 'locked' ? '' : '✖ 沒打到';
       var tap = s === 'now' || s === 'makeup' || fix;
-      var node = h((tap ? 'button' : 'div') + '.advday.' + s + (fix ? '.fix' : '') + (d === nd ? '.next' : ''),
-        h('b', { text: '第 ' + d + ' 天' }), h('span.wd', { text: wd + (d === t ? '・今天' : '') }), pic,
-        h('span.what', { text: it ? it.name : d === 7 ? '本週魔王' : '更強的敵人' }),
-        s === 'done' ? starNode(stars) : null, h('span.st', { text: txt }));
+      var node = h((tap ? 'button' : 'div') + '.advstop.' + s + (fix ? '.fix' : '') + (d === nd ? '.next' : ''),
+        { style: '--x:' + STOPS[i][0] + ';--y:' + STOPS[i][1], title: '第 ' + d + ' 天（' + wd + '）：' + what },
+        h('b', { text: (d === t ? '今天・' : '') + '第 ' + d + ' 天' }),
+        h('div.pin', pic, s === 'done' ? h('i.ok', { text: '✔' }) : s === 'locked' ? h('i.lock', { text: '🔒' }) : null,
+          d === here ? h('div.advme', { html: QF.fighterSVG(p.fighter, { portrait: true }), style: '--pc:' + QF.FIGHTERS[p.fighter].color }) : null),
+        starNode(stars), h('span.what', { text: what }), txt ? h('span.st', { text: txt }) : null);
       if (tap) node.onclick = function () { startStage(p, d); };
       return node;
     });
-    // 沒有新的關可以打的時候：今天或昨天還沒三顆星的，提醒可以補星（有裝備的那一天優先，先補比較早的那一天）
-    var fd = [t - 1, t].filter(function (d) { return d >= 1 && dayDone(p, d) && starsOf(p, d) < 3; });
-    fd = fd.filter(function (d) { return !!plan.items[d - 1]; })[0] || fd[0] || 0;
-    var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (nd < t ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）',
+    var pts = STOPS.concat([CASTLE]), seg = function (cls, on) {
+      return pts.slice(1).map(function (b, i) {
+        var a = pts[i], m = (a[0] + b[0]) / 2, far = i === pts.length - 2;      // 最後一段通往城堡：永遠是虛線
+        if (far !== (cls === 'far')) return '';
+        return '<path class="' + cls + (on && dayDone(p, i + 1) && dayDone(p, i + 2) ? ' on' : '') + '" d="M' + a[0] + ',' + a[1] + ' C' + m + ',' + a[1] + ' ' + m + ',' + b[1] + ' ' + b[0] + ',' + b[1] + '"/>';
+      }).join('');
+    };
+    var road = h('div.advroad',
+      h('div.advroadsvg', { html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' + seg('edge') + seg('rd', true) + seg('dash') + seg('far') + '</svg>' }),
+      h('div.advcastle', { style: '--x:' + CASTLE[0] + ';--y:' + CASTLE[1], title: '會走路的烏龜城堡（永遠走不到）' }, h('span', { text: '🏰' }), h('span', { text: '🐢' })),
+      stops);
+    var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (nd < t && !gm ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）',
         onclick: function () { startStage(p, nd); } })
-      : fd ? h('button.btn.big.pink.advgo', { text: (replay[p.id + wk() + '|' + fd] ? '⭐ 補星中：第 ' + fd + ' 天 第 ' + (replay[p.id + wk() + '|' + fd].k + 1) + ' 小關' : '⭐ 再挑戰第 ' + fd + ' 天補星（重打三小關，取最高分）') + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : ''),
+      : fd ? h('button.btn.big.pink.advgo', { text: (replay[p.id + wk() + '|' + fd] ? '⭐ 補星中：第 ' + fd + ' 天 第 ' + (replay[p.id + wk() + '|' + fd].k + 1) + ' 小關' : '⭐ 再挑戰第 ' + fd + ' 天補星（重打三小關，取最高分）') + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
         onclick: function () { startStage(p, fd); } })
       : h('div.advrest', { text: t === 7 ? '這一週的關卡都打完了，下週一有新的限定裝備和新的魔王！' : '今天的關卡打完了，明天再來挑戰第 ' + (t + 1) + ' 天！想多練習可以去「挑戰電腦」。' });
     QF.show(h('div.screen.adv',
       h('div.topbar', h('button.btn', { text: '← 返回', onclick: leave }), h('h2', { text: '🏰 闖關冒險・' + QF.fighterName(p.fighter) }),
-        players().length > 1 ? h('button.btn.sm', { text: '換人', onclick: function () { showPick(); } }) : null),
+        players().length > 1 ? h('button.btn.sm', { text: '換人', onclick: function () { showPick(); } }) : null,
+        gm ? h('button.btn.sm.advgmbtn' + (gmOpen ? '.on' : ''), { text: '🛠 GM 設置', onclick: function () { gmOpen = !gmOpen; QF.showAdventure(p.id); } }) : null),
       h('div.advstory', { text: '魔王把暹羅貓女王關在會走路的烏龜城堡裡，城堡越走越遠。這一週要打敗魔王的幹部「' + QF.fighterName(plan.boss) + '」！' }),
       h('div.advtop',
         h('div.advhero',
@@ -10643,15 +10826,16 @@ window.QF = {};
           h('b', { text: '本週限定裝備 ' + got.length + '／' + plan.items.length + ' 件' }),
           h('span', { text: got.length ? '闖關時攻擊和防禦 ×' + G.toFixed(1) : '還沒有裝備：打過第 1 天就有第一件！' })),
         h('div.advmain',
-          h('div.advdays', days),
+          road,
           go,
-          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，各得到一件「' + plan.name + '」限定裝備，穿得越齊越好打；沒有三顆星可以再挑戰一次（三小關重打一輪），評分取最高的那一輪。只能打今天和昨天的關。' }))),
+          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以再挑戰一次（三小關重打一輪），評分取最高的那一輪。只能打今天和昨天的關。' }))),
+      gm && gmOpen ? gmCard(p) : null,
       diceCard(p, plan),
       h('div.dim.advrule', { text: '限定裝備只在闖關裡有效，週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
   };
 
   // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
-  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay };
+  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet };
 })(window.QF);
 
 </script>
