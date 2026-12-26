@@ -646,6 +646,50 @@ input.codein { max-width: 280px; letter-spacing: .3em; }
 /* 連線對戰：開房間時選邀請連結的種類 */
 .netkinds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
+/* ---------- 第 21 版：闖關冒險 ---------- */
+.advrow { display: flex; justify-content: center; }
+.btn.advbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--yellow); color: #3a2a00; padding: 12px 40px; }
+.btn.advbtn small { font-size: 13px; font-weight: 800; opacity: .85; }
+.advstory { max-width: 900px; padding: 10px 16px; border-radius: 14px; background: var(--panel2); border: 3px solid var(--ol); font-weight: 800; font-size: 16px; line-height: 1.5; text-align: center; }
+.advtop { width: 100%; max-width: 1000px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: stretch; }
+.advhero { flex: 0 0 230px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--panel); border: 3px solid var(--ol); border-radius: 20px; padding: 12px; text-align: center; }
+.advhero b { color: var(--yellow); font-size: 16px; }
+.advhero span { font-size: 14px; font-weight: 800; }
+.advmain { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.advdays { width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.advday { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; border: 3px solid var(--ol); background: var(--panel); color: var(--ink); font: inherit; text-align: center; min-width: 0; }
+.advday b { font-size: 14px; }
+.advday .wd { font-size: 11px; color: var(--dim); font-weight: 800; }
+.advday .what { font-size: 11px; font-weight: 800; line-height: 1.2; min-height: 2.4em; }
+.advday .st { font-size: 12px; font-weight: 900; }
+.advday .itempic { width: 46px; height: 46px; background: #f0edff; border: 2px solid var(--ol); border-radius: 10px; }
+.advday .advicon { width: 46px; height: 46px; display: grid; place-items: center; font-size: 28px; }
+.advday .advboss { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid var(--ol); background: var(--pc); }
+.advday.done { background: #1f4a33; border-color: var(--green); }
+.advday.done .st { color: var(--green); }
+.advday.locked { opacity: .55; }
+.advday.missed { opacity: .45; }
+.advday.missed .st { color: var(--red); }
+button.advday { cursor: pointer; box-shadow: 0 4px 0 var(--ol); }
+.advday.now, .advday.makeup { border-color: var(--yellow); background: #3d3566; }
+.advday.next { box-shadow: 0 0 0 3px var(--yellow), 0 4px 0 var(--ol); animation: pickglow 1.1s ease-in-out infinite alternate; }
+.advday.now .st, .advday.makeup .st { color: var(--yellow); }
+.advrest { padding: 10px 16px; border-radius: 14px; background: #1f4a33; border: 3px solid var(--green); font-weight: 800; text-align: center; }
+.card.advdice { width: 100%; max-width: 1000px; align-items: center; text-align: center; gap: 8px; border-color: var(--yellow); }
+.card.advdice > b { font-size: 16px; color: var(--yellow); }
+.dieface { font-size: 96px; line-height: 1; color: #fff; }
+.dieface.landed { color: var(--yellow); animation: pickpop .4s cubic-bezier(.2, 1.5, .4, 1); }
+.dieout { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 800; }
+.advpick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.advpick .itembtn { width: 92px; font-size: 12px; font-weight: 800; }
+.advrule { max-width: 900px; text-align: center; }
+.advwho { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.advwhobtn { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 14px 10px; border-radius: 20px; border: 3px solid var(--ol); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 5px 0 var(--ol); }
+.advwhobtn .portrait { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 3px solid var(--ol); background: var(--pc); }
+.advwhobtn b { font-size: 20px; }
+.advwhobtn span { font-size: 13px; font-weight: 800; color: var(--yellow); }
+.giftgot.advgot { align-items: center; }
+@media (max-width: 640px) { .advdays { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 </style>
 </head>
@@ -763,7 +807,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(20)';
+  QF.VERSION = '2026.12.26(21)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -3230,7 +3274,8 @@ window.QF = {};
     var marks = open.length > 0;                        // false＝全部被標掉 → 不看標記
     var adapt = QF.state.options.adapt !== false, by = adapt ? QF.statsBySet(player) : {};
     // 2.5) 必殺技題：有一定機率直接出弱點題
-    if (opt && opt.weak && adapt && Math.random() < QF.WEAK_SPECIAL) {
+    var weakRate = !opt || !opt.weak ? 0 : opt.weak === true ? QF.WEAK_SPECIAL : +opt.weak || 0;      // true＝必殺技題；數字＝闖關指定的比例（守關者、魔王）
+    if (weakRate && adapt && Math.random() < weakRate) {
       var wq = weakPick(player, marks ? open : sets, st, by, marks, ses);
       if (wq) { ses.last = wq.key; return wq; }
     }
@@ -5397,6 +5442,8 @@ window.QF = {};
   QF.lockGear = function (on) { lockOn = !!on; };
   QF.wearOf = function (fid, all) {
     if (!QF.state) return null;
+    // 闖關冒險中（QF.advWear，見 js\adventure.js）：這個角色只穿本週拿到的限定裝備，平常穿的先收起來
+    if (QF.advWear && QF.advWear.fid === fid && !all) return QF.advWear.wear;
     var p = QF.state.players.filter(function (x) { return x.fighter === fid; })[0];
     if (!p || !p.wear) return null;
     var own = QF.ownedIds(p), out = null;
@@ -7221,9 +7268,10 @@ window.QF = {};
     //   為了讓兩台算出來的血量、型態完全一樣，連線對戰不出防禦題、道具沒有加成（武器類也不畫）、不出麥克風題目，回合數用房主的設定。
     //   over＝勝負已分（之後對手離開就不用再通知）；replaying＝正在重播對手的回合（這時收到「對手離開」先不打斷，等這一招演完）
     var net = cfg.mode === 'net' ? cfg.net : null, over = false, replaying = false;
-    if (QF.lockGear) QF.lockGear(net ? true : QF.gearLocked(cfg.mode, cfg.cpu));
+    var adv = cfg.adv || null;      // 闖關冒險（js\adventure.js）：一場只打一回合，敵人的血量和強度、弱點題比例由闖關指定，打完交回闖關的畫面
+    if (QF.lockGear) QF.lockGear(net ? true : adv ? false : QF.gearLocked(cfg.mode, cfg.cpu));
     var alive = true, keyFn = null, timers = [], quitArmed = 0, asking = -1;
-    var need = (net && cfg.rounds) || QF.state.options.rounds || 2, round = 1;
+    var need = adv ? 1 : (net && cfg.rounds) || QF.state.options.rounds || 2, round = 1;
     var showKeys = QF.state.options.osk === 'on' || (QF.state.options.osk !== 'off' && (navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches)));
     // micOn：這一場有沒有開麥克風題目（開打前問過，而且這個網址和瀏覽器真的能用）；micCtl：正在聽的那一次，離開對戰時要關掉
     var micOn = !!cfg.mic && !!QF.mic && !QF.mic.blocked(), micCtl = null;
@@ -7239,9 +7287,10 @@ window.QF = {};
       // beast：false＝本人型態（每一場從這裡開打）、true＝動物型態（沒答錯就一直維持，換回合也不變回來）；combo＝自己連續答對幾題、miss＝自己連續答錯幾題
       // guest＝陪玩：題目從這位玩家的題庫出，但作答、「還沒學到」都不寫進學習紀錄
       // gear＝第 7 版 道具加成：這個角色身上穿的道具讓牠打人多扣幾滴（atk）、被打少扣幾滴（def）。電腦只是借外型，不算加成
-      var gear = p && QF.gearOf && !net ? QF.gearOf(s.fighter) : { atk: 0, def: 0, fresh: [], text: '' };      // 連線對戰：雙方都沒有道具加成
+      var gear = p && QF.gearOf && !net && !adv ? QF.gearOf(s.fighter) : { atk: 0, def: 0, fresh: [], text: adv && p ? adv.gearText || '' : '' };      // 連線對戰：雙方都沒有道具加成；闖關：只算本週限定裝備（adv.gear 倍數）
+      var max = adv ? Math.round(QF.HP * (p ? 1 : adv.foeHp || 1)) + (p ? adv.shield || 0 : 0) : QF.HP;      // 血量上限：闖關的敵人照強度加血；連輸之後玩家多一層護盾
       return { i: i, player: p, cpu: !p, remote: !!s.remote, hell: hell, guest: !!s.guest, meta: m, gear: gear, name: s.name || (hell ? '👹 地獄級・' + QF.fighterName(s.fighter) : QF.sideName(p, s.fighter)),
-        hp: QF.HP, gauge: 0, combo: 0, miss: 0, wins: 0, skips: 0, beast: false, ses: QF.newSession(), log: [], learned: [], el: {} };
+        hp: max, max: max, gauge: 0, combo: 0, miss: 0, wins: 0, skips: 0, beast: false, ses: QF.newSession(), log: [], learned: [], el: {} };
     });
 
     // ---------- 畫面 ----------
@@ -7267,7 +7316,7 @@ window.QF = {};
     var roundEl = h('div.round'), fx = h('div.fx'), ann = h('div.announce'), flash = h('div.flash'), panel = h('div.panel');
     var quitBtn = h('button.quit', { text: '✕ 離開', onclick: function () {
       // 小孩容易誤觸，所以要連按兩次才真的離開
-      if (Date.now() - quitArmed < 2500) { QF.showTitle(); return; }
+      if (Date.now() - quitArmed < 2500) { if (adv && adv.quit) adv.quit(); else QF.showTitle(); return; }
       quitArmed = Date.now(); quitBtn.textContent = '再按一次離開';
       setTimeout(function () { quitBtn.textContent = '✕ 離開'; }, 2500);
     } });
@@ -7390,7 +7439,7 @@ window.QF = {};
     }
     function updateHud() {
       S.forEach(function (s) {
-        var e = s.el, pct = Math.max(0, s.hp) / QF.HP * 100;      // 血條畫的是百分比（血量上限在 damage.js 的 QF.HP）
+        var e = s.el, pct = Math.max(0, s.hp) / (s.max || QF.HP) * 100;      // 血條畫的是百分比（血量上限在 damage.js 的 QF.HP）
         e.fill.style.width = e.lag.style.width = pct + '%';
         e.hp.className = 'hp' + (pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '');
         e.gfill.style.width = s.gauge + '%';
@@ -7403,7 +7452,7 @@ window.QF = {};
           : s.combo >= 1 ? '連對 ' + s.combo + '／' + QF.MORPH_AT + ' 就變身'
           : !net && !s.cpu && s.miss >= QF.DEFEND_AT ? '🛡 連錯 ' + s.miss + ' 題：對手攻擊時可以防禦' : '';
       });
-      roundEl.textContent = '第 ' + round + ' 回合';
+      roundEl.textContent = adv && adv.label ? adv.label : '第 ' + round + ' 回合';
     }
     function announce(text, cls, ms) {
       ann.textContent = '';
@@ -7826,7 +7875,7 @@ window.QF = {};
     }
     // 給這一方出題。按了「還沒學到」就不換題了，改成當場學（learn）。
     async function askTurn(s, kind) {
-      var res = await ask(QF.nextQuestion(s.player, s.ses, { voice: micOn, weak: kind === 'special' }), s.i, kind);   // 必殺技機會：多出弱點題
+      var res = await ask(QF.nextQuestion(s.player, s.ses, { voice: micOn, weak: kind === 'special' ? true : adv ? adv.weak || 0 : 0 }), s.i, kind);   // 必殺技機會：多出弱點題
       if (!res.notyet) return res;
       s.skips++;                                                    // 這一場按了幾次（只是記著，沒有上限）
       return learn(s, res);
@@ -8822,10 +8871,15 @@ window.QF = {};
     }
 
     // 第 7 版 道具加成：攻擊方手上的武器多扣血、防守方身上的防具少扣血；每一擊最少還是扣 1 滴
-    function geared(i, dmg) { return Math.max(1, dmg + S[i].gear.atk - S[1 - i].gear.def); }
+    function geared(i, dmg) {
+      // 闖關：玩家每一擊乘上限定裝備的倍數；敵人每一擊乘上當天的強度、再除以玩家的裝備倍數（裝備同時算攻擊和防禦）
+      if (adv) dmg = Math.round(dmg * (S[i].cpu ? (adv.foePow || 1) / (adv.gear || 1) : adv.gear || 1));
+      return Math.max(1, dmg + S[i].gear.atk - S[1 - i].gear.def);
+    }
     function gearNote(i) {
       var a = S[i].gear.atk, d = S[1 - i].gear.def;
-      return (a ? '・武器 +' + a : '') + (d ? '・對方防具 −' + d : '');
+      var x = adv ? (S[i].cpu ? (adv.foePow || 1) / (adv.gear || 1) : adv.gear || 1) : 1;
+      return (a ? '・武器 +' + a : '') + (d ? '・對方防具 −' + d : '') + (Math.abs(x - 1) > 0.004 ? '・' + (S[i].cpu ? '敵人強度' : '限定裝備') + ' ×' + x.toFixed(2) : '');
     }
 
     async function attackTurn(i) {
@@ -9144,7 +9198,7 @@ window.QF = {};
       if (ok) {
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT, crit = me.beast || morphNow;
         var d = QF.calcDamage({ score: lv.lo + Math.random() * (lv.hi - lv.lo), beast: crit });
-        var pow = QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.4（QF.CPU_POW）。電腦變成王者型態也不乘 QF.KING_BONUS
+        var pow = adv ? 1 : QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.4（QF.CPU_POW）。電腦變成王者型態也不乘 QF.KING_BONUS
         verdict.className = 'verdict ok';
         verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + (cfg.cpu === 'hell' ? '地獄級' : '強悍') + ' ×' + pow : '') + gearNote(i);
         updateHud();
@@ -9169,14 +9223,14 @@ window.QF = {};
     async function roundIntro() {
       // 每回合把血補滿、連錯歸零；連對數和型態照舊帶到下一回合
       // （家長 2026-12-25：只要一直答對，動物型態就一直維持；答錯一題才變回本人型態。每一場的第一回合從本人型態開打。）
-      S.forEach(function (s, i) { s.hp = QF.HP; s.miss = 0; s.charging = false; setState(i, 'idle'); });
+      S.forEach(function (s, i) { s.hp = s.max || QF.HP; s.miss = 0; s.charging = false; setState(i, 'idle'); });
       flushPlay();
       panel.textContent = '';
       panel.appendChild(h('div.tip.big', { text: '準備好了嗎？答對題目就能出招！' }));
       setClock(1, ''); setActive(-1); updateHud();
       QF.sfx('go');
       if (round === 1 && S.some(function (s) { return s.hell; })) await announce('地獄級挑戰！', 'ko', 1100);
-      await announce('第 ' + round + ' 回合', '', 1000);
+      await announce(adv && adv.title ? adv.title : '第 ' + round + ' 回合', '', 1000);
       await announce('開戰！', 'go', 700);
     }
 
@@ -9190,6 +9244,12 @@ window.QF = {};
     function showResult(w) {
       function stat(label, val) { return h('div.stat', h('b', { text: String(val) }), h('span', { text: label })); }
       flushPlay();   // 先把這一場的遊戲時間記進去，下面才算得出「今天練了多久」
+      if (adv) {      // 闖關：不出一般的結算畫面，把這一關的結果交回闖關（過關紀錄、限定裝備、當天的正確率都由那邊記）
+        var me = S.filter(function (s) { return !s.cpu; })[0], seenW = {}, wrongW = [];
+        me.log.forEach(function (x) { if (!x.ok && !seenW[x.label]) { seenW[x.label] = 1; wrongW.push(x.label); } });
+        adv.done({ win: S[w] === me, n: me.log.length, ok: me.log.filter(function (x) { return x.ok; }).length, wrong: wrongW, learned: me.learned, king: S[w].king, fighter: S[w].meta.id });
+        return;
+      }
       if (net) { over = true; net.finish(); }      // 連線對戰打完了：不用再收事件
       var cards = S.filter(function (s) { return !s.cpu; }).map(function (s) {
         var n = s.log.length, ok = s.log.filter(function (x) { return x.ok; }).length;
@@ -9254,6 +9314,7 @@ window.QF = {};
         updateHud();
         if (re.done) { showResult(re.w); return; }
       }
+      if (adv && adv.king) { S.forEach(function (s, i) { if (s.cpu) setForm(i, true, true); }); }      // 本週魔王：一開場就是王者型態（答錯才變回去）
       for (;;) {
         var turn;
         if (re && !re.fresh) {
@@ -9440,6 +9501,7 @@ window.QF = {};
   // ---------- 主選單 ----------
   QF.showTitle = function () {
     if (QF.lockGear) QF.lockGear(false);      // 離開選角／對戰：角色照真正穿著的畫
+    QF.advWear = null;                         // 離開闖關：不再只穿本週限定裝備
     // 公開網站版（window.QF_SITE，見 site-boot.js）：這台裝置還沒連到雲端紀錄時，在主選單提醒家長
     var site = window.QF_SITE;
     if (site && site.clash) { site.clash = false; QF.toast('這台裝置已經連到一份雲端紀錄，剛才連結裡的網址沒有套用。要換的話請到「家長設定 → 備份」先解除連結。'); }
@@ -9470,6 +9532,9 @@ window.QF = {};
           box, h('div.lineup-name', { text: QF.fighterName(id) }));
       })),
       h('div.dim', { text: '👆 點角色，可以看最近七天的遊戲時間和答題分析' }),
+      // 第 21 版：闖關冒險的入口（家長 2026-12-26：「闖關模式的入口可以從首頁這裡連進去」）
+      QF.showAdventure ? h('div.advrow', h('button.btn.big.advbtn', { onclick: function () { QF.showAdventure(); } },
+        h('span', { text: '🏰 闖關冒險' }), h('small', { text: '每天一關・拿本週限定裝備・打敗魔王救女王' }))) : null,
       h('div.menu',
         h('button.btn.big.pink', { text: '⚔ 挑戰電腦', onclick: function () { QF.showSetup('cpu'); } }),
         h('button.btn.big.cyan', { text: '👥 雙人對戰', onclick: function () { QF.showSetup('pvp'); } }),
@@ -10123,6 +10188,355 @@ window.QF = {};
         twice(h('button.btn.danger', { text: '清除學習紀錄' }), '清除學習紀錄', function () { QF.state.stats = {}; QF.statsReplaced(); QF.save(); QF.showSettings('backup'); }),
         twice(h('button.btn.danger', { text: '全部回到初始狀態' }), '全部回到初始狀態', function () { QF.state = normalize(QF.defaultState()); QF.statsReplaced(); QF.save(); QF.showSettings('backup'); }))));
   }
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — adventure.js：闖關冒險（第 21 版）
+   家長 2026-12-26 的設計（原話）：
+   「每天一點小關卡一步一步邁向魔王的城堡拯救暹羅貓女王，但是魔王會一直派出防守的小兵進行出題防禦。(這遊戲永遠抵達不了城堡)」
+   「我希望道具是有時效的一週結束會消失。每天一件道具，第二天的強度是裝備上第一天道具能稍微輕鬆打贏，第三天的強度是
+     (裝備上第一天+第二天道具)能夠稍微輕鬆打贏。以此類推一周五個道具，若有打第六天第七天則是一天魔物比一強，第七天滿裝才能
+     鬥個旗鼓相當。如果七天打滿把本周魔王打敗，可以選擇從五件道具中留下一件成為永久道具。」
+   「只能補打前一天」（漏掉一天怎麼辦）
+   「打敗本州魔王後，五個道具能拿到哪一個讓是要讓小孩骰骰子隨機取得，點數1~5是分別對應第一件到第五件道具，骰到6則是可以自由選擇。」
+   「格鬥模式跟闖關模式的後台解題弱點分析是連動的，所以魔王的弱點題出現會比多。」
+
+   做法：
+   ・一週 7 天各一關（週一＝第 1 天），每一關 3 小關：小兵、小兵、守關者（第 7 天的第 3 小關是本週魔王）。一小關＝一回合的對戰。
+   ・第 1～5 天過關各拿一件「本週限定裝備」（帽子、衣服、褲子、武器、盾牌），只在闖關裡有效，下週一就換新的一批。
+   ・強度：每件裝備讓玩家的攻擊 ×(1 + 0.1 × 件數)、被打的傷害除以同一個數；敵人第 d 天的血量和攻擊 ×QF.ADV.foe[d-1]。
+     所以每一關要答的題數差不多，但是穿得越齊越輕鬆；第 7 天滿裝（×1.5）對上魔王（×1.5）才打平。
+   ・只能打「今天」和「昨天」的關。七天全過（含打敗魔王）才可以擲骰子，留下一件變成永久道具。
+   ・作答走同一套對戰（QF.startBattle 的 cfg.adv），所以作答紀錄、練習時間、弱點分析都和格鬥模式是同一份。
+     守關者約 4 成、魔王約 6 成出弱點題（js\questions.js 的 weakPool）。
+   ・進度記在學習紀錄裡（會同步到雲端）：
+       📅<那一週的週一>|🏰d<第幾天>      答對欄＝這一天過了幾小關（3＝過關）
+       📅<那一週的週一>|🏰keep#<道具代號>  這一週擲骰子留下的那一件
+   還沒做（之後的版本）：經驗值與等級、次數性道具、姊弟組隊關。 */
+(function (QF) {
+  'use strict';
+  var h = QF.h;
+
+  QF.ADV = {
+    stages: 3,                                        // 每一天幾小關
+    gearStep: 0.1,                                    // 每一件限定裝備加一成
+    foe: [1, 1.06, 1.12, 1.18, 1.24, 1.45, 1.5],      // 第 1～7 天敵人的強度（血量和攻擊都乘這個數）
+    minionHp: 0.7,                                    // 小兵的血量再打七折（比較快打完）
+    // 每一小關的對手：cpu＝用哪一種電腦（答對率和速度，見 battle.js 的 CPU）、weak＝出弱點題的機率
+    kinds: [{ cpu: 'easy', weak: 0, name: '小兵' }, { cpu: 'easy', weak: 0, name: '小兵' }, { cpu: 'normal', weak: 0.4, name: '守關者' }],
+    boss: { cpu: 'hard', weak: 0.6, name: '本週魔王' },   // 第 7 天第 3 小關
+    bless: { after: 2, shield: 40, cut: 0.85 },       // 同一小關連輸 2 次：女王的祝福（多 40 滴護盾、敵人攻擊打 85 折）
+    // 每一週的限定裝備（那一週的週一 → 套裝、武器、盾牌、魔王）。沒列到的週照 cycle 輪。
+    // 套裝要先畫好一家四口穿上去的圖（js\art.js 的 OUTFITS）才排進來，不然衣服、褲子穿了看不出來。
+    plan: {
+      '2026-12-21': { set: 'xmas', weapon: 'wp-staff', shield: 'sh-crystal', boss: 'trex' },
+      '2026-12-28': { set: 'boar', weapon: 'wp-axe', shield: 'sh-wood', boss: 'croc' },
+      '2027-01-04': { set: 'dino', weapon: 'wp-steel', shield: 'sh-steel', boss: 'shark' }
+    },
+    cycle: [{ set: 'xmas', weapon: 'wp-staff', shield: 'sh-crystal' }, { set: 'boar', weapon: 'wp-hammer', shield: 'sh-pot' }, { set: 'dino', weapon: 'wp-spear', shield: 'sh-steel' }],
+    now: null                                         // 測試用：假裝今天是這一天（例如 '2026-12-30'）；平常是 null
+  };
+
+  var WD = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+  var DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  var losses = {};      // 同一小關連輸幾次（只記在這次開啟的網頁裡，重新整理就歸零）
+  var runs = {};        // 這一天到目前為止的作答（全部小關加起來算一場，過關時才記進「當天的正確率」）
+
+  // ---------- 日期 ----------
+  function today() { var n = QF.ADV.now ? new Date(QF.ADV.now + 'T00:00:00') : new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+  function dayNo() { return (today().getDay() + 6) % 7 + 1; }      // 今天是這一週的第幾天（週一＝1）
+  function wk() { return QF.dayKey(monday(today())); }             // 這一週的代碼（📅 加上週一的日期）
+  function wkDate() { return wk().slice(2); }
+
+  // 用字串當種子的亂數：同一位玩家、同一週，每台裝置算出來都一樣（骰子點數、每一關的小兵是誰）
+  function rng(str) {
+    var x = 2166136261, i;
+    for (i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
+    return function () {
+      x = (x + 0x6D2B79F5) | 0;
+      var t = Math.imul(x ^ (x >>> 15), 1 | x);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- 這一週的內容 ----------
+  function kings() { return QF.SKIN_IDS.filter(function (id) { return !!QF.kingInfo(id); }); }
+  // 這一週的限定裝備（5 件，第 1～5 天各一件）和魔王
+  function planOf(player) {
+    var base = new Date(2026, 11, 21), i = Math.round((monday(today()) - base) / 604800000), c = QF.ADV.cycle;
+    var p = QF.ADV.plan[wkDate()] || c[((i % c.length) + c.length) % c.length];
+    function part(cat) { return QF.ITEMS.filter(function (x) { return x.set === p.set && x.cat === cat; })[0] || null; }
+    var items = [part('hat'), part('top'), part('pants'), QF.findItem(p.weapon), QF.findItem(p.shield)].filter(Boolean);
+    var ks = kings().filter(function (id) { return !player || id !== player.fighter; });
+    var boss = p.boss && QF.FIGHTERS[p.boss] && (!player || p.boss !== player.fighter) ? p.boss : ks[((i % ks.length) + ks.length) % ks.length] || QF.SKIN_IDS[0];
+    var set = QF.SETS.filter(function (s) { return s[0] === p.set; })[0];
+    return { set: p.set, name: set ? set[1] : '', items: items, boss: boss };
+  }
+  function minion(player, plan, d, k) {
+    var pool = QF.SKIN_IDS.filter(function (id) { return id !== player.fighter && id !== plan.boss; });
+    return pool[Math.floor(rng(player.id + wk() + '|' + d + '|' + k)() * pool.length)] || QF.SKIN_IDS[0];
+  }
+
+  // ---------- 進度 ----------
+  function stats(p) { return QF.state.stats[p.id] || {}; }
+  function dayKey(d) { return wk() + '|🏰d' + d; }
+  function cleared(p, d) { var r = stats(p)[dayKey(d)]; return Math.max(0, Math.min(QF.ADV.stages, r ? r.r : 0)); }   // 這一天過了幾小關
+  function dayDone(p, d) { return cleared(p, d) >= QF.ADV.stages; }
+  function canPlay(d) { var t = dayNo(); return d === t || d === t - 1; }                                              // 只能打今天和昨天的關
+  function pieces(p, plan) { return plan.items.filter(function (it, i) { return dayDone(p, i + 1); }); }               // 已經拿到的限定裝備
+  function gearMul(n) { return 1 + QF.ADV.gearStep * n; }
+  function allDone(p) { for (var d = 1; d <= 7; d++) if (!dayDone(p, d)) return false; return true; }
+  // 這一週已經來不及的那幾天（比昨天更早、沒過關）
+  function missed(p) { var out = [], t = dayNo(); for (var d = 1; d < t - 1; d++) if (!dayDone(p, d)) out.push(d); return out; }
+  function stateOf(p, d) {
+    var t = dayNo();
+    return dayDone(p, d) ? 'done' : d === t ? 'now' : d === t - 1 ? 'makeup' : d > t ? 'locked' : 'missed';
+  }
+  // 接下來該打哪一天：昨天沒打完先補昨天（比較簡單、還能多拿一件裝備），再打今天的
+  function nextDay(p) { var t = dayNo(); return t > 1 && !dayDone(p, t - 1) ? t - 1 : !dayDone(p, t) ? t : 0; }
+  function wearOf(got) { var w = null; got.forEach(function (it) { (w = w || {})[it.cat] = it; }); return w; }
+  function real(p) { return QF.findPlayer(p.id) || p; }
+
+  // 首頁按鈕下面的小字、選玩家畫面：這位玩家今天的進度
+  QF.advStatus = function (p) {
+    var d = nextDay(p), t = dayNo();
+    if (!d) return '第 ' + t + ' 天過關了，明天再來！';
+    return (d < t ? '可以補打第 ' + d + ' 天' : '今天是第 ' + d + ' 天') + '（' + cleared(p, d) + '／' + QF.ADV.stages + '）';
+  };
+
+  // ---------- 開打 ----------
+  function kindOf(d, k) { return d === 7 && k === QF.ADV.stages - 1 ? QF.ADV.boss : QF.ADV.kinds[k] || QF.ADV.kinds[0]; }
+  function lenderOf(p) {      // 家長的測試角色：題目借孩子的題庫來出（和「挑戰電腦」同一個設定）
+    var P = QF.state.players, kids = P.filter(function (x) { return x.grade; });
+    if (!kids.length) kids = P.slice(0, 2);
+    if (kids.indexOf(p) >= 0 || QF.testerOf(kids) !== p) return null;
+    var v = QF.state.options.testBank;
+    return v === 'own' ? null : kids.filter(function (x) { return x.id === v; })[0] || kids[0];
+  }
+  function startStage(p, d) {
+    p = real(p);
+    if (!canPlay(d) || dayDone(p, d)) { QF.showAdventure(p.id); return; }
+    if (!QF.state.sets.some(QF.usable)) { QF.toast('題庫是空的，請先到「家長設定 → 題庫」新增題目。'); return; }
+    var A = QF.ADV, plan = planOf(p), k = cleared(p, d), kind = kindOf(d, k), isBoss = kind === A.boss;
+    var got = pieces(p, plan), G = gearMul(got.length), S = A.foe[d - 1] || 1;
+    var lk = p.id + wk() + '|' + d + '|' + k, bless = (losses[lk] || 0) >= A.bless.after;
+    var foe = isBoss ? plan.boss : minion(p, plan, d, k), lend = lenderOf(p);
+    QF.advWear = { fid: p.fighter, wear: wearOf(got) };
+    QF.startBattle({ mode: 'cpu', cpu: kind.cpu, mic: false,
+      adv: {
+        gear: G, foePow: S * (bless ? A.bless.cut : 1), foeHp: S * (k < A.stages - 1 ? A.minionHp : 1), shield: bless ? A.bless.shield : 0,
+        weak: kind.weak, king: isBoss,
+        title: '第 ' + d + ' 天・' + kind.name, label: '🏰 第 ' + d + ' 天 ' + (k + 1) + '／' + A.stages,
+        gearText: got.length ? '🏰 裝備 ×' + G.toFixed(1) : '',
+        quit: function () { QF.showAdventure(p.id); },
+        done: function (res) { stageDone(p, d, k, kind, res, lk, bless); }
+      },
+      sides: [{ playerId: p.id, fighter: p.fighter, bankId: lend ? lend.id : null },
+        { playerId: null, fighter: foe, name: (isBoss ? '👑 本週魔王・' : kind.name + '・') + QF.fighterName(foe) }] });
+  }
+
+  function stageDone(p, d, k, kind, res, lk, bless) {
+    p = real(p);
+    var A = QF.ADV, plan = planOf(p), rk = p.id + wk() + '|' + d, run = runs[rk] || (runs[rk] = { n: 0, ok: 0 }), gifts = 0, piece = null, dayNow = false;
+    run.n += res.n; run.ok += res.ok;
+    if (res.win) {
+      delete losses[lk];
+      // 只在「這一小關還沒記過」的時候加一：重新整理、兩台裝置都不會把同一小關記兩次（最壞多算一小關）
+      if (cleared(p, d) === k && canPlay(d)) {
+        QF.addStat(p, dayKey(d), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：「答對」欄＝過了幾小關（' + A.stages + '＝過關）');
+      }
+      dayNow = dayDone(p, d);
+      if (dayNow) {
+        piece = plan.items[d - 1] || null;
+        // 這一天的三小關加起來算一場完整對戰，記進「當天的正確率」，再看有沒有達標可以挑道具
+        if (QF.noteMatch && QF.claimItems) { QF.noteMatch(p, run.n, run.ok); gifts = QF.claimItems(p); }
+        delete runs[rk];
+      }
+      QF.save();
+    } else {
+      losses[lk] = (losses[lk] || 0) + 1;
+    }
+    showStageResult(p, d, k, kind, res, { dayNow: dayNow, piece: piece, gifts: gifts, nextBless: !res.win && losses[lk] >= A.bless.after, bless: bless });
+  }
+
+  function stat(label, val) { return h('div.stat', h('b', { text: String(val) }), h('span', { text: label })); }
+  function showStageResult(p, d, k, kind, res, x) {
+    var A = QF.ADV, plan = planOf(p), got = pieces(p, plan);
+    QF.advWear = { fid: p.fighter, wear: wearOf(got) };      // 剛拿到的那一件馬上穿上
+    var title = !res.win ? '差一點！再試一次' : x.dayNow ? (d === 7 ? '👑 打敗本週魔王！' : '🏰 第 ' + d + ' 天過關！') : '✔ 打敗' + kind.name + '！';
+    var reward = null;
+    if (res.win && x.dayNow) {
+      if (x.piece) {
+        reward = h('div.giftgot.advgot', h('div.itempic.big', { html: QF.itemIcon(x.piece) }),
+          h('b', { text: '🎁 拿到本週限定裝備「' + x.piece.name + '」！闖關的時候攻擊和防禦變成 ×' + gearMul(got.length).toFixed(1) + '。這一週結束（週日）就會消失。' }));
+      } else if (d === 6) {
+        reward = h('div.giftgot.advgot', h('b', { text: '💪 第 6 天過關！明天（週日）就是本週魔王「' + QF.fighterName(plan.boss) + '」。' }));
+      } else if (d === 7) {
+        reward = h('div.giftgot.advgot', h('b', { text: allDone(p) ? '🎲 七天全部過關！回闖關地圖擲骰子，留下一件變成永久道具。' : '這一週有幾天沒打到，不能擲骰子；下週一開始新的一週，每天都來就可以！' }));
+      }
+    }
+    var next = res.win && !x.dayNow ? h('button.btn.big.pink', { text: '下一小關 ▶（' + kindOf(d, k + 1).name + '）', onclick: function () { startStage(p, d); } })
+      : !res.win ? h('button.btn.big.pink', { text: '再試一次', onclick: function () { startStage(p, d); } }) : null;
+    QF.sfx(res.win ? 'win' : 'bad');
+    QF.show(h('div.screen.result.advres',
+      h('div.winner.' + (res.win ? 'st-win' : 'st-idle'), { style: '--sc:' + QF.FIGHTERS[p.fighter].scale },
+        h('div.fwrap', { html: QF.fighterSVG(p.fighter, res.win ? {} : { human: true }) })),
+      h('h1', { text: title }),
+      h('div.rescards', h('div.card.rescard',
+        h('h3', { text: QF.fighterName(p.fighter) + '・第 ' + d + ' 天 第 ' + (k + 1) + ' 小關（' + kind.name + '）' }),
+        h('div.resnums', stat('答題數', res.n), stat('答對', res.ok), stat('正確率', res.n ? Math.round(res.ok / res.n * 100) + '%' : '—')),
+        res.wrong.length ? h('div.wrongs', h('b', { text: '這幾題再複習一下：' }), h('ul', res.wrong.map(function (t) { return h('li', { text: t }); })))
+          : h('div.wrongs.good', { text: res.n ? '全部答對，太厲害了！' : '這一關還沒有正式作答的題目。' }),
+        reward,
+        x.gifts ? h('div.giftgot', h('div.itempic.ticket', { text: '🎟' }), h('b', { text: '🎁 今天達標，可以挑 ' + x.gifts + ' 件新道具！到主選單的「道具庫」自己挑。' })) : null,
+        !res.win ? h('div.giftline', { text: '輸了沒有關係，不會扣任何東西，可以一直重打。' }) : null,
+        x.nextBless ? h('div.giftline', { text: '👑 女王的祝福：下一次開場多一層護盾（+' + A.bless.shield + ' 滴血），敵人的攻擊也變弱一點。' }) : null)),
+      h('div.menu', next,
+        h('button.btn' + (next ? '' : '.big.pink'), { text: '回闖關地圖', onclick: function () { QF.showAdventure(p.id); } }))));
+  }
+
+  // ---------- 擲骰子：留下一件變成永久道具 ----------
+  function keptOf(p, plan) { return plan.items.filter(function (it) { var r = stats(p)[wk() + '|🏰keep#' + it.id]; return !!r && r.r > 0; })[0] || null; }
+  function ticketKept(p) { var r = stats(p)[wk() + '|🏰keep#🎟']; return !!r && r.r > 0; }
+  // 骰子點數：用「玩家＋這一週」算出來，重新整理、換一台裝置都是同一個數字。
+  // 骰到的那一件如果本來就有了，自動再擲一次；五件全部都有了＝改拿一次「挑道具的機會」。
+  function rollOf(p, plan) {
+    var own = QF.freeItems(p) ? [] : QF.ownedIds(p), rnd = rng(p.id + '|' + wk() + '|dice');
+    var open = plan.items.filter(function (it) { return own.indexOf(it.id) < 0; }), v, i;
+    if (!open.length) return { v: 1 + Math.floor(rnd() * 6), ticket: true };
+    for (i = 0; i < 60; i++) {
+      v = 1 + Math.floor(rnd() * 6);
+      if (v === 6) return { v: 6, open: open };
+      if (plan.items[v - 1] && own.indexOf(plan.items[v - 1].id) < 0) return { v: v, item: plan.items[v - 1] };
+    }
+    return { v: 6, open: open };
+  }
+  function keep(p, it) {
+    var cat = (QF.CATS.filter(function (c) { return c[0] === it.cat; })[0] || [0, ''])[1];
+    QF.addStat(p, '🎁' + it.id, 1, 0, 0, '🎁 道具（' + cat + '）：' + it.name);
+    QF.addStat(p, wk() + '|🏰keep#' + it.id, 1, 0, 0, '🏰 ' + wkDate() + ' 這一週打敗魔王，擲骰子留下：' + it.name);
+    if (!p.wear) p.wear = {};
+    p.wear[it.cat] = it.id;      // 平常的對戰也直接穿上（道具庫可以換）
+    QF.save();
+  }
+  function diceCard(p, plan) {
+    var kept = keptOf(p, plan), miss = missed(p), box = h('div.card.advdice');
+    function line(t, cls) { return h('div' + (cls || ''), { text: t }); }
+    if (kept) {
+      box.appendChild(h('b', { text: '🎉 這一週留下了「' + kept.name + '」，已經放進道具庫，永遠是你的！' }));
+      box.appendChild(h('div.itempic.big', { html: QF.itemIcon(kept) }));
+      return box;
+    }
+    if (ticketKept(p)) { box.appendChild(h('b', { text: '🎟 這一週的五件你本來就都有了，所以換成一次「挑道具的機會」，到道具庫自己挑。' })); return box; }
+    if (!allDone(p)) {
+      box.appendChild(h('b', { text: '🎲 七天全部過關、打敗本週魔王，就可以擲骰子，從 5 件限定裝備裡留下 1 件變成永久道具！' }));
+      box.appendChild(line('骰到 1～5＝留下第 1～5 件；骰到 6＝自己選一件。', '.dim'));
+      if (miss.length) box.appendChild(line('這一週的第 ' + miss.join('、') + ' 天已經來不及補打，所以這一週不能擲骰子；剩下的關卡還是可以打、可以拿限定裝備。下週一重新開始！', '.msg.sm'));
+      return box;
+    }
+    var face = h('div.dieface', { text: '🎲' }), out = h('div.dieout'), btn;
+    function show(it) { return h('div.pickshow', h('b', { text: '留下「' + it.name + '」' }), h('div.pickbig', h('div.itempic.big', { html: QF.itemIcon(it) }))); }
+    function take(it) { QF.confirmPick(p, show(it), function () { keep(p, it); QF.sfx('win'); QF.showAdventure(p.id); }); }
+    function land(r) {
+      face.textContent = DICE[r.v - 1]; face.classList.add('landed'); QF.sfx('ok');
+      if (QF.freeItems(p)) { out.appendChild(line('骰到 ' + r.v + '。測試角色的道具本來就全部都有，這裡只是示範，不會多拿。', '.dim')); return; }
+      if (r.ticket) {
+        out.appendChild(line('骰到 ' + r.v + '！這五件你本來就都有了，換成一次「挑道具的機會」。'));
+        out.appendChild(h('button.btn.big.pink', { text: '🎟 收下', onclick: function () {
+          QF.addStat(p, '🎁🎟', 1, 0, 0, '🎟 可以挑道具的次數（「答對」欄＝拿到幾次，「答錯」欄＝已經用掉幾次）');
+          QF.addStat(p, wk() + '|🏰keep#🎟', 1, 0, 0, '🏰 ' + wkDate() + ' 這一週打敗魔王：五件都已經有了，換成一次挑道具的機會');
+          QF.save(); QF.showAdventure(p.id);
+        } }));
+      } else if (r.item) {
+        out.appendChild(line('骰到 ' + r.v + '！留下第 ' + r.v + ' 件「' + r.item.name + '」。'));
+        out.appendChild(h('div.itempic.big', { html: QF.itemIcon(r.item) }));
+        out.appendChild(h('button.btn.big.pink', { text: '收下「' + r.item.name + '」', onclick: function () { take(r.item); } }));
+      } else {
+        out.appendChild(line('骰到 6！自己選一件留下來：'));
+        out.appendChild(h('div.advpick', r.open.map(function (it) {
+          return h('button.itembtn', { onclick: function () { take(it); } }, h('div.itempic', { html: QF.itemIcon(it) }), h('span', { text: it.name }));
+        })));
+      }
+    }
+    btn = h('button.btn.big.pink', { text: '🎲 擲骰子！', onclick: function () {
+      btn.disabled = true; btn.remove();
+      var r = rollOf(p, plan), n = 0, t = setInterval(function () {
+        if (!face.isConnected) { clearInterval(t); return; }
+        face.textContent = DICE[Math.floor(Math.random() * 6)]; QF.sfx('block');
+        if (++n >= 12) { clearInterval(t); land(r); }
+      }, 110);
+    } });
+    box.appendChild(h('b', { text: '🎲 七天全部過關！擲骰子決定留下哪一件（1～5＝第 1～5 件，6＝自己選）' }));
+    box.appendChild(face); box.appendChild(btn); box.appendChild(out);
+    return box;
+  }
+
+  // ---------- 畫面 ----------
+  function players() {
+    var P = QF.state.players, kids = P.filter(function (p) { return p.grade; });
+    if (!kids.length) kids = P.slice(0, 2);
+    var t = QF.testerOf(kids);
+    return kids.concat(t ? [t] : []);
+  }
+  function leave() { QF.advWear = null; QF.showTitle(); }
+
+  function showPick() {
+    QF.advWear = null;
+    QF.show(h('div.screen.advpickwho',
+      h('div.topbar', h('button.btn', { text: '← 返回', onclick: leave }), h('h2', { text: '🏰 闖關冒險' })),
+      h('div.advstory', { text: '魔王把暹羅貓女王抓進了會走路的烏龜城堡！誰要出發去救女王？' }),
+      h('div.advwho', players().map(function (p) {
+        return h('button.advwhobtn', { style: '--pc:' + QF.FIGHTERS[p.fighter].color, onclick: function () { QF.needPin([p], function () { QF.showAdventure(p.id); }); } },
+          h('div.portrait', { html: QF.fighterSVG(p.fighter, { portrait: true }) }),
+          h('b', { text: QF.fighterName(p.fighter) }),
+          h('span', { text: QF.advStatus(p) }));
+      }))));
+  }
+
+  QF.showAdventure = function (pid) {
+    var p = pid ? QF.findPlayer(pid) : null;
+    if (QF.lockGear) QF.lockGear(false);
+    if (!p) { showPick(); return; }
+    var A = QF.ADV, plan = planOf(p), got = pieces(p, plan), t = dayNo(), nd = nextDay(p), G = gearMul(got.length);
+    QF.advWear = { fid: p.fighter, wear: wearOf(got) };
+    var days = WD.map(function (wd, i) {
+      var d = i + 1, s = stateOf(p, d), it = plan.items[i], c = cleared(p, d);
+      var pic = it ? h('div.itempic', { html: QF.itemIcon(it), title: it.name })
+        : d === 7 ? h('div.portrait.advboss', { html: QF.fighterSVG(plan.boss, { portrait: true }), style: '--pc:' + QF.FIGHTERS[plan.boss].color })
+        : h('div.advicon', { text: '💪' });
+      var txt = s === 'done' ? '✔ 過關' : s === 'now' ? '今天 ' + c + '／' + A.stages : s === 'makeup' ? '可補打 ' + c + '／' + A.stages : s === 'locked' ? '🔒' : '✖ 沒打到';
+      var node = h((s === 'now' || s === 'makeup' ? 'button' : 'div') + '.advday.' + s + (d === nd ? '.next' : ''),
+        h('b', { text: '第 ' + d + ' 天' }), h('span.wd', { text: wd + (d === t ? '・今天' : '') }), pic,
+        h('span.what', { text: it ? it.name : d === 7 ? '本週魔王' : '更強的敵人' }), h('span.st', { text: txt }));
+      if (s === 'now' || s === 'makeup') node.onclick = function () { startStage(p, d); };
+      return node;
+    });
+    var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (nd < t ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）',
+        onclick: function () { startStage(p, nd); } })
+      : h('div.advrest', { text: t === 7 ? '這一週的關卡都打完了，下週一有新的限定裝備和新的魔王！' : '今天的關卡打完了，明天再來挑戰第 ' + (t + 1) + ' 天！想多練習可以去「挑戰電腦」。' });
+    QF.show(h('div.screen.adv',
+      h('div.topbar', h('button.btn', { text: '← 返回', onclick: leave }), h('h2', { text: '🏰 闖關冒險・' + QF.fighterName(p.fighter) }),
+        players().length > 1 ? h('button.btn.sm', { text: '換人', onclick: function () { showPick(); } }) : null),
+      h('div.advstory', { text: '魔王把暹羅貓女王關在會走路的烏龜城堡裡，城堡越走越遠。這一週要打敗魔王的幹部「' + QF.fighterName(plan.boss) + '」！' }),
+      h('div.advtop',
+        h('div.advhero',
+          h('div.preview', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter) })),
+          h('b', { text: '本週限定裝備 ' + got.length + '／' + plan.items.length + ' 件' }),
+          h('span', { text: got.length ? '闖關時攻擊和防禦 ×' + G.toFixed(1) : '還沒有裝備：打過第 1 天就有第一件！' })),
+        h('div.advmain',
+          h('div.advdays', days),
+          go,
+          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。第 1～5 天過關各拿一件「' + plan.name + '」限定裝備，穿得越齊越好打；只能打今天和昨天的關。' }))),
+      diceCard(p, plan),
+      h('div.dim.advrule', { text: '限定裝備只在闖關裡有效，週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
+  };
+
+  // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
+  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf };
 })(window.QF);
 
 </script>
