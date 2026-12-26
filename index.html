@@ -751,7 +751,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(15)';
+  QF.VERSION = '2026.12.26(16)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6171,7 +6171,7 @@ window.QF = {};
      這裡只用 CSS 決定現在顯示哪一張，battle.js 完全不用改。
    圖放在 art\ 資料夾（公開網站上的同一個資料夾）；家用版（Google 送出的網頁）用公開網站的網址去拿圖。
    圖片的來源、去背方式見 tools\art-cut.ps1。
-   道具：帽子、武器另外畫成圖，貼在角色圖的頭上、手上（下面的 GEAR、ANCH）。衣服和褲子貼不上去，角色維持原本的穿著。
+   道具：帽子、武器、盾牌、裝飾品另外畫成圖，貼在角色圖的頭上、手上、脖子和背後（下面的 GEAR、ANCH）。衣服和褲子貼不上去，角色維持原本的穿著。
          身上有「還沒有道具圖」的帽子、武器、盾牌、裝飾品時，本人、動物型態退回程式畫的角色（道具才看得到）；
          王者型態有自己的造型，一律用圖、不貼道具。QF.ART.dress = 'art'＝一律用圖、'svg'＝穿了道具就用程式畫的。攻防加成都照算。 */
 (function (QF) {
@@ -6502,7 +6502,18 @@ window.QF = {};
     'hat-imp': { f: 'item-hat-imp', a: 0.974, w: 1.20, up: 0.50, ax: 0.50, ay: 0.32 },
     'hat-astro': { f: 'item-hood-astro', a: 0.821, w: 1.70, up: -0.04, ax: 0.625, ay: 0.535, hood: true, face: true },
     'hat-ninja': { f: 'item-hood-ninja', a: 0.932, w: 2.12, up: -0.04, ax: 0.685, ay: 0.56, hood: true, face: true },
-    'hat-diver': { f: 'item-hat-diver', a: 0.787, w: 1.46, up: 0.28, ax: 0.65, ay: 0.45 }
+    'hat-diver': { f: 'item-hat-diver', a: 0.787, w: 1.46, up: 0.28, ax: 0.65, ay: 0.45 },
+    // 第 16 版：盾牌（正面看的四面）。sz＝盾牌的高度是站姿身高的幾成；對準的是盾牌正中心，拿在沒拿武器的那隻手上（位置看 gearOn）
+    'sh-wood': { f: 'item-sh-wood', a: 1.000, sz: 0.34, ax: 0.5, ay: 0.5 },
+    'sh-steel': { f: 'item-sh-steel', a: 0.781, sz: 0.40, ax: 0.5, ay: 0.45 },
+    'sh-pot': { f: 'item-sh-pot', a: 1.006, sz: 0.33, ax: 0.5, ay: 0.5 },
+    'sh-crystal': { f: 'item-sh-crystal', a: 0.783, sz: 0.40, ax: 0.5, ay: 0.5 },
+    // 第 16 版：裝飾品，都掛在脖子附近（算法看 gearOn 的 decoAt）。w＝寬是幾個 U；down＝往下移幾成身體高度；out＝往背後移幾個 U；
+    //   back: true＝畫在角色後面（披風、翅膀），只會從身體兩側露出來。(ax, ay)：圍巾＝那一圈的中心、披風＝金色圓扣、獎牌＝緞帶頂端、翅膀＝兩片翅膀中間
+    'deco-scarf': { f: 'item-deco-scarf', a: 1.099, w: 1.35, ax: 0.60, ay: 0.10 },
+    'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true },
+    'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.62, down: 0.02, ax: 0.5, ay: 0.06 },
+    'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 3.6, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -6618,7 +6629,7 @@ window.QF = {};
   QF.artOf = function (id, form) { return has(id, form) || null; };
 
   // 把道具貼在這一張姿勢圖上。x, y, w, h＝這張圖畫在哪裡、多大；sh＝站姿的身高
-  function gearOn(p, set, wear, x, y, w, h, sh) {
+  function gearOn(p, set, wear, x, y, w, h, sh, back) {
     var an = ANCH[p.f], s = '';
     if (!an || !wear) return s;
     // 道具圖也是「面向右」畫的（頭盔的臉部開口在右邊）。翻面的姿勢原圖是面向左，所以道具要先自己鏡射一次才對得上臉，
@@ -6643,16 +6654,37 @@ window.QF = {};
           '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" mask="url(#' + cid + ')" preserveAspectRatio="xMidYMid meet"/>';
       }
     }
+    // 第 16 版：盾牌、裝飾品。back＝true 是畫在角色「後面」的那一層（披風、翅膀），要比角色的圖先畫
+    var shd = wear.shield && GEAR[wear.shield.id], deco = wear.deco && GEAR[wear.deco.id];
+    if (back) return deco && deco.back && an.hd ? decoAt(deco) : '';
+    if (deco && !deco.back && an.hd) s += decoAt(deco);
+    // 盾牌拿在「另一隻手」：沒有另外量的話，用拿武器那隻手對著身體中線鏡射過去（往身體靠一點），高度比那隻手低一點
+    if (shd && an.hn) {
+      var sp = an.sd || [0.5 - (an.hn[0] - 0.5) * 0.72, an.hn[1] + 0.06, 0];
+      // 不能蓋住臉：盾牌的上緣最高只到下巴（被打的姿勢手舉得高，照手的高度放會擋住整張臉）
+      if (!an.sd && an.hd) sp[1] = Math.max(sp[1], an.hd[1] + 0.5 * an.hd[2] + 0.30 * shd.sz * sh / h);
+      s += put(shd, x + sp[0] * w, y + sp[1] * h, shd.sz * sh * shd.a, sp[2] || 0);
+    }
     // 武器畫在帽子上面（後畫）：武器放大之後會伸到頭旁邊，不能被帽子蓋住
     if (wp && an.hn) s += put(wp, x + an.hn[0] * w, y + an.hn[1] * h, wp.len * sh * wp.a, an.hn[2]);
     return s;
+    // 裝飾品都掛在「脖子」附近：脖子＝頭的中心沿著頭的方向往下 0.46 個頭寬（an.nk＝[x, y] 可以另外指定）。
+    // 大小用 U 當單位：U＝脖子到肩膀大概多寬。大頭的卡通小孩用「身體高度的三分之一」、大人比例的（子狼、意貓人形）用「0.8 個頭寬」，取小的那個
+    //   g.w＝道具寬是幾個 U；g.down＝從脖子往下移幾成身體高度；g.out＝往背後移幾個 U（披風、翅膀要從背後露出來）
+    function decoAt(g) {
+      var r = an.hd[3] * Math.PI / 180, d = an.hd[2] * h;
+      var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * 0.46 * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * 0.46 * d;
+      // 背後的東西（披風、翅膀）在大人比例的角色身上用 0.8 個頭寬會太小，放寬到 1.05 個頭寬
+      var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body), dn = (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
+      return put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U, an.hd[3] * (g.lean == null ? 1 : g.lean));
+    }
   }
   function img(cls, p, set, wear) {
     if (!p) return '';
     var h = set.h * (p.k || 1), w = h * p.a, x = 100 - w / 2 + (p.dx || 0), y = 270 - h + (p.dy || 0);
     // 規矩：原圖一律「面向右」。畫出來面向左的那一張標 flip: true，在這裡左右翻面（以圖的中心為軸，位置不變）；貼上去的道具跟著一起翻
     var tf = p.flip ? ' transform="translate(' + (2 * x + w).toFixed(1) + ',0) scale(-1,1)"' : '';
-    return '<g class="a-pose ' + cls + '"' + tf + '><image href="' + src(p, set) + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
+    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + '<image href="' + src(p, set) + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
       '" preserveAspectRatio="xMidYMid meet"/>' + gearOn(p, set, wear, x, y, w, h, set.h) + '</g>';
   }
   // battle.js 會去找這些部位做小動作（搖尾巴、甩頭、換手）；圖片角色沒有分部位，放空的群組讓它找得到、動了也沒影響
