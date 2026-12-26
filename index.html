@@ -736,7 +736,8 @@ button.advstop { cursor: pointer; }
 .advstop > b { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 10px; background: rgba(22, 18, 44, .85); font-size: 13px; white-space: nowrap; }
 .advstop .pin { position: relative; width: var(--pin); height: var(--pin); flex: none; border-radius: 50%; border: 4px solid var(--ol); background: #f0edff; display: grid; place-items: center; box-shadow: 0 4px 0 var(--ol); font-size: 28px; color: #5b4fa8; font-weight: 900; }
 .advstop .pin > .itempic { width: 74%; height: 74%; }
-.advstop .pin > .itempic.nogear { opacity: .4; filter: grayscale(1); }
+.advstop .pin > .itempic.nogear { opacity: .78; filter: grayscale(.45); }      /* 第 40 版：淡彩色（原本 .4＋全灰，看起來像圖沒載入） */
+.advstop .pin > i.need { top: -8px; bottom: auto; right: -8px; background: #57508a; font-size: 11px; }      /* 還沒拿到這件裝備的小鎖頭（右上角） */
 .advstop .pin > .portrait { width: 100%; height: 100%; border: 0; }
 .advstop .pin > i { position: absolute; right: -8px; bottom: -6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ol); font-style: normal; font-size: 13px; }
 .advstop .pin > i.ok { background: var(--green); color: #fff; }
@@ -923,7 +924,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(39)';
+  QF.VERSION = '2026.12.26(41)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -10626,7 +10627,8 @@ window.QF = {};
     // 女王的祝福：同一小關連輸 after 次開始，每多輸一次加一層（最多 max 層）；每一層多 shield 滴護盾、敵人的攻擊再乘 cut。
     // 強度拉高之後，答對率不到九成、拿不到裝備的孩子後面幾天很難贏；有這個，多試幾次一定過得了關（但是裝備還是要三顆星才有）。
     bless: { after: 2, shield: 40, cut: 0.85, max: 4 },
-    star2: 0.5, star3: 0.85, star3late: 0.92,      // 第 35 版（家長 2026-12-26：「補打的標準降為92%」，原本 100%）
+    star2: 0.5, star3: 0.79, star3late: 0.92,      // star3：第 41 版（家長 2026-12-26：「常態的三顆星標準降為79%以上」，原本 85%）；準時打（今天、昨天）用這個
+         // 第 35 版（家長 2026-12-26：「補打的標準降為92%」，原本 100%）
     star3lateBy: { deer: 0.86 },                    // 第 39 版（家長 2026-12-26：「姊姊的92%再降至86%」）：這幾個本命角色的補打標準另外算（欣鹿 86%），其他人照 star3late
                               // 當天答對率「超過」star2 兩顆星、star3「以上」三顆星；三顆星才發當天的限定裝備
     // 每一週的限定裝備（那一週的週一 → 套裝、武器、盾牌、魔王）。沒列到的週照 cycle 輪。
@@ -11216,7 +11218,9 @@ window.QF = {};
       var node = h((tap ? 'button' : 'div') + '.advstop.' + s + (fix ? '.fix' : '') + (d === nd ? '.next' : ''),
         { style: '--x:' + STOPS[i][0] + ';--y:' + STOPS[i][1] + ';z-index:' + (10 - d), title: '第 ' + d + ' 天（' + wd + '）：' + sceneOf(d)[1] + '・' + what },      // 前面的棧點疊在上面：它下面的字不會被下一站的頭像蓋住
         h('b', { text: (d === t ? '今天・' : '') + '第 ' + d + ' 天' }),
+        // 第 40 版：過關但還沒三顆星＝裝備還沒拿到 → 圖示淡彩色、右上角一個小鎖頭（原本灰到像圖沒載入，家長 2026-12-26 問「圖片沒顯示是正常的嗎?」）
         h('div.pin', pic, s === 'done' ? h('i.ok', { text: '✔' }) : s === 'locked' ? h('i.lock', { text: '🔒' }) : null,
+          it && s === 'done' && stars < 3 ? h('i.need', { text: '🔒', title: '三顆星才拿得到「' + it.name + '」' }) : null,
           d === here ? h('div.advme', { html: QF.fighterSVG(p.fighter, { portrait: true }), style: '--pc:' + QF.FIGHTERS[p.fighter].color }) : null),
         starNode(shownStars(p, d)), h('span.what', { text: what }), txt ? h('span.st', { text: txt }) : null, lateNote);
       if (tap) node.onclick = function () { startStage(p, d); };
