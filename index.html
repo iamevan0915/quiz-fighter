@@ -817,6 +817,21 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .advhero b.advlv { margin-top: 6px; font-size: 15px; }
 .advhero span.advxp { font-size: 12px; opacity: .85; }
 
+/* 第 47 版：畫好的特效圖（js\art.js 的 FX 有列才會出現；沒列就還是程式畫的特效） */
+.spark.pic { width: 230px; height: 230px; margin: -115px 0 0 -115px; animation: sparkpic .58s ease-out forwards; }
+.spark.pic.big { width: 330px; height: 330px; margin: -165px 0 0 -165px; }
+.spark.pic img, .afx.slash img, .afx.fxspecial img, .afx.fxmorph img, .winrays img { width: 100%; height: 100%; display: block; }
+@keyframes sparkpic { 0% { transform: scale(.35); opacity: 1; } 55% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+.afx.slash.rev img { transform: scaleX(-1); }
+.afx.slash.flipy img { transform: scaleY(-1); }
+.afx.slash.rev.flipy img { transform: scale(-1, -1); }
+.afx.fxspecial { width: 420px; height: 420px; margin: -210px 0 0 -210px; animation: sparkpic .78s ease-out forwards; }
+.afx.fxmorph { width: 360px; height: 360px; margin: -180px 0 0 -180px; animation: fxmorph .88s ease-out forwards; }
+@keyframes fxmorph { 0% { transform: scale(.3) rotate(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(1.15) rotate(50deg); opacity: 1; } 100% { transform: scale(1.35) rotate(70deg); opacity: 0; } }
+.winner.rays { position: relative; isolation: isolate; }
+.winrays { position: absolute; left: 50%; top: 50%; width: 250%; aspect-ratio: 1; margin: -125% 0 0 -125%; z-index: -1; pointer-events: none; animation: winspin 16s linear infinite; }
+@keyframes winspin { to { transform: rotate(360deg); } }
+
 </style>
 </head>
 <body>
@@ -933,7 +948,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(46)';
+  QF.VERSION = '2026.12.26(47)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7084,10 +7099,10 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
-    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
-    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],
-    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw']
+    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'],
+    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'],
+    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'], 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'],
+    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate']
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
@@ -7743,6 +7758,7 @@ window.QF = {};
     async function morph(i, beast) {
       var c = center(i, 0.55), ringEl = h('div.morphring' + (beast ? '' : '.down'), { style: 'left:' + c.x + 'px;top:' + c.y + 'px;--pc:' + S[i].meta.color });
       fx.appendChild(ringEl); setTimeout(function () { ringEl.remove(); }, 800);
+      if (!ringEl.classList.contains('down')) picAt('morph', c.x, c.y, 'fxmorph', 900);      // 變身：光圈外面再加一張特效圖（有圖才有）
       var half = beast ? 300 : 170, peak = beast ? 'brightness(9) saturate(0)' : 'brightness(.25)';
       if (beast) { QF.sfx('sp'); restart(flash, 'on'); }
       play(F[i], [{ filter: 'brightness(1)' }, { filter: peak }, { filter: 'brightness(1)' }], { duration: half * 2, easing: 'ease-in-out' });
@@ -7757,6 +7773,7 @@ window.QF = {};
       if (!ki) return;
       var c = center(i, 0.55), ringEl = h('div.morphring', { style: 'left:' + c.x + 'px;top:' + c.y + 'px;--pc:' + ki.glow });
       fx.appendChild(ringEl); setTimeout(function () { ringEl.remove(); }, 800);
+      if (!ringEl.classList.contains('down')) picAt('morph', c.x, c.y, 'fxmorph', 900);      // 變身：光圈外面再加一張特效圖（有圖才有）
       QF.sfx('sp'); restart(flash, 'on');
       play(F[i], [{ filter: 'brightness(1)' }, { filter: 'brightness(9) saturate(0)' }, { filter: 'brightness(1)' }], { duration: 600, easing: 'ease-in-out' });
       await wait(300);
@@ -7805,10 +7822,13 @@ window.QF = {};
       var r = F[i].getBoundingClientRect(), a = arena.getBoundingClientRect();
       return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height * yFrac };
     }
+    // 畫好的特效圖（js\art.js 的 FX：hit 一般打中、boom 重擊、sword 劍光、special 必殺技、morph 變身、win 勝利）。有列在 FX 裡才有圖，沒有就回傳空字串、照舊用程式畫的
+    function fxPic(name) { var u = QF.ART && QF.ART.fxUrl ? QF.ART.fxUrl(name) : ''; return u ? '<img alt="" src="' + u + '">' : ''; }
+    function picAt(name, x, y, cls, ms) { var pic = fxPic(name); return pic ? afx(cls, x, y, pic, ms) : null; }
     function spark(i, kind) {
-      var c = center(i, 0.5);
-      var el = h('div.spark' + (kind === 'big' ? '.big' : ''), { html: sparkSVG(kind), style: 'left:' + c.x + 'px;top:' + c.y + 'px' });
-      fx.appendChild(el); setTimeout(function () { el.remove(); }, 500);
+      var c = center(i, 0.5), pic = kind === 'shield' ? '' : fxPic(kind === 'big' ? 'boom' : 'hit');
+      var el = h('div.spark' + (kind === 'big' ? '.big' : '') + (pic ? '.pic' : ''), { html: pic || sparkSVG(kind), style: 'left:' + c.x + 'px;top:' + c.y + 'px' });
+      fx.appendChild(el); setTimeout(function () { el.remove(); }, pic ? 620 : 500);
     }
     function floatNum(i, text, cls) {
       var c = center(i, 0.1);
@@ -9103,8 +9123,9 @@ window.QF = {};
     }
     // 打到的那一瞬間，畫在對手身上的招式痕跡
     function hitFx(kind, ai, special) {
-      if (!kind) return;
       var c = center(1 - ai, 0.45), rev = ai === 1 ? '.rev' : '', id = S[ai].meta.id;
+      if (special) picAt('special', c.x, c.y, 'fxspecial', 800);      // 必殺技打中：多一張大特效圖（有圖才有）
+      if (!kind) return;
       function blades(col, shape) {
         var d = 'M24,150 Q92,18 176,44 Q104,66 24,150 Z';
         function one(rot, dy, sc) { return '<path d="' + d + '" transform="translate(100 ' + (100 + dy) + ') rotate(' + rot + ') scale(' + sc + ') translate(-100 -100)" fill="' + col + '" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'; }
@@ -9124,8 +9145,8 @@ window.QF = {};
       function streak(col, edge, rot, sc, flip) {
         return '<svg viewBox="0 0 200 200"><path d="M24,150 Q92,18 176,44 Q104,66 24,150 Z" transform="translate(100 100) rotate(' + rot + ') scale(' + sc + ',' + (flip ? -sc : sc) + ') translate(-100 -100)" fill="' + col + '" stroke="' + edge + '" stroke-width="6" stroke-linejoin="round"/></svg>';
       }
-      if (kind === 'w-sword') afx('slash' + rev, c.x, c.y, streak('#bfe6ff', '#fff', 35, 1.05), 560);                 // 劍：一道橫掃的劍光
-      else if (kind === 'w-sword2') afx('slash' + rev, c.x, c.y + 10, streak('#eaf6ff', '#fff', 35, 1.05, true), 560);   // 反手再一道，合起來像一隻眼睛
+      if (kind === 'w-sword') afx('slash' + rev, c.x, c.y, fxPic('sword') || streak('#bfe6ff', '#fff', 35, 1.05), 560);                 // 劍：一道橫掃的劍光
+      else if (kind === 'w-sword2') afx('slash' + rev + (fxPic('sword') ? '.flipy' : ''), c.x, c.y + 10, fxPic('sword') || streak('#eaf6ff', '#fff', 35, 1.05, true), 560);   // 反手再一道，合起來像一隻眼睛
       else if (kind === 'w-blade') afx('slash' + rev, c.x, c.y, streak('#ffffff', '#ff6b6b', 86, 1.2), 560);          // 刀：由上往下斜斜一刀
       else if (kind === 'w-axe' || kind === 'w-hammer') {                                                            // 斧、木槌：一道直直劈下來的光，地板震一下
         afx('chop', c.x, c.y, '<svg viewBox="0 0 200 200"><path d="M100,0 L126,118 L100,200 L74,118 Z" fill="#fff" stroke="' + (kind === 'w-axe' ? '#ffb347' : '#ffd23f') + '" stroke-width="7" stroke-linejoin="round"/>' +
@@ -9628,7 +9649,8 @@ window.QF = {};
       QF.sfx('win');
       QF.show(h('div.screen.result',
         // 進化型態贏的時候照樣放大（肌肉虎才看得出高大），上面多留一點空間給放大的身體和鹿角
-        h('div.winner.st-win' + (S[w].king ? '.tall' : ''), { style: '--sc:' + S[w].meta.scale * (S[w].king ? (QF.kingInfo(S[w].meta.id) || { grow: 1 }).grow : 1) },
+        h('div.winner.st-win' + (S[w].king ? '.tall' : '') + (fxPic('win') ? '.rays' : ''), { style: '--sc:' + S[w].meta.scale * (S[w].king ? (QF.kingInfo(S[w].meta.id) || { grow: 1 }).grow : 1) },
+          fxPic('win') ? h('div.winrays', { html: fxPic('win') }) : null,      // 勝利畫面：角色後面慢慢轉的光芒（有圖才有）
           h('div.fwrap', { html: QF.fighterSVG(S[w].meta.id, { king: S[w].king }) })),
         h('h1', { text: S[w].name + ' 獲勝！' }),
         h('div.rescards', cards),
