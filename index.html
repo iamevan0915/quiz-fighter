@@ -764,6 +764,17 @@ button.advstop { cursor: pointer; }
 .advgmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .advgmrow > b { width: 62px; }
 .advgmrow .btn.sm.on { background: var(--yellow); color: #3a2a00; }
+/* 第 24 版 最近七天：當天錯題 */
+.wronghead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.btn.daywrongbtn { background: #ffd9de; color: #7a1f2b; }
+.btn.daywrongbtn.on { box-shadow: 0 0 0 3px var(--yellow); }
+table.weekdays tr.tap { cursor: pointer; }
+table.weekdays tr.tap:hover td { background: rgba(255, 255, 255, .06); }
+table.weekdays tr.picked td { background: rgba(255, 210, 63, .16); }
+table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: #ffd9de; color: #7a1f2b; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.daychips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.daychips .btn.sm { padding: 4px 9px; font-size: 13px; }
+.daychips .btn.sm.on { background: var(--yellow); color: #3a2a00; }
 
 </style>
 </head>
@@ -881,7 +892,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(23)';
+  QF.VERSION = '2026.12.26(24)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -3382,6 +3393,14 @@ window.QF = {};
     return q;
   };
 
+  // 那一天答錯的題目 [{ label, w }]，錯最多次的排前面（第 24 版才開始逐題記，更早的日子是空的）
+  QF.dayWrongs = function (player, date) {
+    var st = QF.state.stats[player.id] || {}, pre = QF.dayKey(date) + '|✖#';
+    return Object.keys(st).filter(function (k) { return k.indexOf(pre) === 0 && st[k].w > 0; })
+      .map(function (k) { return { label: st[k].label || k.slice(pre.length), w: st[k].w }; })
+      .sort(function (a, b) { return b.w - a.w; });
+  };
+
   QF.recordAnswer = function (player, q, ok, ms, ses) {
     QF.answerEntries(q, ok, ms).forEach(function (e) { QF.addStat(player, e.key, e.ok ? 1 : 0, e.ok ? 0 : 1, e.ms, e.label); });
     // 自動出題的數學：另外記「這一類運算」對錯各幾題（之後孩子想把這一類標成「還沒學到」時用來檢查）
@@ -3389,6 +3408,9 @@ window.QF = {};
     // 今天這一科又答了一題（首頁的「最近七天」用）
     var sub = QF.SUBJECTS[q.subject] ? q.subject : 'other';
     dayAdd(player, sub, ok ? 1 : 0, ok ? 0 : 1, ms || 0, QF.SUBJECTS[sub] + '作答');
+    // 第 24 版 今天錯了哪幾題（家長 2026-12-26：「弱題分析我要多一個icon可以點開查看當日孩子都錯了哪些題目」）：
+    //   📅日期|✖#<那一題的代號>，答錯欄＝那一天這一題錯了幾次。挑戰電腦、雙人對戰、闖關都記在這裡。
+    if (!ok) QF.answerEntries(q, ok, ms).forEach(function (e) { if (!e.ok) QF.addStat(player, QF.dayKey() + '|✖#' + e.key, 0, 1, 0, e.label); });
     if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + 3 }); }
     QF.save();
   };
@@ -9730,6 +9752,42 @@ window.QF = {};
     var good = rep.list.filter(function (x) { return x.on && x.v[0] === 'good'; });
     var held = rep.notyet.filter(function (x) { return x.held; }).length;
     function close() { shade.remove(); }
+    // 第 24 版 當天錯題（家長 2026-12-26：「弱題分析我要多一個icon可以點開查看當日孩子都錯了哪些題目」「顯示在這裡就好」＝「最需要加強的題目」這一塊；
+    //   「我點"上方日期"哪一天，這裡就出現當天的錯題題目，並告知錯幾次。」）：
+    //   點上面表格的某一天 → 這一塊換成那一天答錯的題目和各錯幾次；再點同一天、或按「回累計」→ 換回累計的「最需要加強的題目」。
+    //   標題旁邊的「📋 當天錯題」＝直接看今天的。
+    var sel = -1, wbox = h('div.wrongs.daywrong');
+    function dayName(d) { return (d.date.getMonth() + 1) + '/' + d.date.getDate() + '（' + WEEKDAY.charAt(d.date.getDay()) + '）'; }
+    function pick(i, jump) {
+      sel = sel === i ? -1 : i;
+      rows.forEach(function (r, k) { r.classList.toggle('picked', k === sel); });
+      paintWrong();
+      if (jump && wbox.scrollIntoView) wbox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function paintWrong() {
+      wbox.innerHTML = '';
+      if (sel < 0) {
+        wbox.appendChild(h('div.wronghead', h('b', { text: '最需要加強的題目：' }),
+          h('button.btn.sm.daywrongbtn', { text: '📋 當天錯題', title: '看今天答錯了哪些題目', onclick: function () { pick(wk.days.length - 1); } })));
+        wbox.appendChild(rep.items.length ? h('ul', rep.items.slice(0, 5).map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次／對 ' + x.r + ' 次）' }); }))
+          : h('div.dim', { text: '目前沒有特別需要加強的題目。' }));
+        wbox.appendChild(h('div.dim', { text: '👆 點上面表格的日期，這裡會換成那一天答錯的題目。' }));
+        return;
+      }
+      var d = wk.days[sel], list = QF.dayWrongs(p, d.date), today = sel === wk.days.length - 1;
+      wbox.appendChild(h('div.wronghead', h('b', { text: dayName(d) + (today ? '今天' : '') + ' 答錯的題目' + (list.length ? '（' + list.length + ' 題）：' : '：') }),
+        h('button.btn.sm', { text: '↩ 回累計', onclick: function () { pick(sel); } })));
+      wbox.appendChild(list.length ? h('ul', list.map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次）' }); }))
+        : h('div.dim', { text: d.w ? '這一天答錯了 ' + d.w + ' 題；逐題的錯題紀錄是第 24 版（2026/12/26）才開始記的，在那之前錯的看不到是哪幾題。'
+          : d.r ? '這一天沒有答錯的題目 👍' : '這一天沒有作答紀錄。' }));
+    }
+    rows.forEach(function (r, i) {
+      var n = QF.dayWrongs(p, wk.days[i].date).length;
+      r.classList.add('tap'); r.title = '點一下，看這一天答錯了哪些題目';
+      if (n) r.firstChild.appendChild(h('span.wrongn', { text: '📋' + n }));
+      r.onclick = function () { pick(i, true); };
+    });
+    paintWrong();
     shade = h('div.shade', { onclick: function (e) { if (e.target === shade) close(); } },
       h('div.card.week',
         h('div.weekhead',
@@ -9751,8 +9809,7 @@ window.QF = {};
             !weak.length && !mid.length && !good.length ? h('li', { text: '作答次數還不夠，暫時看不出強弱（每個題組至少要答 4 題）。' }) : null,
             held ? h('li', { text: '🟣 有 ' + held + ' 題判定還沒學過，先不出題（家長設定 → 學習紀錄可以調整）。' }) : null)
           : h('div.dim', { text: '還沒有作答紀錄，先去打一場吧。' })),
-        rep.items.length ? h('div.wrongs', h('b', { text: '最需要加強的題目：' }),
-          h('ul', rep.items.slice(0, 5).map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次／對 ' + x.r + ' 次）' }); }))) : null));
+        wbox));
     document.querySelector('#app .screen').appendChild(shade);
   }
 
