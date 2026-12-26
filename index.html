@@ -948,7 +948,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(51)';
+  QF.VERSION = '2026.12.27(52)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5728,6 +5728,44 @@ window.QF = {};
     } } },
     { id: 'deco-quiver', cat: 'deco', name: '箭筒', art: { back: function () {
       return P('M128,150 L146,156 L134,208 L116,202 Z', '#a9744a') + L('M134,150 L140,132', '#7a4a2a', 2) + L('M140,153 L148,136', '#7a4a2a', 2) + P('M138,132 L144,126 L144,136 Z', '#e5484d') + P('M146,136 L152,130 L152,140 Z', '#e5484d');
+    } } },
+    // ── 第 52 版：額外道具第四批（下面程式畫的圖只在沒有貼圖時用）
+    { id: 'wp-wave', cat: 'weapon', type: 'sword', name: '海浪彎刀', view: '-34 -84 68 122', art: { weapon: function () {
+      return P('M-4,-9 C-12,-36 -8,-60 8,-80 C4,-56 10,-34 6,-9 Z', '#4aa8e0') + L('M-2,-22 C-6,-40 -2,-58 6,-72', '#ffffff', 2.5) + P('M-13,-12 L13,-12 L13,-6 L-13,-6 Z', '#dfe6f2') + L('M0,-4 L0,11', '#2f6f9f', 6) + C(0, 13, 4, '#dfe6f2');
+    } } },
+    { id: 'wp-iceaxe', cat: 'weapon', type: 'axe', name: '冰河斧', art: { weapon: function () {
+      return L('M0,14 L0,-76', '#aeb7c6', 5) + P('M0,-74 L-26,-80 C-34,-64 -34,-50 -26,-36 L0,-44 Z', '#bfefff') + L('M-22,-70 L-8,-58', '#ffffff', 2.5) + P('M0,-70 L12,-64 L12,-52 L0,-48 Z', '#8fd3ee');
+    } } },
+    { id: 'wp-crystal', cat: 'weapon', type: 'staff', name: '水晶球杖', art: { weapon: function () {
+      return L('M0,16 L0,-50', '#5a3d7a', 4.5) + P('M-8,-52 L8,-52 L5,-44 L-5,-44 Z', '#ffd23f') + C(0, -62, 12, '#8f7cf0') + C(-4, -66, 3.5, '#ffffff', true) + C(0, 18, 3.5, '#5a3d7a');
+    } } },
+    { id: 'wp-spoon', cat: 'weapon', type: 'hammer', name: '大湯勺', art: { weapon: function () {
+      return L('M0,14 L0,-10', '#a9744a', 6) + L('M0,-10 L0,-48', '#b9c2d0', 4) + C(0, -62, 15, '#b9c2d0') + C(0, -62, 10.5, '#dfe6f2') + C(-4, -66, 3, '#ffffff', true);
+    } } },
+    { id: 'sh-mirror', cat: 'shield', name: '鏡面反射盾', art: { shield: function () {
+      return C(58, 176, 23, '#aeb7c6') + C(58, 176, 18, '#e9efff') + L('M48,170 L60,160', '#ffffff', 3) + L('M54,186 L70,172', '#ffffff', 2.5);
+    } } },
+    { id: 'sh-rainbow', cat: 'shield', name: '彩虹光盾', art: { shield: function () {
+      return C(58, 176, 23, '#e0a82e') + C(58, 176, 20, '#ffb3c1') + C(58, 176, 16, '#ffd9a0') + C(58, 176, 12, '#fff0a8') + C(58, 176, 8, '#a9c8ff') + C(58, 176, 4, '#ffffff');
+    } } },
+    { id: 'sh-pumpkin', cat: 'shield', name: '南瓜盾', art: { shield: function () {
+      return P('M54,154 L62,154 L61,160 L55,160 Z', '#7a4a2a') + P('M58,200 C36,200 32,164 58,160 C84,164 80,200 58,200 Z', '#f08a24') + P('M46,172 L52,180 L42,180 Z', '#ffd75e') + P('M70,172 L74,180 L64,180 Z', '#ffd75e') + P('M44,186 L72,186 L66,194 L50,194 Z', '#ffd75e');
+    } } },
+    { id: 'sh-cake', cat: 'shield', name: '生日蛋糕盾', art: { shield: function () {
+      return C(58, 176, 23, '#ffd9d9') + C(58, 176, 18, '#fffaf0') + C(58, 162, 3.5, '#e5484d', true) + C(72, 176, 3.5, '#e5484d', true) + C(58, 190, 3.5, '#e5484d', true) + C(44, 176, 3.5, '#e5484d', true) + L('M66,166 L70,170', '#7fb8ff', 2.5) + L('M46,184 L50,188', '#ffd23f', 2.5);
+    } } },
+    { id: 'deco-phoenix', cat: 'deco', name: '鳳凰羽翼', art: { back: function () {
+      return P('M82,176 C60,160 40,130 30,104 C22,130 24,150 34,166 C24,164 18,168 14,176 C36,190 62,190 82,176 Z', '#f0642a') + L('M78,174 C58,158 42,134 32,110', '#ffd23f', 3) +
+        P('M126,176 C148,160 168,130 178,104 C186,130 184,150 174,166 C184,164 190,168 194,176 C172,190 146,190 126,176 Z', '#f0642a') + L('M130,174 C150,158 166,134 176,110', '#ffd23f', 3);
+    } } },
+    { id: 'deco-herocape', cat: 'deco', name: '英雄短披肩', art: {
+      back: function () { return P('M72,144 L136,144 C152,164 158,188 154,206 L54,206 C50,188 56,164 72,144 Z', '#d5303a'); },
+      neck: function () { return P('M104,138 L107,145 L114,145 L108,150 L110,157 L104,153 L98,157 L100,150 L94,145 L101,145 Z', '#ffd23f'); } } },
+    { id: 'deco-stetho', cat: 'deco', name: '聽診器', art: { neck: function () {
+      return L('M92,146 C92,170 116,170 116,146', '#33407a', 3) + L('M104,164 L104,178', '#33407a', 3) + C(104, 184, 6, '#b9c2d0') + C(104, 184, 3, '#dfe6f2', true);
+    } } },
+    { id: 'deco-bearpack', cat: 'deco', name: '小熊娃娃背包', art: { back: function () {
+      return C(74, 150, 9, '#a9744a') + C(134, 150, 9, '#a9744a') + P('M62,160 C62,140 146,140 146,160 L150,206 L58,206 Z', '#b98552') + C(104, 176, 12, '#e8cfa6') + C(104, 172, 3, '#3a3340', true);
     } } }
   ];
   QF.findItem = function (id) { return QF.ITEMS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -7184,7 +7222,20 @@ window.QF = {};
     'deco-icecape': { f: 'item-deco-icecape', a: 0.941, w: 3.0, out: 0.2, ax: 0.50, ay: 0.25, back: true },
     'deco-jetwing': { f: 'item-deco-jetwing', a: 1.309, w: 4.6, down: 0.06, out: 0.45, ax: 0.5, ay: 0.38, back: true },
     'deco-shellneck': { f: 'item-deco-shellneck', a: 0.907, w: 1.15, down: 0.08, ax: 0.50, ay: 0.0 },
-    'deco-quiver': { f: 'item-deco-quiver', a: 0.676, w: 2.2, down: 0.04, out: 0.5, ax: 0.40, ay: 0.62, back: true }
+    'deco-quiver': { f: 'item-deco-quiver', a: 0.676, w: 2.2, down: 0.04, out: 0.5, ax: 0.40, ay: 0.62, back: true },
+    // 第 52 版：額外道具第四批。海浪彎刀、冰河斧用 -SpillMix 0.25 重切；鳳凰羽翼兩片中間有一條透明縫（會被身體擋住）；彩虹光盾是重畫的第二張（第一張太像現有作品的盾牌，沒用）
+    'wp-wave': { f: 'item-wp-wave', a: 0.336, len: 0.70, ax: 0.52, ay: 0.83, fx: { c: '#9fe0ff', g: [0.50, 0.30, 0.22], s: [[0.60, 0.03, 0.045], [0.14, 0.30, 0.035], [0.88, 0.42, 0.03]] } },
+    'wp-iceaxe': { f: 'item-wp-iceaxe', a: 0.427, len: 0.80, heavy: true, ax: 0.61, ay: 0.78, fx: { c: '#bfefff', g: [0.40, 0.20, 0.24], s: [[0.10, 0.08, 0.04], [0.84, 0.10, 0.035], [0.40, 0.01, 0.035]] } },
+    'wp-crystal': { f: 'item-wp-crystal', a: 0.296, len: 0.76, ax: 0.52, ay: 0.68, fx: { c: '#b9a6ff', k: '#ffe9a8', g: [0.45, 0.13, 0.26], orbit: 0.20, s: [[0.45, 0.13, 0.04, 'star'], [0.45, 0.13, 0.03, 'star'], [0.45, 0.13, 0.035, 'star']] } },
+    'wp-spoon': { f: 'item-wp-spoon', a: 0.341, len: 0.74, ax: 0.50, ay: 0.84, fx: { c: '#fff6d8', g: [0.45, 0.17, 0.22], s: [[0.45, 0.02, 0.04, 'star'], [0.10, 0.20, 0.03, 'star'], [0.86, 0.24, 0.03, 'star']] } },
+    'sh-mirror': { f: 'item-sh-mirror', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-rainbow': { f: 'item-sh-rainbow', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-pumpkin': { f: 'item-sh-pumpkin', a: 0.934, sz: 0.39, ax: 0.5, ay: 0.55 },
+    'sh-cake': { f: 'item-sh-cake', a: 1.008, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'deco-phoenix': { f: 'item-deco-phoenix', a: 1.430, w: 5.0, down: 0.16, out: 0.45, ax: 0.5, ay: 0.70, back: true },
+    'deco-herocape': { f: 'item-deco-herocape', a: 0.984, w: 2.8, out: 0.2, ax: 0.49, ay: 0.19, back: true },
+    'deco-stetho': { f: 'item-deco-stetho', a: 0.468, w: 0.85, down: 0.02, ax: 0.50, ay: 0.03 },
+    'deco-bearpack': { f: 'item-deco-bearpack', a: 0.905, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.50, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
