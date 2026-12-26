@@ -914,7 +914,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(33)';
+  QF.VERSION = '2026.12.26(34)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -10434,8 +10434,8 @@ window.QF = {};
      (一顆空心)；90%以上顯示三顆實心星星。得到三顆星星才可以得到當天的暫時道具獎勵。」）：
    同一天再補充：「每天的評分都採取最高分的那一個。三顆星的標準降低從90%降到85%」
    ・「一輪」＝三小關從頭打到尾。每一輪打贏的每一小關記一筆  📅<那一週的週一>|🏰d<第幾天>r<輪的代號>#<小關 0～2>  （答對欄、答錯欄＝對幾題、錯幾題；輸掉的那幾次不算）。
-   ・當天的評分＝打完的每一輪裡答對率最高的那一輪。50% 以下一顆星、超過 50% 不到 85% 兩顆星、85% 以上三顆星（QF.ADV.star2、star3）。
-   ・三顆星才拿得到當天的限定裝備。沒有三顆星：今天和昨天的關可以再挑戰一輪（三小關重打），取最高分的那一輪。
+   ・當天的評分（第 34 版起）＝每一小關各取答對率最高的那一次，加起來算。50% 以下一顆星、超過 50% 不到 85% 兩顆星、85% 以上三顆星（QF.ADV.star2、star3）。
+   ・三顆星才拿得到當天的限定裝備。沒有三顆星：可以補星：只重打分數最低的那一小關，其他小關的紀錄留著（第 34 版；原本是三小關重打一輪）。
    ・擲骰子的條件不變（七天都過關、打敗魔王），不看星星。
    ・第 21 版（評星之前）已經過關的那幾天沒有逐小關的紀錄，直接算三顆星。
    還沒做（之後的版本）：經驗值與等級、次數性道具、姊弟組隊關。 */
@@ -10627,11 +10627,36 @@ window.QF = {};
     return { rate: r / n, r: r, n: n, late: late, stars: rateStars(r / n, late) };
   }
   // 這一天的評分＝打完的每一輪裡答對率最高的那一輪（家長 2026-12-26：「每天的評分都採取最高分的那一個」）。一輪都沒有＝null
-  function dayScore(p, d) {
-    var st = stats(p), pre = dayKey(p, d) + 'r', ids = {}, best = null;
-    Object.keys(st).forEach(function (key) { if (key.indexOf(pre) === 0) ids[key.slice(pre.length).split('#')[0]] = 1; });
-    Object.keys(ids).forEach(function (id) { var s = runScore(p, d, id); if (s && (!best || s.stars > best.stars || (s.stars === best.stars && s.rate > best.rate))) best = s; });
+  // 第 34 版（家長 2026-12-26：「這裡2/3都有全對了，可以保留紀錄，重打3/3，只要有全對，仍然可以有三顆星」）：
+  //   評分改成「每一小關各自保留答對率最高的那一次」再加起來算，補星只要重打分數最低（還沒全對）的那一小關，不用三小關全部重來。
+  //   ・準時打的（今天、昨天）照 85% 算；只要用到補打日打的紀錄，就要三小關加起來 100% 才有三顆星。兩種算法取星星多的那一個，
+  //     所以準時拿到的三顆星不會被收回，改版前的星星也只會一樣或變多。
+  // 這一小關打贏過的每一次裡，答對率最高的那一次 { r, n, rate }；一次都沒有＝null。onTime＝只看準時打的那幾次
+  function stageBest(p, d, k, onTime) {
+    var st = stats(p), pre = dayKey(p, d) + 'r', suf = '#' + k, best = null;
+    Object.keys(st).forEach(function (key) {
+      if (key.indexOf(pre) !== 0 || key.slice(-suf.length) !== suf) return;
+      var x = st[key], n = x.r + x.w;
+      if (n < 1 || (onTime && runLate(p, d, key.slice(pre.length, key.length - suf.length)))) return;
+      if (!best || x.r / n > best.rate || (x.r / n === best.rate && n > best.n)) best = { r: x.r, n: n, rate: x.r / n };
+    });
     return best;
+  }
+  function mixScore(p, d, onTime) {
+    var r = 0, n = 0;
+    for (var k = 0; k < QF.ADV.stages; k++) { var b = stageBest(p, d, k, onTime); if (!b) return null; r += b.r; n += b.n; }
+    return { rate: r / n, r: r, n: n, late: !onTime, stars: rateStars(r / n, !onTime) };
+  }
+  function dayScore(p, d) {
+    var a = mixScore(p, d, true), b = mixScore(p, d, false);
+    if (a && b && b.rate <= a.rate + 1e-9) b = null;      // 沒有用到補打的紀錄：就是準時的那一份
+    return !a ? b : !b ? a : b.stars > a.stars ? b : a;
+  }
+  // 補星要重打哪一小關：最好的一次答對率最低、還沒全對的那一小關；都全對了＝-1
+  function weakStage(p, d) {
+    var w = -1, low = 1;
+    for (var k = 0; k < QF.ADV.stages; k++) { var b = stageBest(p, d, k, false); if (b && b.rate < low - 1e-9) { low = b.rate; w = k; } }
+    return w;
   }
   // 這一天幾顆星（還沒過關＝0）。家長：50 分以下一顆、超過 50 兩顆、85 以上三顆（原本 90，同一天改成 85）
   function starsOf(p, d) {
@@ -10685,14 +10710,14 @@ window.QF = {};
     var v = QF.state.options.testBank;
     return v === 'own' ? null : kids.filter(function (x) { return x.id === v; })[0] || kids[0];
   }
-  // 還沒過關＝接著打下一小關（第一輪）；已經過關但沒有三顆星＝再挑戰一輪（從第 1 小關打到第 3 小關，打完取最高分的那一輪）
+  // 還沒過關＝接著打下一小關（第一輪）；已經過關但沒有三顆星＝補星，只重打分數最低的那一小關（第 34 版）
   function startStage(p, d) {
     p = real(p);
     var c = cleared(p, d), rk = p.id + wk() + '|' + d, k, runId;
     if (!canPlay(d, p) || (c >= QF.ADV.stages && starsOf(p, d) >= 3)) { QF.showAdventure(p.id); return; }
     if (!QF.state.sets.some(QF.usable)) { QF.toast('題庫是空的，請先到「家長設定 → 題庫」新增題目。'); return; }
     if (c < QF.ADV.stages) { k = c; runId = 'a'; }
-    else { var rp = replay[rk] || (replay[rk] = { id: newRunId(), k: 0 }); k = rp.k; runId = rp.id; }
+    else { k = Math.max(0, weakStage(p, d)); runId = newRunId(); }      // 補星：只重打分數最低的那一小關（每次重打各有自己的代號）
     settleGear(p, d);      // 今天的限定裝備到這裡一定抽好了
     var A = QF.ADV, plan = planOf(p), kind = kindOf(d, k), isBoss = kind === A.boss;
     var got = pieces(p, plan), G = gearMul(got.length), SA = (A.atk[d - 1] || 1) * (kind.atk || 1), SH = (A.hp[d - 1] || 1) * (kind.hp || 1);
@@ -10725,9 +10750,8 @@ window.QF = {};
         QF.addStat(p, runKey(p, d, runId, k), res.ok, res.n - res.ok, 0,
           '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天' + (again ? '再挑戰' : '') + '第 ' + (k + 1) + ' 小關（' + kind.name + '）：這一小關答對、答錯的題數（評星用，取答對率最高的一輪）');
       }
-      if (again) {        // 再挑戰的這一輪往下一小關走；三小關打完就結束這一輪
-        var rp = replay[rk];
-        if (rp && rp.id === runId) { rp.k = k + 1; if (rp.k >= A.stages) { delete replay[rk]; runEnd = true; } }
+      if (again) {        // 第 34 版：補星一次只重打一小關，打贏就結束
+        runEnd = true;
       } else if (cleared(p, d) === k) {
         // 只在「這一小關還沒記過」的時候加一：重新整理、兩台裝置都不會把同一小關記兩次（最壞多算一小關）
         QF.addStat(p, dayKey(p, d), 1, 0, 0, '🏰 ' + wkDate() + ' 這一週闖關第 ' + d + ' 天：「答對」欄＝過了幾小關（' + A.stages + '＝過關）');
@@ -10747,7 +10771,8 @@ window.QF = {};
     showStageResult(p, d, k, kind, res, { done: done, first: first, stars: stars, score: dayScore(p, d),
       end: first || runEnd,                                           // 這一下剛好打完一輪（三小關）
       mid: !!res.win && (again ? !runEnd : !done),                    // 這一輪還有下一小關
-      again: again, thisRun: runEnd ? runScore(p, d, runId) : null,   // 再挑戰的這一輪打了幾分
+      again: again, thisRun: runEnd && res.n ? { rate: res.ok / res.n } : null,   // 補星重打的這一小關，這一次打了幾分
+      weak: weakStage(p, d),                                           // 還沒三顆星的話，接下來該重打哪一小關
       piece: done && item && stars >= 3 && !had ? item : null,        // 這一下剛拿到的限定裝備
       missed: done && item && stars < 3 ? item : null,                // 過關了但星星不夠，還沒拿到的那一件
       nextBless: res.win ? 0 : blessOf(lk), bless: bless });
@@ -10758,20 +10783,20 @@ window.QF = {};
     var A = QF.ADV, plan = planOf(p), got = pieces(p, plan);
     QF.advWear = { fid: p.fighter, wear: wearOf(got) };      // 剛拿到的那一件馬上穿上
     var title = !res.win ? '差一點！再試一次' : x.first ? (d === 7 ? '👑 打敗本週魔王！' : '🏰 第 ' + d + ' 天過關！')
-      : x.piece ? '⭐ 補到三顆星！' : x.again && x.end ? '✔ 第 ' + d + ' 天再挑戰完成！' : '✔ 打敗' + kind.name + '！';
+      : x.piece ? '⭐ 補到三顆星！' : x.again && x.end ? '✔ 第 ' + (k + 1) + ' 小關重打完成！' : '✔ 打敗' + kind.name + '！';
     var reward = [], canFix = x.done && x.stars < 3 && canPlay(d, p);
     if (res.win && x.end) {
       // 這一天的評分：打完的每一輪裡，答對率最高的那一輪
-      if (x.thisRun) reward.push(h('div.giftline', { text: '這一輪的答對率 ' + pctText(x.thisRun) + '（評分取最高的那一輪）' }));
+      if (x.thisRun) reward.push(h('div.giftline', { text: '這一小關這次的答對率 ' + pctText(x.thisRun) + '（每一小關各留最好的一次）' }));
       reward.push(h('div.advscore', h('span', { text: '第 ' + d + ' 天的答對率 ' + pctText(x.score) }), starNode(x.stars)));
-      if (lateDay(d) && x.stars < 3) reward.push(h('div.giftline', { text: '這一天是補打的：要答對率 100%（全部答對）才有三顆星。' }));
+      if (lateDay(d) && x.stars < 3) reward.push(h('div.giftline', { text: '這一天是補打的：三小關都要全部答對才有三顆星。已經全對的小關會留著，只要重打還沒全對的那一小關。' }));
       if (x.piece) {
         reward.push(h('div.giftgot.advgot', h('div.itempic.big', { html: QF.itemIcon(x.piece) }),
           h('b', { text: '🎁 三顆星！拿到本週限定裝備「' + x.piece.name + '」！闖關的時候攻擊和防禦變成 ×' + gearMul(got.length).toFixed(1) + '。這一週結束（週日）就會消失。' })));
       } else if (x.missed) {
         reward.push(h('div.giftgot.advgot.miss', h('div.itempic.big', { html: QF.itemIcon(x.missed) }),
           h('b', { text: '要三顆星（' + (lateDay(d) ? '補打的日子要答對率 100%' : '答對率 ' + Math.round(A.star3 * 100) + '% 以上') + '）才拿得到「' + x.missed.name + '」。' +
-            (canFix ? '可以再挑戰一次（三小關重打一輪），評分取最高的那一輪！' : '這一天已經不能重打了。') })));
+            (canFix ? '打好的小關會留著，只要重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關就好！' : '這一天已經不能重打了。') })));
       }
       if (x.first && d === 6) reward.push(h('div.giftgot.advgot', h('b', { text: '💪 第 6 天過關！明天（週日）就是本週魔王「' + QF.fighterName(plan.boss) + '」。' })));
       if (x.first && allDone(p)) reward.push(h('div.giftgot.advgot', h('b', { text: '🎲 七天全部過關！回闖關地圖擲骰子，留下一件變成永久道具。' })));
@@ -10779,7 +10804,7 @@ window.QF = {};
     }
     var next = !res.win ? h('button.btn.big.pink', { text: '再試一次', onclick: function () { startStage(p, d); } })
       : x.mid ? h('button.btn.big.pink', { text: '下一小關 ▶（' + kindOf(d, k + 1).name + '）', onclick: function () { startStage(p, d); } })
-      : canFix ? h('button.btn.big.pink', { text: '⭐ 再挑戰一次補星（重打三小關）', onclick: function () { startStage(p, d); } }) : null;
+      : canFix ? h('button.btn.big.pink', { text: '⭐ 補星：重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關（' + kindOf(d, Math.max(0, x.weak)).name + '）', onclick: function () { startStage(p, d); } }) : null;
     QF.sfx(res.win ? 'win' : 'bad');
     QF.show(h('div.screen.result.advres',
       h('div.winner.' + (res.win ? 'st-win' : 'st-idle'), { style: '--sc:' + QF.FIGHTERS[p.fighter].scale },
@@ -10995,7 +11020,7 @@ window.QF = {};
       stops);
     var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (gm ? '出發！' : nd < t - 1 ? '補打' : nd < t ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）' + (lateDay(nd) ? '・全對才三顆星' : ''),
         onclick: function () { startStage(p, nd); } })
-      : fd ? h('button.btn.big.pink.advgo', { text: (replay[p.id + wk() + '|' + fd] ? '⭐ 補星中：第 ' + fd + ' 天 第 ' + (replay[p.id + wk() + '|' + fd].k + 1) + ' 小關' : '⭐ 再挑戰第 ' + fd + ' 天補星（重打三小關，' + (lateDay(fd) ? '補打要全對才三顆星' : '取最高分') + '）') + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
+      : fd ? h('button.btn.big.pink.advgo', { text: '⭐ 補星：重打第 ' + fd + ' 天 第 ' + (Math.max(0, weakStage(p, fd)) + 1) + ' 小關（其他小關的紀錄會留著' + (lateDay(fd) ? '，補打要全對才三顆星' : '') + '）' + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
         onclick: function () { startStage(p, fd); } })
       : h('div.advrest', { text: t === 7 ? '這一週的關卡都打完了，下週一有新的限定裝備和新的魔王！' : '今天的關卡打完了，明天再來挑戰第 ' + (t + 1) + ' 天！想多練習可以去「挑戰電腦」。' });
     QF.show(h('div.screen.adv',
@@ -11011,14 +11036,14 @@ window.QF = {};
         h('div.advmain',
           road,
           go,
-          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以再挑戰一次（三小關重打一輪），評分取最高的那一輪。更早沒打到、或沒有三顆星的日子也可以補打，但是補打的那一輪要答對率 100%（全部答對）才有三顆星。' }))),
+          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以補星：每一小關各留答對率最高的那一次，只要重打分數最低的那一小關，不用三小關全部重來。更早沒打到、或沒有三顆星的日子也可以補打，但是補打要三小關都全部答對（100%）才有三顆星；已經全對的小關會留著。' }))),
       gm && gmOpen ? gmCard(p) : null,
       diceCard(p, plan),
       h('div.dim.advrule', { text: '拿到的限定裝備這一週在首頁和平常的對戰也可以穿（到「🎒 道具庫」穿上），週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
   };
 
   // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
-  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet, sceneOf: sceneOf, SCENES: SCENES };
+  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay, stageBest: stageBest, weakStage: weakStage, runKey: runKey, lateKey: lateKey, dayKey: dayKey, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet, sceneOf: sceneOf, SCENES: SCENES };
 })(window.QF);
 
 </script>
