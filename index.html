@@ -924,7 +924,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(42)';
+  QF.VERSION = '2026.12.26(43)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7960,7 +7960,7 @@ window.QF = {};
           btns.push(b); grid.appendChild(b);
         });
         // 聽音題：題目左邊放一顆大喇叭，按了再聽一次（要念的英文不顯示在畫面上）
-        var ear = q.listen ? h('button.spk.big', { text: '🔊', title: '再聽一次', onclick: function () { if (!locked) hear(1, false, true); } }) : null;
+        var ear = q.listen ? h('button.spk.big', { text: '🔊', title: '再聽一次', onclick: function () { if (!locked) hear(2, false); } }) : null;      // 第 43 版：重聽也是正常速度一次、放慢一次（原本只念慢的）
         body.appendChild(h('div.mathrow', ear, q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('div.prompt' + (String(q.prompt).length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
         body.appendChild(grid);
         onKey = function (e) { var k = '1234'.indexOf(e.key); if (e.key.length === 1 && k >= 0 && k < btns.length) { btns[k].click(); e.preventDefault(); } };
@@ -7977,7 +7977,8 @@ window.QF = {};
       // 按 🔊 只再念一次英文（放慢念）。聽音題一定要出聲，所以不看「語音」開關（關掉語音時 QF.nextQuestion 本來就不會出聽音題，這裡是保險）。
       // run＝第幾次播放：按了「再聽一次」，上一次還沒念完的部分就不念了，不會兩段疊在一起。
       var run = 0;
-      // 更新8：第一次照平常的速度念，第二次放慢念（QF.SLOW）；按 🔊 重聽（slow）一律放慢念，結尾的音才聽得清楚。
+      // 更新8：第一次照平常的速度念，第二次放慢念（QF.SLOW），結尾的音才聽得清楚。
+      // 第 43 版（家長 2026-12-26：「英文發音除了慢的，正常速度也要一起念」）：按 🔊 重聽原本只念慢的，改成和出題時一樣——正常速度一次、放慢一次。
       function hear(times, ask, slow) {
         var id = ++run, live = function () { return id === run && alive && !locked && panel.contains(body); };
         var p = ask ? QF.speakThen(q.prompt, 'zh-TW', true) : Promise.resolve();
