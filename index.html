@@ -751,7 +751,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(16)';
+  QF.VERSION = '2026.12.26(17)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5297,9 +5297,34 @@ window.QF = {};
   // 第十版 更新1（家長 2026-12-25：「子狼可以無條件開放所有道具庫。」）：家長的測試角色（本命角色是 QF.TESTER 的那位玩家）
   // 全部道具直接算「已經有」，包含還沒上架的新套裝；不用達標、也沒有「挑道具的機會」這回事。兩個孩子的規則不變。
   QF.freeItems = function (player) { return !!player && player.fighter === (QF.TESTER || 'wolf'); };
+  // 家長直接送給每一位家人的道具（家長 2026-12-26：「練習木刀直接贈送給一家四口」）：不用挑、不佔「挑道具」的次數，一開始就有。
+  QF.GIFTED = ['wp-wood'];
+  // 打贏電腦就送的道具（家長 2026-12-26：「圓木盾只要打敗3次強悍級就可以取得。」）：累積打敗 wins 次 levels 裡的電腦就直接拿到
+  //（比強悍更難的地獄級也算），不用達標、不佔「挑道具」的次數。紀錄：'🏆<道具 id>' 的答對欄＝已經打贏幾次。
+  QF.WIN_GIFTS = [{ item: 'sh-wood', levels: ['hard', 'hell'], wins: 3, text: '強悍級' }];
+  function winCount(player, g) { var r = stats(player)['🏆' + g.item]; return r ? r.r : 0; }
+  // 打贏一場電腦之後呼叫：記一次、滿了就發道具。回傳這一場有進度的那幾項 [{ item, text, n, need, got }]
+  QF.noteWin = function (player, cpu) {
+    player = QF.findPlayer(player.id) || player;
+    if (QF.freeItems(player)) return [];
+    return QF.WIN_GIFTS.filter(function (g) { return g.levels.indexOf(cpu) >= 0 && QF.findItem(g.item) && QF.ownedIds(player).indexOf(g.item) < 0; }).map(function (g) {
+      var it = QF.findItem(g.item);
+      mark(player, '🏆' + g.item, '🏆 打敗「' + g.text + '」電腦的次數（滿 ' + g.wins + ' 次送「' + it.name + '」）');
+      var n = winCount(player, g), got = n >= g.wins;
+      if (got) mark(player, '🎁' + it.id, '🎁 道具（' + nameOf(QF.CATS, it.cat) + '）：' + it.name);
+      return { item: it, text: g.text, n: Math.min(n, g.wins), need: g.wins, got: got };
+    });
+  };
+  // 道具庫裡的說明：還沒拿到的「打贏就送」道具，現在打贏幾次了
+  QF.winGiftNote = function (player) {
+    if (!player || QF.freeItems(player)) return '';
+    return QF.WIN_GIFTS.filter(function (g) { return QF.findItem(g.item) && QF.ownedIds(player).indexOf(g.item) < 0; }).map(function (g) {
+      return '🏆 「' + QF.findItem(g.item).name + '」不用挑：打敗「' + g.text + '」電腦 ' + g.wins + ' 次就送（現在 ' + Math.min(winCount(player, g), g.wins) + '／' + g.wins + '）。';
+    }).join('');
+  };
   QF.ownedIds = function (player) {
     var all = QF.ITEMS.map(function (x) { return x.id; });
-    return QF.freeItems(player) ? all : all.filter(function (id) { return has(player, '🎁' + id); });
+    return QF.freeItems(player) ? all : all.filter(function (id) { return QF.GIFTED.indexOf(id) >= 0 || has(player, '🎁' + id); });
   };
   function unowned(player, list) { var own = QF.ownedIds(player); return list.filter(function (x) { return own.indexOf(x.id) < 0; }); }
   // 這個角色（本命角色）現在穿著什麼：只算真的拿到的道具；沒有主人的角色（長頸鹿、老鼠…）不穿
@@ -5856,7 +5881,7 @@ window.QF = {};
           h('div.wardright',
             h('div.dim', { text: (free ? '測試角色：全部道具都開放，點一下穿上，再點一次脫掉。共 ' + live.length + ' 個。'
               : '點已經有的道具可以穿上，再點一次脫掉。🔒 還沒拿到的道具也可以點一下「試穿」，看看穿在身上的樣子（試穿的不能穿去對戰，也沒有加成）。已經收集 ' + s.owned.length + '／' + live.length + ' 個。') +
-              (s.newSets.length ? '🆕 這一週新上架：' + s.newSets.map(function (n) { return n.name; }).join('、') + '。' : '') + (QF.V7 ? QF.gearRule() + '。' : '') }),
+              QF.winGiftNote(p) +(s.newSets.length ? '🆕 這一週新上架：' + s.newSets.map(function (n) { return n.name; }).join('、') + '。' : '') + (QF.V7 ? QF.gearRule() + '。' : '') }),
             tryRow,
             shelves))));
     }
@@ -6171,7 +6196,8 @@ window.QF = {};
      這裡只用 CSS 決定現在顯示哪一張，battle.js 完全不用改。
    圖放在 art\ 資料夾（公開網站上的同一個資料夾）；家用版（Google 送出的網頁）用公開網站的網址去拿圖。
    圖片的來源、去背方式見 tools\art-cut.ps1。
-   道具：帽子、武器、盾牌、裝飾品另外畫成圖，貼在角色圖的頭上、手上、脖子和背後（下面的 GEAR、ANCH）。衣服和褲子貼不上去，角色維持原本的穿著。
+   道具：帽子、武器、盾牌、裝飾品另外畫成圖，貼在角色圖的頭上、手上、脖子和背後（下面的 GEAR、ANCH）。
+         衣服和褲子貼不上去，要整隻角色「換好衣服」重畫（下面的 OUTFITS、tools\art-outfit.ps1）；還沒畫的組合，角色維持原本的穿著。
          身上有「還沒有道具圖」的帽子、武器、盾牌、裝飾品時，本人、動物型態退回程式畫的角色（道具才看得到）；
          王者型態有自己的造型，一律用圖、不貼道具。QF.ART.dress = 'art'＝一律用圖、'svg'＝穿了道具就用程式畫的。攻防加成都照算。 */
 (function (QF) {
@@ -6472,12 +6498,12 @@ window.QF = {};
     // 2026-12-26 第二批武器（一張圖四把，握柄在下）：木劍短一點；斧頭的握柄在圖的左邊（斧刃朝右＝朝前）
     'wp-wood': { f: 'item-wp-wood', a: 0.285, len: 0.54, ax: 0.50, ay: 0.84 },
     'wp-staff': { f: 'item-wp-staff', a: 0.275, len: 0.68, ax: 0.46, ay: 0.80 },
-    'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, ax: 0.48, ay: 0.80 },
-    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, ax: 0.26, ay: 0.80 },
+    'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, heavy: true, ax: 0.48, ay: 0.80 },
+    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, heavy: true, ax: 0.26, ay: 0.80 },
     // 2026-12-26 第三批武器（弓、彎月大刀、長矛）：弓握在弓弦那一側、整把弓在身體前方（握在弓身中間會擋住臉）；長矛握在中段偏下、比人還高
-    'wp-bow': { f: 'item-wp-bow', a: 0.597, len: 0.60, ax: 0.26, ay: 0.50 },
-    'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, ax: 0.52, ay: 0.80 },
-    'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, ax: 0.50, ay: 0.66 },
+    'wp-bow': { f: 'item-wp-bow', a: 0.597, len: 0.60, aim: true, ax: 0.26, ay: 0.50 },
+    'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, heavy: true, ax: 0.52, ay: 0.80 },
+    'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, heavy: true, ax: 0.50, ay: 0.66 },
     // 2026-12-26 第二批帽子（一張圖四頂，都是平視、看不到帽口內側）：有帽簷的對準「帽身和帽簷交界的中間」，帽簷比頭寬很多（要誇張）
     'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
     'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
@@ -6519,96 +6545,114 @@ window.QF = {};
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
   //   以下三個只給「整顆罩住頭」的道具用（GEAR 裡標 hood＝頭套、face＝臉部有開口的頭套和頭盔），家長 2026-12-26 貼圖要求校正：
   //   hs＝頭套縮放。子狼、意貓的人形是大人比例（頭小、脖子長），照頭寬算出來的頭套像戴了一顆大頭 → 縮成 0.84
+  //   wl＝[圖左緣的高度, 圖右緣的高度]：腰線（原本上衣的下襬），只穿一件衣服或褲子、或上下不同套時沿這條線把兩張圖拼起來（上面的 OUTFITS）
   //   fc＝[臉中心 x, y, 臉寬÷圖高]、sn＝[x0, y0, x1, y1]：嘴巴很長的動物（暴龍）頭套不能照頭頂對，會蓋住眼睛、嘴巴從下面露出來。
   //       改成開口對準 fc（眼睛到嘴巴根部），貼完頭套之後把 sn 這一塊（嘴巴）再畫一次蓋在頭套上面＝嘴巴從開口伸出來
   var ANCH = {
-    'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, 0] },
-    'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68] },
-    'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, -30] },
-    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], hn: [0.93, 0.39, 0] },
-    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], hn: [0.94, 0.415, 68] },
-    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], hn: [0.93, 0.33, 30] },
-    'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, 0] },
-    'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68] },
-    'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, -30] },
-    'deer-beast-idle': { hd: [0.53, 0.20, 0.25, 0], hn: [0.90, 0.355, 0] },
-    'deer-beast-atk': { hd: [0.34, 0.26, 0.27, -5], hn: [0.73, 0.53, 60] },
-    'deer-beast-hit': { hd: [0.60, 0.24, 0.25, 8], hn: [0.165, 0.315, -30] },
-    'wolf-human-idle': { hd: [0.53, 0.125, 0.17, 0], hn: [0.845, 0.29, -8], hs: 0.84 },
-    'wolf-human-atk': { hd: [0.455, 0.13, 0.17, 0], hn: [0.93, 0.27, 68], hs: 0.84 },
-    'wolf-human-hit': { hd: [0.255, 0.13, 0.17, -12], hn: [0.90, 0.26, 35], hs: 0.84 },
-    'wolf-beast-idle': { hd: [0.565, 0.19, 0.26, 0], hn: [0.90, 0.33, -8] },
-    'wolf-beast-atk': { hd: [0.48, 0.20, 0.26, 0], hn: [0.90, 0.315, 60] },
-    'wolf-beast-hit': { hd: [0.385, 0.19, 0.26, -10], hn: [0.915, 0.355, 35] },
-    'cat-human-idle': { hd: [0.525, 0.13, 0.18, 0], hn: [0.845, 0.285, -8], hs: 0.84 },
-    'cat-human-atk': { hd: [0.475, 0.13, 0.18, 0], hn: [0.92, 0.27, 68], hs: 0.84 },
-    'cat-human-hit': { hd: [0.26, 0.135, 0.18, -12], hn: [0.91, 0.255, 35], hs: 0.84 },
-    'cat-beast-idle': { hd: [0.58, 0.17, 0.21, 0], hn: [0.875, 0.295, -8] },
-    'cat-beast-atk': { hd: [0.515, 0.17, 0.21, 0], hn: [0.93, 0.29, 68] },
-    'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, 35] },
+    'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, -40], wl: [0.665, 0.665] },
+    'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68], wl: [0.675, 0.675] },
+    'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, 48], wl: [0.49, 0.80] },
+    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], hn: [0.93, 0.39, -40], wl: [0.672, 0.672] },
+    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], hn: [0.94, 0.415, 68], wl: [0.68, 0.68] },
+    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], hn: [0.93, 0.33, -48], wl: [0.71, 0.57] },      // 被打時身體往後仰，下襬是斜的
+    'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, -40], wl: [0.56, 0.56] },
+    'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68], wl: [0.585, 0.585] },
+    'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, 48], wl: [0.42, 0.68] },
+    'deer-beast-idle': { hd: [0.53, 0.20, 0.25, 0], hn: [0.90, 0.355, -40], wl: [0.56, 0.56] },
+    'deer-beast-atk': { hd: [0.34, 0.26, 0.27, -5], hn: [0.73, 0.53, 60], wl: [0.665, 0.635] },
+    'deer-beast-hit': { hd: [0.60, 0.24, 0.25, 8], hn: [0.165, 0.315, 48], wl: [0.41, 0.67] },
+    'wolf-human-idle': { hd: [0.53, 0.125, 0.17, 0], hn: [0.845, 0.29, -40], hs: 0.84, wl: [0.555, 0.555] },
+    'wolf-human-atk': { hd: [0.455, 0.13, 0.17, 0], hn: [0.93, 0.27, 68], hs: 0.84, wl: [0.55, 0.55] },
+    'wolf-human-hit': { hd: [0.255, 0.13, 0.17, -12], hn: [0.90, 0.26, -48], hs: 0.84, wl: [0.60, 0.47] },
+    'wolf-beast-idle': { hd: [0.565, 0.19, 0.26, 0], hn: [0.90, 0.33, -40], wl: [0.66, 0.66] },
+    'wolf-beast-atk': { hd: [0.48, 0.20, 0.26, 0], hn: [0.90, 0.315, 60], wl: [0.67, 0.67] },
+    'wolf-beast-hit': { hd: [0.385, 0.19, 0.26, -10], hn: [0.915, 0.355, -48], wl: [0.71, 0.53] },
+    'cat-human-idle': { hd: [0.525, 0.13, 0.18, 0], hn: [0.845, 0.285, -40], hs: 0.84, wl: [0.555, 0.555] },
+    'cat-human-atk': { hd: [0.475, 0.13, 0.18, 0], hn: [0.92, 0.27, 68], hs: 0.84, wl: [0.555, 0.555] },
+    'cat-human-hit': { hd: [0.26, 0.135, 0.18, -12], hn: [0.91, 0.255, -48], hs: 0.84, wl: [0.60, 0.47] },
+    'cat-beast-idle': { hd: [0.58, 0.17, 0.21, 0], hn: [0.875, 0.295, -40], wl: [0.555, 0.555] },
+    'cat-beast-atk': { hd: [0.515, 0.17, 0.21, 0], hn: [0.93, 0.29, 68], wl: [0.555, 0.555] },
+    'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, -48], wl: [0.60, 0.54] },
     // 2026-12-26 大象、老鼠、暴龍（家長：「幫這三隻補上道具的定位點」）。暴龍動物型態的頭是橫長的，頭寬取「頭頂那一段」的寬，帽子才不會太大
-    'elephant-human-idle': { hd: [0.49, 0.19, 0.36, 0], hn: [0.90, 0.37, 0] },
+    'elephant-human-idle': { hd: [0.49, 0.19, 0.36, 0], hn: [0.90, 0.37, -40] },
     'elephant-human-atk': { hd: [0.48, 0.19, 0.36, 0], hn: [0.87, 0.38, 68] },
-    'elephant-human-hit': { hd: [0.30, 0.20, 0.34, -10], hn: [0.885, 0.375, 35] },
-    'elephant-beast-idle': { hd: [0.51, 0.19, 0.34, 0], hn: [0.90, 0.35, 0] },
+    'elephant-human-hit': { hd: [0.30, 0.20, 0.34, -10], hn: [0.885, 0.375, -48] },
+    'elephant-beast-idle': { hd: [0.51, 0.19, 0.34, 0], hn: [0.90, 0.35, -40] },
     'elephant-beast-atk': { hd: [0.46, 0.21, 0.35, 0], hn: [0.92, 0.35, 68] },
-    'elephant-beast-hit': { hd: [0.42, 0.16, 0.34, -15], hn: [0.93, 0.35, 35] },
-    'mouse-human-idle': { hd: [0.61, 0.26, 0.38, 0], hn: [0.90, 0.485, 0] },
+    'elephant-beast-hit': { hd: [0.42, 0.16, 0.34, -15], hn: [0.93, 0.35, -48] },
+    'mouse-human-idle': { hd: [0.61, 0.26, 0.38, 0], hn: [0.90, 0.485, -40] },
     'mouse-human-atk': { hd: [0.51, 0.27, 0.40, 0], hn: [0.90, 0.44, 68] },
-    'mouse-human-hit': { hd: [0.47, 0.28, 0.40, -10], hn: [0.915, 0.39, 35] },
-    'mouse-beast-idle': { hd: [0.68, 0.27, 0.32, 0], hn: [0.92, 0.485, 0] },
+    'mouse-human-hit': { hd: [0.47, 0.28, 0.40, -10], hn: [0.915, 0.39, -48] },
+    'mouse-beast-idle': { hd: [0.68, 0.27, 0.32, 0], hn: [0.92, 0.485, -40] },
     'mouse-beast-atk': { hd: [0.60, 0.29, 0.33, 0], hn: [0.93, 0.45, 68] },
-    'mouse-beast-hit': { hd: [0.51, 0.31, 0.34, -12], hn: [0.92, 0.41, 35] },
-    'trex-human-idle': { hd: [0.63, 0.23, 0.36, 0], hn: [0.89, 0.45, 0] },
+    'mouse-beast-hit': { hd: [0.51, 0.31, 0.34, -12], hn: [0.92, 0.41, -48] },
+    'trex-human-idle': { hd: [0.63, 0.23, 0.36, 0], hn: [0.89, 0.45, -40] },
     'trex-human-atk': { hd: [0.73, 0.255, 0.36, 0], hn: [0.84, 0.56, 68] },
-    'trex-human-hit': { hd: [0.29, 0.255, 0.36, -12], hn: [0.81, 0.395, 35] },
-    'trex-beast-idle': { hd: [0.62, 0.17, 0.31, 0], hn: [0.905, 0.42, 0], fc: [0.70, 0.19, 0.33], sn: [0.71, 0.12, 1.05, 0.40] },
+    'trex-human-hit': { hd: [0.29, 0.255, 0.36, -12], hn: [0.81, 0.395, -48] },
+    'trex-beast-idle': { hd: [0.62, 0.17, 0.31, 0], hn: [0.905, 0.42, -40], fc: [0.70, 0.19, 0.33], sn: [0.71, 0.12, 1.05, 0.40] },
     'trex-beast-atk': { hd: [0.66, 0.18, 0.31, 0], hn: [0.78, 0.55, 68], fc: [0.69, 0.19, 0.37], sn: [0.71, 0.14, 1.05, 0.50] },
-    'trex-beast-hit': { hd: [0.41, 0.165, 0.31, -15], hn: [0.82, 0.37, 35], fc: [0.47, 0.20, 0.33], sn: [0.48, 0.13, 0.80, 0.38] },
+    'trex-beast-hit': { hd: [0.41, 0.165, 0.31, -15], hn: [0.82, 0.37, -48], fc: [0.47, 0.20, 0.33], sn: [0.48, 0.13, 0.80, 0.38] },
     // 2026-12-26 第二批角色
-    'lion-beast-idle': { hd: [0.60, 0.19, 0.34, 0], hn: [0.91, 0.40, 0] },
+    'lion-beast-idle': { hd: [0.60, 0.19, 0.34, 0], hn: [0.91, 0.40, -40] },
     'lion-beast-atk': { hd: [0.57, 0.23, 0.34, 0], hn: [0.92, 0.40, 68] },
-    'lion-beast-hit': { hd: [0.40, 0.18, 0.34, -12], hn: [0.87, 0.40, 35] },
-    'giraffe-beast-idle': { hd: [0.60, 0.20, 0.27, 0], hn: [0.90, 0.39, 0] },
+    'lion-beast-hit': { hd: [0.40, 0.18, 0.34, -12], hn: [0.87, 0.40, -48] },
+    'giraffe-beast-idle': { hd: [0.60, 0.20, 0.27, 0], hn: [0.90, 0.39, -40] },
     'giraffe-beast-atk': { hd: [0.57, 0.20, 0.27, 0], hn: [0.92, 0.38, 68] },
-    'giraffe-beast-hit': { hd: [0.39, 0.18, 0.27, -10], hn: [0.88, 0.38, 35] },
-    'pig-beast-idle': { hd: [0.52, 0.16, 0.36, 0], hn: [0.90, 0.37, 0] },
+    'giraffe-beast-hit': { hd: [0.39, 0.18, 0.27, -10], hn: [0.88, 0.38, -48] },
+    'pig-beast-idle': { hd: [0.52, 0.16, 0.36, 0], hn: [0.90, 0.37, -40] },
     'pig-beast-atk': { hd: [0.50, 0.19, 0.36, 0], hn: [0.91, 0.36, 68] },
-    'pig-beast-hit': { hd: [0.36, 0.16, 0.36, -12], hn: [0.88, 0.37, 35] },
-    'shark-beast-idle': { hd: [0.56, 0.17, 0.35, 0], hn: [0.91, 0.33, 0] },
+    'pig-beast-hit': { hd: [0.36, 0.16, 0.36, -12], hn: [0.88, 0.37, -48] },
+    'shark-beast-idle': { hd: [0.56, 0.17, 0.35, 0], hn: [0.91, 0.33, -40] },
     'shark-beast-atk': { hd: [0.55, 0.20, 0.35, 0], hn: [0.92, 0.335, 68] },
-    'shark-beast-hit': { hd: [0.41, 0.15, 0.35, -12], hn: [0.91, 0.32, 35] },
+    'shark-beast-hit': { hd: [0.41, 0.15, 0.35, -12], hn: [0.91, 0.32, -48] },
     // 鱷魚的嘴巴很長，和暴龍一樣要 fc、sn
-    'croc-beast-idle': { hd: [0.55, 0.13, 0.30, 0], hn: [0.92, 0.30, 0], fc: [0.62, 0.17, 0.33], sn: [0.63, 0.10, 1.05, 0.33] },
+    'croc-beast-idle': { hd: [0.55, 0.13, 0.30, 0], hn: [0.92, 0.30, -40], fc: [0.62, 0.17, 0.33], sn: [0.63, 0.10, 1.05, 0.33] },
     'croc-beast-atk': { hd: [0.515, 0.14, 0.30, 0], hn: [0.92, 0.29, 68], fc: [0.58, 0.18, 0.34], sn: [0.59, 0.10, 0.84, 0.38] },
-    'croc-beast-hit': { hd: [0.36, 0.14, 0.30, -10], hn: [0.88, 0.33, 35], fc: [0.42, 0.17, 0.33], sn: [0.43, 0.10, 0.74, 0.33] },
-    'unicorn-beast-idle': { hd: [0.56, 0.19, 0.30, 0], hn: [0.92, 0.40, 0] },
+    'croc-beast-hit': { hd: [0.36, 0.14, 0.30, -10], hn: [0.88, 0.33, -48], fc: [0.42, 0.17, 0.33], sn: [0.43, 0.10, 0.74, 0.33] },
+    'unicorn-beast-idle': { hd: [0.56, 0.19, 0.30, 0], hn: [0.92, 0.40, -40] },
     'unicorn-beast-atk': { hd: [0.59, 0.19, 0.30, 0], hn: [0.91, 0.38, 68] },
-    'unicorn-beast-hit': { hd: [0.41, 0.22, 0.30, -8], hn: [0.91, 0.41, 35] },
+    'unicorn-beast-hit': { hd: [0.41, 0.22, 0.30, -8], hn: [0.91, 0.41, -48] },
     // 第二批角色的本人型態（都是大頭卡通小孩，頭大約佔身高的四成）
-    'lion-human-idle': { hd: [0.60, 0.22, 0.38, 0], hn: [0.90, 0.455, 0] },
+    'lion-human-idle': { hd: [0.60, 0.22, 0.38, 0], hn: [0.90, 0.455, -40] },
     'lion-human-atk': { hd: [0.62, 0.25, 0.38, 6], hn: [0.94, 0.475, 68] },
-    'lion-human-hit': { hd: [0.315, 0.225, 0.38, -12], hn: [0.78, 0.40, 35] },
-    'giraffe-human-idle': { hd: [0.585, 0.235, 0.36, 0], hn: [0.89, 0.445, 0] },
+    'lion-human-hit': { hd: [0.315, 0.225, 0.38, -12], hn: [0.78, 0.40, -48] },
+    'giraffe-human-idle': { hd: [0.585, 0.235, 0.36, 0], hn: [0.89, 0.445, -40] },
     'giraffe-human-atk': { hd: [0.625, 0.27, 0.36, 6], hn: [0.945, 0.48, 68] },
-    'giraffe-human-hit': { hd: [0.345, 0.24, 0.36, -12], hn: [0.775, 0.40, 35] },
-    'pig-human-idle': { hd: [0.60, 0.235, 0.37, 0], hn: [0.905, 0.45, 0] },
+    'giraffe-human-hit': { hd: [0.345, 0.24, 0.36, -12], hn: [0.775, 0.40, -48] },
+    'pig-human-idle': { hd: [0.60, 0.235, 0.37, 0], hn: [0.905, 0.45, -40] },
     'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68] },
-    'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, 35] },
-    'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, 0] },
+    'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48] },
+    'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, -40] },
     'shark-human-atk': { hd: [0.63, 0.275, 0.36, 6], hn: [0.945, 0.485, 68] },
-    'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, 35] },
-    'croc-human-idle': { hd: [0.60, 0.25, 0.36, 0], hn: [0.905, 0.445, 0] },
+    'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, -48] },
+    'croc-human-idle': { hd: [0.60, 0.25, 0.36, 0], hn: [0.905, 0.445, -40] },
     'croc-human-atk': { hd: [0.62, 0.28, 0.36, 6], hn: [0.94, 0.47, 68] },
-    'croc-human-hit': { hd: [0.32, 0.235, 0.36, -12], hn: [0.775, 0.40, 35] },
-    'unicorn-human-idle': { hd: [0.645, 0.265, 0.33, 0], hn: [0.89, 0.46, 0] },
+    'croc-human-hit': { hd: [0.32, 0.235, 0.36, -12], hn: [0.775, 0.40, -48] },
+    'unicorn-human-idle': { hd: [0.645, 0.265, 0.33, 0], hn: [0.89, 0.46, -40] },
     'unicorn-human-atk': { hd: [0.655, 0.265, 0.33, 6], hn: [0.93, 0.475, 68] },
-    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, 35] }
+    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, -48] }
   };
-  QF.ART.gear = GEAR; QF.ART.anchors = ANCH;      // 測試頁調位置用
+  // ---------- 衣服、褲子：整隻角色「換好衣服」重畫一次的圖 ----------
+  // 衣服不像帽子可以貼一張圖上去（每個姿勢的身體都不一樣），所以做法是：把角色的三姿勢圖交給繪圖模型「只改衣服、其他不動」，
+  // 改回來的圖和原圖逐點對齊，再用 tools\art-outfit.ps1 照原本的裁切框切好。檔名 art\of-<角色>-<型態>-<套裝>-<idle|atk|hit>.webp。
+  // OUTFITS：'<角色>-<型態>' → 已經畫好的套裝（js\items.js 的 set）。每畫好一套就在這裡加一個字；沒列的組合照舊不顯示（角色穿原本的衣服）。
+  //   上衣和褲子是同一套 → 整張換成那一套的圖。
+  //   只穿其中一件、或上衣褲子不同套 → 沿「腰線」切開：腰線以上用上衣那一套的圖、以下用褲子那一套的圖，沒有圖的那一半用原圖。
+  //   腰線寫在下面 ANCH 的 wl＝[圖左緣的高度, 圖右緣的高度]（圖高的幾成），沿著原本上衣的下襬；沒有 wl 的姿勢只在整套時顯示。
+  //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
+  // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
+  var OUTFITS = {
+    'tiger-human': ['xmas'], 'tiger-beast': ['xmas'],
+    'deer-human': ['xmas'], 'deer-beast': ['xmas'],
+    'wolf-human': ['xmas'], 'wolf-beast': ['xmas'],
+    'cat-human': ['xmas'], 'cat-beast': ['xmas']
+  };
+  var OF_M = 0.05;
+  QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
 
   function wearOf(id, opt) { return opt.wear !== undefined ? opt.wear : (QF.wearOf ? QF.wearOf(id) : null); }
-  // 身上穿的東西，圖片角色畫不畫得出來：帽子、武器、盾牌、裝飾品都要有道具圖（GEAR）；衣服和褲子先不管——角色維持原本的穿著，加成照算。
+  // 身上穿的東西，圖片角色畫不畫得出來：帽子、武器、盾牌、裝飾品都要有道具圖（GEAR）；
+  // 衣服和褲子不列入判斷——有畫好的套裝圖（OUTFITS）就顯示，沒有就維持角色原本的穿著，加成照算。
   // 只要有一件畫不出來，就退回原本程式畫的角色（道具才看得到）。
   function fits(set, wear) {
     return Object.keys(wear || {}).every(function (cat) {
@@ -6641,6 +6685,33 @@ window.QF = {};
         '" preserveAspectRatio="xMidYMid meet"/>' : '';
     }
     var wp = wear.weapon && GEAR[wear.weapon.id], hat = wear.hat && GEAR[wear.hat.id];
+    // 把角色圖的某一圈（圓心 cx, cy、半徑 r，柔邊）再畫一次蓋在已經貼上去的道具上面＝那個部位在道具「前面」
+    function patch(cx, cy, r) {
+      var id = 'qf-pt' + (++seq);
+      return '<filter id="' + id + 'f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="' + (r * 0.14).toFixed(1) + '"/></filter><mask id="' + id + '" maskUnits="userSpaceOnUse" x="' +
+        (x - 0.2 * w).toFixed(1) + '" y="' + (y - 0.2 * h).toFixed(1) + '" width="' + (1.4 * w).toFixed(1) + '" height="' + (1.4 * h).toFixed(1) + '"><circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+        '" r="' + r.toFixed(1) + '" fill="#fff" filter="url(#' + id + 'f)"/></mask><g mask="url(#' + id + ')">' + body(p, set, wear, x, y, w, h) + '</g>';
+    }
+    // 第 17 版 武器（家長 2026-12-26）：
+    //   「所有的武器大小都"至少"要跟道虎的人型版一樣高；重型武器"至少"都要跟子狼的人型版一樣高」
+    //     → 長度有下限：一般武器＝道虎人形的身高、重型武器（GEAR 標 heavy：木槌、戰斧、大刀、長矛）＝子狼人形的身高
+    //   「站著拿武器，武器應該往左角度轉到10~11點鐘方向」「人往後倒，斧頭(武)器都應該是往後倒」
+    //     → 站姿、被打的姿勢，武器都往背後斜（ANCH 的 hn 第三個數字是負的；原圖面向左的姿勢是正的）。往後斜會經過頭，
+    //       所以武器先畫、再把「頭」那一圈蓋回去＝武器從頭的後面伸出去，像扛在肩上，不會擋住臉；帽子在武器之後畫，一樣在武器前面
+    //   「手握武器的位置跟武器傾角都要再校正精準」→ 最後把「拳頭」那一小圈也蓋回去：握柄從拳頭下面穿進去、上面穿出來＝真的握著
+    //       拳頭半徑＝頭寬的 fr 倍（an.fr，預設 0.2）
+    var fist = '';
+    if (!back && wp && an.hn) {
+      var hx = x + an.hn[0] * w, hy = y + an.hn[1] * h, wl = Math.max(wp.len * sh, wp.heavy ? SPRITES.wolf.human.h : SPRITES.tiger.human.h);
+      // 弓（GEAR 標 aim）拿在身體前面、不繞到頭後面；出招（飛踢、出拳）時的角度和站姿一樣（家長 2026-12-26：「飛踢時拿弓的角度跟正常站立時一樣就可以」）
+      var lean = p.flip ? an.hn[2] > 0 : an.hn[2] < 0, ia = ANCH[set.idle.f],
+        rot = !wp.aim ? an.hn[2] : 0.3 * (lean || !ia || !ia.hn ? an.hn[2] : (p.flip ? -1 : 1) * ia.hn[2]);      // 弓只微微往後仰（往後扛會擋住臉）
+      s += put(wp, hx, hy, wl * wp.a, rot);
+      if (an.hd && lean && !wp.aim) s += patch(x + an.hd[0] * w, y + an.hd[1] * h, 0.66 * an.hd[2] * h);
+      // 家長 2026-12-26 看過之後：「拳頭藏在武器後方會更像」→ 預設不把拳頭蓋回去（握柄蓋住拳頭）；個別姿勢要蓋才在 ANCH 寫 fr
+      var fr = (an.fr || 0) * (an.hd ? an.hd[2] : 0.3) * h;
+      if (fr > 0) fist = patch(hx, hy, fr * 0.9);
+    }
     if (hat && an.hd) {
       var hp = hat.face && an.fc ? an.fc : an.hd;
       var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1), r = an.hd[3] * Math.PI / 180;
@@ -6665,9 +6736,7 @@ window.QF = {};
       if (!an.sd && an.hd) sp[1] = Math.max(sp[1], an.hd[1] + 0.5 * an.hd[2] + 0.30 * shd.sz * sh / h);
       s += put(shd, x + sp[0] * w, y + sp[1] * h, shd.sz * sh * shd.a, sp[2] || 0);
     }
-    // 武器畫在帽子上面（後畫）：武器放大之後會伸到頭旁邊，不能被帽子蓋住
-    if (wp && an.hn) s += put(wp, x + an.hn[0] * w, y + an.hn[1] * h, wp.len * sh * wp.a, an.hn[2]);
-    return s;
+    return s + fist;      // 拳頭最後蓋回去（在武器、盾牌的上面）
     // 裝飾品都掛在「脖子」附近：脖子＝頭的中心沿著頭的方向往下 0.46 個頭寬（an.nk＝[x, y] 可以另外指定）。
     // 大小用 U 當單位：U＝脖子到肩膀大概多寬。大頭的卡通小孩用「身體高度的三分之一」、大人比例的（子狼、意貓人形）用「0.8 個頭寬」，取小的那個
     //   g.w＝道具寬是幾個 U；g.down＝從脖子往下移幾成身體高度；g.out＝往背後移幾個 U（披風、翅膀要從背後露出來）
@@ -6684,8 +6753,29 @@ window.QF = {};
     var h = set.h * (p.k || 1), w = h * p.a, x = 100 - w / 2 + (p.dx || 0), y = 270 - h + (p.dy || 0);
     // 規矩：原圖一律「面向右」。畫出來面向左的那一張標 flip: true，在這裡左右翻面（以圖的中心為軸，位置不變）；貼上去的道具跟著一起翻
     var tf = p.flip ? ' transform="translate(' + (2 * x + w).toFixed(1) + ',0) scale(-1,1)"' : '';
-    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + '<image href="' + src(p, set) + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
-      '" preserveAspectRatio="xMidYMid meet"/>' + gearOn(p, set, wear, x, y, w, h, set.h) + '</g>';
+    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + body(p, set, wear, x, y, w, h) + gearOn(p, set, wear, x, y, w, h, set.h) + '</g>';
+  }
+  // 角色本體：平常就是那一張姿勢圖；穿了有畫好的衣服、褲子（OUTFITS）時換成／拼上那一套的圖
+  function body(p, set, wear, x, y, w, h) {
+    function pic(u, bx, by, bw, bh, clip) {
+      return '<image href="' + u + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '"' + (clip ? ' clip-path="url(#' + clip + ')"' : '') +
+        ' preserveAspectRatio="xMidYMid meet"/>';
+    }
+    var plain = pic(src(p, set), x, y, w, h), m = /^(.+)-(idle|atk|hit)$/.exec(p.f), list = m && OUTFITS[m[1]];
+    if (!wear || !list) return plain;
+    function of(it) { var u = it && it.set && list.indexOf(it.set) >= 0 ? src({ f: 'of-' + m[1] + '-' + it.set + '-' + m[2] }, set) : ''; return u ? { set: it.set, u: u } : null; }
+    var top = of(wear.top), bot = of(wear.pants), e = OF_M * h, an = ANCH[p.f];
+    function outfit(o, clip) { return pic(o.u, x - e, y - e, w + 2 * e, h + 2 * e, clip); }
+    if (!top && !bot) return plain;
+    if (top && bot && top.set === bot.set) return outfit(top);
+    if (!an || !an.wl) return plain;
+    // 沿腰線切成上下兩半，各畫一張（上半＝上衣那一套或原圖、下半＝褲子那一套或原圖）。下半先畫、往上多留一點，接縫才不會透出一條線
+    var id = 'qf-of' + (++seq), xa = x - e - 2, xb = x + w + e + 2, ya = y - e - 2, yb = y + h + e + 2;
+    function yAt(px) { return y + (an.wl[0] + (an.wl[1] - an.wl[0]) * (px - x) / w) * h; }
+    function poly(pts) { return pts.map(function (v) { return v.toFixed(1); }).join(' '); }
+    return '<clipPath id="' + id + 'a"><polygon points="' + poly([xa, ya, xb, ya, xb, yAt(xb), xa, yAt(xa)]) + '"/></clipPath>' +
+      '<clipPath id="' + id + 'b"><polygon points="' + poly([xa, yAt(xa) - 1, xb, yAt(xb) - 1, xb, yb, xa, yb]) + '"/></clipPath>' +
+      (bot ? outfit(bot, id + 'b') : pic(src(p, set), x, y, w, h, id + 'b')) + (top ? outfit(top, id + 'a') : pic(src(p, set), x, y, w, h, id + 'a'));
   }
   // battle.js 會去找這些部位做小動作（搖尾巴、甩頭、換手）；圖片角色沒有分部位，放空的群組讓它找得到、動了也沒影響
   var EMPTY = ['f-back', 'f-tail', 'f-armB', 'f-legs', 'f-body', 'f-head', 'f-armF f-guard', 'f-armF f-punch'].map(function (c) { return '<g class="' + c + '"></g>'; }).join('');
@@ -9012,6 +9102,8 @@ window.QF = {};
         var n = s.log.length, ok = s.log.filter(function (x) { return x.ok; }).length;
         // 道具庫：先記下這一場完整對戰的正確率有沒有過關，再看有沒有達標、該不該發道具；還沒到就顯示進度（陪玩的那一邊不算）
         var items = !s.guest && QF.claimItems, gifts = 0, daily = null;   // gifts＝這一場新得到幾次「挑道具」的機會
+        // 第 17 版：打贏電腦就送的道具（圓木盾＝打敗 3 次強悍級，QF.WIN_GIFTS）。要在 itemStatus 之前記，剛拿到的才會算進「已經有」
+        var wins = items && cfg.mode === 'cpu' && S[w] === s && QF.noteWin ? QF.noteWin(s.player, cfg.cpu) : [];
         if (items) { QF.noteMatch(s.player, n, ok); gifts = QF.claimItems(s.player); daily = QF.itemStatus(s.player); }
         var avg = n ? s.log.reduce(function (a, x) { return a + x.ms; }, 0) / n / 1000 : 0;
         var seen = {}, wrong = [];
@@ -9024,6 +9116,10 @@ window.QF = {};
           s.learned.length ? h('div.wrongs', h('b', { text: '按了「還沒學到」、當場學的題目：' }), h('ul', s.learned.map(function (t) { return h('li', { text: t }); }))) : null,
           gifts ? h('div.giftgot', h('div.itempic.ticket', { text: '🎟' }),
             h('b', { text: '🎁 可以挑 ' + gifts + ' 件新道具！到主選單的「道具庫」自己挑。' })) : null,
+          wins.map(function (g) {
+            return g.got ? h('div.giftgot', h('b', { text: '🏆 打敗「' + g.text + '」電腦 ' + g.need + ' 次，得到「' + g.item.name + '」！到主選單的「道具庫」穿上它。' }))
+              : h('div.giftline', { text: '🏆 打敗「' + g.text + '」電腦 ' + g.n + '／' + g.need + ' 次，再贏 ' + (g.need - g.n) + ' 次就送「' + g.item.name + '」。' });
+          }),
           daily ? h('div.giftline', { text: QF.itemLine(daily, !!gifts) }) : null);
       });
       QF.sfx('win');
