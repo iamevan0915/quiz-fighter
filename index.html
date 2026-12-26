@@ -187,6 +187,9 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .itemname { font-size: 12px; font-weight: 800; text-align: center; line-height: 1.25; }
 .itemtag { position: absolute; top: -8px; right: -6px; padding: 1px 7px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 11px; font-weight: 900; border: 2px solid var(--ol); }
 .itemtag.nexttag { background: var(--yellow); color: #15132e; }
+.itemnoart { font-size: 11px; font-weight: 800; color: #9a5b00; line-height: 1.2; }
+.card.noartcard { width: 100%; gap: 6px; border-color: #ffb454; align-items: flex-start; }
+.card.noartcard b { font-size: 15px; color: #ffb454; }
 /* 第 7 版 道具加成：道具上的小字（⚔+2、🛡+1）、「上週拿到的」星星標記、現在的加成卡片、對戰畫面血條下的加成 */
 .itempow { font-size: 11px; font-weight: 900; color: #5a4fb0; line-height: 1; }
 .itembtn.nohave .itempow { color: var(--dim); }
@@ -906,7 +909,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(29)';
+  QF.VERSION = '2026.12.26(30)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6075,6 +6078,13 @@ window.QF = {};
           ? '🎟 「' + QF.findItem(arm).name + '」可以挑：再點它一次就真的拿到（挑了就不能換）。只是看看的話，按下面的「脫掉試穿的」。'
           : '只是先看看樣子：' + (trying.some(function (it) { return s.owned.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，點一下道具就可以真的穿上。') }),
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
+      // 第 30 版：衣服、褲子要整隻角色重畫才看得到（js\art.js 的 OUTFITS）；還沒畫的那幾件穿上去外觀不變，在這裡講清楚，免得以為壞掉
+      var noArt = function (x) { return !!(x && QF.ART && QF.ART.drawn && !QF.ART.drawn(p.fighter, x)); };
+      var plainNow = [look.top, look.pants].filter(noArt), drawnSets = [];
+      if (plainNow.length) ['human', 'beast'].forEach(function (f) { (QF.ART.outfits[p.fighter + '-' + f] || []).forEach(function (st) { if (drawnSets.indexOf(st) < 0) drawnSets.push(st); }); });
+      var noArtCard = plainNow.length ? h('div.card.noartcard',
+        h('b', { text: '🎨 造型還在畫：' + plainNow.map(function (x) { return x.name; }).join('、') }),
+        h('span.gtext', { text: '穿上去加成照算，只是角色的外觀先維持原本的衣服。' + (drawnSets.length ? '已經畫好、穿了看得到的有：' + drawnSets.map(function (st) { return nameOf(QF.SETS, st); }).join('、') + '。' : '') })) : null;
       var tryRow = h('div.tryrow', h('span.glabel', { text: '👀 試穿整套：' }), (free ? QF.SETS : liveSets()).map(function (st2) {
         var items = setItems(st2[0]), all = items.length > 0 && items.every(function (it) { return tryOn[it.cat] === it.id; });
         return items.length ? h('button.btn.sm' + (all ? '.cyan' : ''), { text: st2[1].replace('套裝', ''), title: '試穿' + st2[1], onclick: function () { trySet(st2[0]); } }) : null;
@@ -6089,11 +6099,12 @@ window.QF = {};
             var tried = !on && tryOn[it.cat] === it.id;      // 這一件正在試穿（左邊的角色穿著它）
             // 點一下：已經有的＝穿上／脫掉；可以挑的＝挑（要點兩次）；還沒拿到的＝試穿／脫掉試穿
             return h('button.itembtn' + (on ? '.on' : '') + (have ? '' : '.nohave') + (open ? '.canpick' : '') + (armed ? '.armed' : '') + (lastWk ? '.fresh' : '') + (tried ? '.trying' : ''),
-              { title: (have ? (on ? '脫掉' : '穿上') : open ? '挑這一件：' : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : ''),
+              { title: (have ? (on ? '脫掉' : '穿上') : open ? '挑這一件：' : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : '') + (noArt(it) ? '・造型還在畫，穿上去外觀先不變' : ''),
                 onclick: function () { if (have) toggle(it); else if (open) choose(it); else tryIt(it); } },
               h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: (have || open ? '' : '🔒 ') + (fresh ? '🆕 ' : '') + it.name }),
               pow ? h('span.itempow', { text: pow + (lastWk && it.cat === 'weapon' ? '+' + G.freshAtk : '') }) : null,
               lastWk ? h('span.itemstar', { text: '⭐上週' }) : null,
+              noArt(it) ? h('span.itemnoart', { text: '🎨 造型繪製中' }) : null,
               on ? h('span.itemtag', { text: '穿著' }) : armed ? h('span.itemtag', { text: '再點一次！' }) : tried ? h('span.itemtag.trytag', { text: '試穿中' }) : open ? h('span.itemtag.nexttag', { text: '可以挑' }) : null);
           })));
       });
@@ -6110,6 +6121,7 @@ window.QF = {};
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }),
             tryCard,
+            noArtCard,
             freeCard,
             note ? h('div.msg', { text: note }) : null,
             ticket,
@@ -6887,6 +6899,12 @@ window.QF = {};
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
+  // 第 30 版：這個角色穿這件衣服／褲子，圖片角色畫不畫得出來（道具庫用來標「造型還在畫」）。
+  //   不是衣服褲子、或這個角色不是用圖畫的（程式畫的角色每一件都畫得出來），都算畫得出來。
+  QF.ART.drawn = function (fid, it) {
+    if (!it || (it.cat !== 'top' && it.cat !== 'pants') || !QF.artOf || !(QF.artOf(fid, 'beast') || QF.artOf(fid, 'human'))) return true;
+    return ['human', 'beast'].some(function (f) { return (OUTFITS[fid + '-' + f] || []).indexOf(it.set) >= 0; });
+  };
 
   function wearOf(id, opt) { return opt.wear !== undefined ? opt.wear : (QF.wearOf ? QF.wearOf(id) : null); }
   // 身上穿的東西，圖片角色畫不畫得出來：帽子、武器、盾牌、裝飾品都要有道具圖（GEAR）；
