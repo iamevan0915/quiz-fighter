@@ -198,6 +198,7 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 /* 第 7 版 道具加成：道具上的小字（⚔+2、🛡+1）、「上週拿到的」星星標記、現在的加成卡片、對戰畫面血條下的加成 */
 .itempow { font-size: 11px; font-weight: 900; color: #5a4fb0; line-height: 1; }
 .itembtn.nohave .itempow { color: var(--dim); }
+.itemup { font-size: 11px; font-weight: 900; color: #0a7d3c; background: #c9f7d8; padding: 0 5px; border-radius: 999px; line-height: 1.3; }
 .itembtn.fresh { border-color: #ff9f1c; box-shadow: 0 0 0 3px #ffd23f, 0 0 14px 2px rgba(255, 210, 63, .75); }
 .itemstar { position: absolute; top: -8px; left: -6px; padding: 1px 6px; border-radius: 999px; background: #ff9f1c; color: #15132e; font-size: 11px; font-weight: 900; border: 2px solid var(--ol); }
 .gearcard { width: 100%; gap: 6px; }
@@ -406,6 +407,12 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .tag.retry { background: #ffb347; color: #3a2000; }
 .tag.weak { background: #ffb347; color: #3a1c00; }
 .tag.review { background: #8ee0ff; color: #06283a; }
+/* 第 38 版 道具庫：試穿中的時候固定在畫面最下面的「脫掉試穿的」 */
+.trybar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
+  max-width: min(94vw, 760px); padding: 10px 14px; border-radius: 18px; background: #2c2a5e; border: 3px solid #ff8fb1; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+.trybar span { font-weight: 800; font-size: 15px; line-height: 1.3; }
+.trybar .btn { flex: none; white-space: nowrap; }
+.screen.wardrobe.hastry { padding-bottom: 96px; }
 .wrongs.reviewbox { margin-top: 10px; }
 .tag.redo { background: #ff8fb1; color: #3a0018; font-size: 15px; }
 .qbody { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
@@ -916,7 +923,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(37)';
+  QF.VERSION = '2026.12.26(38)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5286,7 +5293,15 @@ window.QF = {};
   //   手上拿武器＝打對方多扣 atk 滴；這把武器是「上週拿到的」再多扣 freshAtk 滴（合計 4 滴）；
   //   身上穿著「上週拿到的」道具任 freshNeed 件＝再少扣 freshDef 滴。裝飾品沒有基本加成，但算進「上週拿到的任兩件」。
   //   「上週拿到的」＝算在上一週（週一到週日）那一週發的道具（發的時候記一筆 📅那一週的週一|🆕道具代號）。
-  QF.GEAR = { atk: 2, freshAtk: 2, def: 1, defCats: ['hat', 'top', 'pants', 'shield'], freshNeed: 2, freshDef: 1 };
+  // 第 38 版 裝飾品（家長 2026-12-26：「道具庫的裝飾品功能都是爆擊增加1.1倍傷害」）：身上戴著裝飾品＝自己的爆擊
+  //   （動物型態的每一擊）傷害再乘 decoCrit。先乘這個倍數，再加武器、扣對方防具。闖關和連線對戰照舊不算平常的道具。
+  // 第 38 版 道具升級（家長 2026-12-26：「骰骰子如果骰中「已擁有的永久道具」，該道具的防禦或是攻擊力會永久增加一點。」）：
+  //   每升一級：武器＝打對方多扣 up 滴、防禦道具＝被打少扣 up 滴；
+  //   裝飾品＝爆擊倍數再加 decoUp（家長 2026-12-26：「如果是骰到裝飾品則是每骰中獲得，就永久增加0.1的傷害」：×1.1 → ×1.2 → ×1.3…）。
+  //   紀錄：'🎁⬆<道具代號>' 的答對欄＝升了幾級。
+  QF.GEAR = { atk: 2, freshAtk: 2, def: 1, defCats: ['hat', 'top', 'pants', 'shield'], freshNeed: 2, freshDef: 1, decoCrit: 1.1, up: 1, decoUp: 0.1 };
+  // 這件裝飾品現在的爆擊倍數（lv＝升了幾級）
+  QF.decoCrit = function (lv) { return Math.round((QF.GEAR.decoCrit + (lv || 0) * QF.GEAR.decoUp) * 100) / 100; };
   // 第 7 版內容的總開關（家長 2026-12-25 分版：道具攻防加成、每週新套裝都歸第 7 版）。
   // false＝第 6 版：不算加成、不顯示 ⭐ 和加成說明、有上架日的新套裝先不出現；第 7 版上線時改成 true。
   QF.V7 = true;    // 2026-12-25 家長：「第七、八都能接著做」→ 打開
@@ -5617,7 +5632,17 @@ window.QF = {};
   QF.GIFTED = ['wp-wood'];
   // 打贏電腦就送的道具（家長 2026-12-26：「圓木盾只要打敗3次強悍級就可以取得。」）：累積打敗 wins 次 levels 裡的電腦就直接拿到
   //（比強悍更難的地獄級也算），不用達標、不佔「挑道具」的次數。紀錄：'🏆<道具 id>' 的答對欄＝已經打贏幾次。
-  QF.WIN_GIFTS = [{ item: 'sh-wood', levels: ['hard', 'hell'], wins: 3, text: '強悍級' }];
+  // 第 38 版（家長 2026-12-26：「圓木盾的贈送規則改成只要能打敗一次第六天跟一次第七天魔王，就可以永久取得。」）：
+  //   圓木盾改成闖關送（js\adventure.js 的 QF.ADV_GIFTS），這裡清空；原本是 { item: 'sh-wood', levels: ['hard', 'hell'], wins: 3, text: '強悍級' }。
+  //   已經用舊規則拿到的照樣留著。
+  QF.WIN_GIFTS = [];
+  // 直接把一件道具發給玩家（永久）。已經有就不重複發，回傳這一次有沒有發。
+  QF.grantItem = function (player, id) {
+    var it = QF.findItem(id);
+    if (!it || has(player, '🎁' + id)) return false;
+    mark(player, '🎁' + it.id, '🎁 道具（' + nameOf(QF.CATS, it.cat) + '）：' + it.name);
+    return true;
+  };
   function winCount(player, g) { var r = stats(player)['🏆' + g.item]; return r ? r.r : 0; }
   // 打贏一場電腦之後呼叫：記一次、滿了就發道具。回傳這一場有進度的那幾項 [{ item, text, n, need, got }]
   QF.noteWin = function (player, cpu) {
@@ -5636,7 +5661,7 @@ window.QF = {};
     if (!player || QF.freeItems(player)) return '';
     return QF.WIN_GIFTS.filter(function (g) { return QF.findItem(g.item) && QF.ownedIds(player).indexOf(g.item) < 0; }).map(function (g) {
       return '🏆 「' + QF.findItem(g.item).name + '」不用挑：打敗「' + g.text + '」電腦 ' + g.wins + ' 次就送（現在 ' + Math.min(winCount(player, g), g.wins) + '／' + g.wins + '）。';
-    }).join('');
+    }).join('') + (QF.advGiftNote ? QF.advGiftNote(player) : '');      // 第 38 版：闖關送的永久道具（圓木盾）
   };
   QF.ownedIds = function (player) {
     var all = QF.ITEMS.map(function (x) { return x.id; });
@@ -5916,25 +5941,38 @@ window.QF = {};
   // ---------- 第 7 版：道具的攻防加成 ----------
   // 這個角色（本命角色）現在身上的道具加成：atk＝打對方多扣幾滴、def＝被打少扣幾滴、fresh＝身上穿著的「上週拿到的」道具
   QF.gearOf = function (fid) {
-    var G = QF.GEAR, out = { atk: 0, def: 0, fresh: [], text: '' };
+    var G = QF.GEAR, out = { atk: 0, def: 0, crit: 1, fresh: [], text: '' };
     var p = QF.state ? QF.state.players.filter(function (x) { return x.fighter === fid; })[0] : null, wear = QF.wearOf(fid);
     if (!QF.V7 || !p || !wear) return out;
     var last = QF.lastWeekIds(p);
     Object.keys(wear).forEach(function (cat) {
-      var it = wear[cat], isNew = last.indexOf(it.id) >= 0;
+      var it = wear[cat], isNew = last.indexOf(it.id) >= 0, lv = QF.itemLevel(p, it.id), up = lv * G.up;
       if (isNew) out.fresh.push(it);
-      if (cat === 'weapon') out.atk += G.atk + (isNew ? G.freshAtk : 0);
-      if (G.defCats.indexOf(cat) >= 0) out.def += G.def;
+      if (cat === 'weapon') out.atk += G.atk + (isNew ? G.freshAtk : 0) + up;
+      if (G.defCats.indexOf(cat) >= 0) out.def += G.def + up;
+      if (cat === 'deco') out.crit = QF.decoCrit(lv);
     });
     if (out.fresh.length >= G.freshNeed) out.def += G.freshDef;
-    out.text = [out.atk ? '⚔+' + out.atk : '', out.def ? '🛡+' + out.def : ''].filter(Boolean).join(' ');
+    out.text = [out.atk ? '⚔+' + out.atk : '', out.def ? '🛡+' + out.def : '', out.crit > 1 ? '💥×' + out.crit : ''].filter(Boolean).join(' ');
     return out;
   };
-  // 一件道具本身的基本加成（道具庫的小字）
-  QF.itemPower = function (it) { return !QF.V7 ? '' : it.cat === 'weapon' ? '⚔+' + QF.GEAR.atk : QF.GEAR.defCats.indexOf(it.cat) >= 0 ? '🛡+' + QF.GEAR.def : ''; };
+  // 第 38 版：這件道具升了幾級（擲骰子骰到已經有的永久道具就升一級；測試角色也照自己的紀錄算）
+  QF.itemLevel = function (player, id) { var r = player ? stats(player)['🎁⬆' + id] : null; return r ? r.r : 0; };
+  // 升一級多了什麼（給畫面用的一句話）
+  QF.upText = function (it) {
+    var G = QF.GEAR;
+    return it.cat === 'weapon' ? '打對方再多扣 ' + G.up + ' 滴' : it.cat === 'deco' ? '爆擊傷害的倍數再 +' + G.decoUp : '被打再少扣 ' + G.up + ' 滴';
+  };
+  // 一件道具本身的加成（道具庫的小字）；有給玩家的話，把那位玩家升的級數也算進去
+  QF.itemPower = function (it, player) {
+    if (!QF.V7) return '';
+    var G = QF.GEAR, lv = player ? QF.itemLevel(player, it.id) : 0, up = lv * G.up;
+    return it.cat === 'weapon' ? '⚔+' + (G.atk + up) : G.defCats.indexOf(it.cat) >= 0 ? '🛡+' + (G.def + up) : it.cat === 'deco' ? '💥×' + QF.decoCrit(lv) : '';
+  };
   QF.gearRule = function () {
     var G = QF.GEAR;
-    return '防禦道具（帽子／頭套、衣服、褲子、盾牌）每穿一件，被打時少扣 ' + G.def + ' 滴血；手上拿武器，打對方多扣 ' + G.atk + ' 滴。' +
+    return '防禦道具（帽子／頭套、衣服、褲子、盾牌）每穿一件，被打時少扣 ' + G.def + ' 滴血；手上拿武器，打對方多扣 ' + G.atk + ' 滴；戴著裝飾品，爆擊（動物型態的每一擊）傷害 ×' + G.decoCrit + '。' +
+      '闖關擲骰子骰到已經有的永久道具，那一件永久升一級（標 ⬆）：武器、防禦道具每一級多 ' + G.up + ' 滴，裝飾品每一級爆擊倍數再 +' + G.decoUp + '。' +
       '「上週拿到的道具」（標 ⭐）這一週特別強：武器再多扣 ' + G.freshAtk + ' 滴（合計 ' + (G.atk + G.freshAtk) + ' 滴）；身上穿著其中任 ' + G.freshNeed + ' 件，再少扣 ' + G.freshDef + ' 滴。每一擊最少還是扣 1 滴';
   };
   // 第十版 更新6：武器、盾牌、裝飾品要對手夠強才能帶上場
@@ -6158,7 +6196,7 @@ window.QF = {};
       // 第 7 版：現在身上的攻防加成，還有「上週拿到的道具」是哪幾件（這一週穿上特別強）
       var gear = QF.gearOf(p.fighter), G = QF.GEAR, lastItems = s.last.map(QF.findItem).filter(Boolean);
       var power = !QF.V7 ? null : h('div.card.gearcard',
-        h('b', { text: '💪 現在的加成：' + (gear.atk || gear.def ? (gear.atk ? '打對方多扣 ' + gear.atk + ' 滴' : '') + (gear.atk && gear.def ? '、' : '') + (gear.def ? '被打少扣 ' + gear.def + ' 滴' : '') : '還沒有（穿上道具就有）') }),
+        h('b', { text: '💪 現在的加成：' + ([gear.atk ? '打對方多扣 ' + gear.atk + ' 滴' : '', gear.def ? '被打少扣 ' + gear.def + ' 滴' : '', gear.crit > 1 ? '爆擊傷害 ×' + gear.crit : ''].filter(Boolean).join('、') || '還沒有（穿上道具就有）') }),
         lastItems.length ? h('div.lastweek',
           h('span.glabel', { text: '⭐ 上週拿到的道具（這一週特別強）：' }),
           h('div.lastrow', lastItems.map(function (it) {
@@ -6191,6 +6229,12 @@ window.QF = {};
           : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
         tryMine.length ? h('button.btn.sm.cyan', { text: tryMine.length === trying.length ? '✅ 真的穿上這幾件' : '✅ 真的穿上已經有的 ' + tryMine.length + ' 件', onclick: function () { wearTried(tryMine); } }) : null,
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
+      // 第 38 版（家長 2026-12-26：「道具庫需要一個按鍵脫掉試穿的服裝，不然點第二下就是輸入密碼購買」）：
+      //   試穿中的時候，畫面最下面固定一條「脫掉試穿的」：捲到哪一排道具都按得到，不用捲回左邊的試穿卡片，也不用再點那件道具一次。
+      var armedNow = trying.some(function (it) { return it.id === arm; });
+      var tryBar = trying.length ? h('div.trybar',
+        h('span', { text: '👀 試穿中：' + trying.map(function (it) { return it.name; }).join('、') + (armedNow ? '　（「' + QF.findItem(arm).name + '」再點一次就會真的拿走）' : '') }),
+        h('button.btn.cyan', { text: '👕 脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
       // 第 30 版：衣服、褲子要整隻角色重畫才看得到（js\art.js 的 OUTFITS）；還沒畫的那幾件穿上去外觀不變，在這裡講清楚，免得以為壞掉
       var noArt = function (x) { return !!(x && QF.ART && QF.ART.drawn && !QF.ART.drawn(p.fighter, x)); };
       var plainNow = [look.top, look.pants].filter(noArt), drawnSets = [];
@@ -6208,7 +6252,7 @@ window.QF = {};
           h('div.shelfrow', list.map(function (it) {
             var lent = loan.indexOf(it.id) >= 0, have = lent || s.owned.indexOf(it.id) >= 0, on = have && wear[it.cat] === it.id;
             var open = !have && ((canPick && s.choices.indexOf(it) >= 0) || s.bonusChoices.indexOf(it) >= 0), armed = open && arm === it.id;
-            var lastWk = QF.V7 && have && s.last.indexOf(it.id) >= 0, pow = QF.itemPower(it), fresh = !!it.set && newIds.indexOf(it.set) >= 0;
+            var lastWk = QF.V7 && have && s.last.indexOf(it.id) >= 0, pow = QF.itemPower(it, p), lvUp = have ? QF.itemLevel(p, it.id) : 0, fresh = !!it.set && newIds.indexOf(it.set) >= 0;
             var tried = !on && tryOn[it.cat] === it.id;      // 這一件正在試穿（左邊的角色穿著它）
             // 點一下：已經有的＝穿上／脫掉；可以挑的＝挑（要點兩次）；還沒拿到的＝試穿／脫掉試穿
             return h('button.itembtn' + (on ? '.on' : '') + (have ? '' : '.nohave') + (lent ? '.lent' : '') + (open ? '.canpick' : '') + (armed ? '.armed' : '') + (lastWk ? '.fresh' : '') + (tried ? '.trying' : ''),
@@ -6217,12 +6261,13 @@ window.QF = {};
               h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: (have || open ? '' : '🔒 ') + (fresh ? '🆕 ' : '') + it.name }),
               pow ? h('span.itempow', { text: pow + (lastWk && it.cat === 'weapon' ? '+' + G.freshAtk : '') }) : null,
               lastWk ? h('span.itemstar', { text: '⭐上週' }) : null,
+              lvUp ? h('span.itemup', { text: '⬆' + lvUp, title: '擲骰子升了 ' + lvUp + ' 級' }) : null,
               lent ? h('span.itemloan', { text: '🏰 本週限定' }) : null,
               noArt(it) ? h('span.itemnoart', { text: '🎨 造型繪製中' }) : null,
               on ? h('span.itemtag', { text: '穿著' }) : armed ? h('span.itemtag', { text: '再點一次！' }) : tried ? h('span.itemtag.trytag', { text: '試穿中' }) : open ? h('span.itemtag.nexttag', { text: '可以挑' }) : null);
           })));
       });
-      QF.show(h('div.screen.wardrobe',
+      QF.show(h('div.screen.wardrobe' + (tryBar ? '.hastry' : ''),
         h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { QF.showTitle(); } }), h('h2', { text: '🎒 道具庫' }),
           kids.length > 1 ? h('div.whose', kids.map(function (k) {
             var n = QF.ticketsOf(k) + QF.bonusOf(k);
@@ -6248,7 +6293,8 @@ window.QF = {};
               : '點已經有的道具可以穿上，再點一次脫掉。🔒 還沒拿到的道具也可以點一下「試穿」，看看穿在身上的樣子（試穿的不能穿去對戰，也沒有加成）。已經收集 ' + s.owned.length + '／' + live.length + ' 個。') +
               QF.winGiftNote(p) +(s.newSets.length ? '🆕 這一週新上架：' + s.newSets.map(function (n) { return n.name; }).join('、') + '。' : '') + (QF.V7 ? QF.gearRule() + '。' : '') }),
             tryRow,
-            shelves))));
+            shelves)),
+        tryBar));
     }
     pick(p);
   };
@@ -7007,10 +7053,10 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas', 'boar', 'dino'], 'tiger-beast': ['xmas', 'boar', 'dino'],
-    'deer-human': ['xmas', 'boar', 'dino'], 'deer-beast': ['xmas', 'boar', 'dino'],
-    'wolf-human': ['xmas', 'boar', 'dino'], 'wolf-beast': ['xmas', 'boar', 'dino'],
-    'cat-human': ['xmas', 'boar', 'dino'], 'cat-beast': ['xmas', 'boar', 'dino']
+    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef'],
+    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef'],
+    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef'], 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef'],
+    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef']
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
@@ -7565,7 +7611,7 @@ window.QF = {};
           h('div.nm', h('span', { text: s.name }), e.combo = h('span.combo')),
           e.hp = h('div.hp', e.lag = h('i.lag'), e.fill = h('i.fill')),
           h('div.sub', e.gauge = h('div.gauge' + (s.cpu && !s.remote ? '.off' : ''), e.gfill = h('i')),      // 電腦沒有集氣條；連線的對手有
-            s.gear.text ? h('span.gearhud', { text: s.gear.text, title: '道具加成：⚔＝打對方多扣幾滴、🛡＝被打少扣幾滴' }) : null, e.pips = h('span.pips'))));
+            s.gear.text ? h('span.gearhud', { text: s.gear.text, title: '道具加成：⚔＝打對方多扣幾滴、🛡＝被打少扣幾滴、💥＝爆擊傷害的倍數' }) : null, e.pips = h('span.pips'))));
     }
     var clockNum = h('span');
     var clock = h('div.clock', { html: '<svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="#211f4a" stroke="#0e0c22" stroke-width="8"/>' +
@@ -9134,13 +9180,18 @@ window.QF = {};
     }
 
     // 第 7 版 道具加成：攻擊方手上的武器多扣血、防守方身上的防具少扣血；每一擊最少還是扣 1 滴
-    function geared(i, dmg) {
+    function geared(i, dmg, crit) {
+      // 第 38 版：戴著裝飾品，爆擊（動物型態的每一擊）傷害再乘 QF.GEAR.decoCrit（闖關、連線對戰的 gear 沒有 crit，不算）
+      if (crit && S[i].gear.crit > 1) dmg = Math.round(dmg * S[i].gear.crit);
       // 闖關：玩家每一擊乘上限定裝備的倍數；敵人每一擊乘上當天的強度、再除以玩家的裝備倍數（裝備同時算攻擊和防禦）
       if (adv) dmg = Math.round(dmg * (S[i].cpu ? (adv.foePow || 1) / (adv.gear || 1) : adv.gear || 1));
       return Math.max(1, dmg + S[i].gear.atk - S[1 - i].gear.def);
     }
-    function gearNote(i) {
-      var a = S[i].gear.atk, d = S[1 - i].gear.def;
+    function gearNote(i, crit) {
+      var a = S[i].gear.atk, d = S[1 - i].gear.def, c = crit && S[i].gear.crit > 1 ? '・裝飾品 爆擊 ×' + S[i].gear.crit : '';
+      return c + gearNote0(i, a, d);
+    }
+    function gearNote0(i, a, d) {
       var x = adv ? (S[i].cpu ? (adv.foePow || 1) / (adv.gear || 1) : adv.gear || 1) : 1;
       return (a ? '・武器 +' + a : '') + (d ? '・對方防具 −' + d : '') + (Math.abs(x - 1) > 0.004 ? '・' + (S[i].cpu ? '敵人強度' : '限定裝備') + ' ×' + x.toFixed(2) : '');
     }
@@ -9160,9 +9211,9 @@ window.QF = {};
         // 連線對戰不算（家長 2026-12-26：「連線對戰為了公平不能使用道具防禦加成或傷害加成，第三型態可以有動畫但傷害也沒有加成。」）
         var kingNow = !net && (me.king || kingDue(me));
         var d = QF.calcDamage(res.late ? { score: 0, special: special, beast: crit, king: kingNow } : { usedRatio: res.usedRatio, level: q.level, special: special, beast: crit, king: kingNow });
-        netTurn(i, q, { ok: true, dmg: geared(i, d.damage), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow, pick: res.pick });
+        netTurn(i, q, { ok: true, dmg: geared(i, d.damage, crit), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow, pick: res.pick });
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
-        res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + (kingNow ? '・王者 ×' + QF.KING_BONUS : '') + gearNote(i));
+        res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + (kingNow ? '・王者 ×' + QF.KING_BONUS : '') + gearNote(i, crit));
         QF.sfx('ok'); updateHud();
         await answerPop(q, { ok: true }, res.learned ? 700 : 380);   // 英文題：先跳出單字卡（念出來、停 4 秒），再出招
         // 連對滿 6 題：小老虎變肌肉虎、小鹿變大角鹿（更新4）。連對題數靠防禦題累積、還沒進動物型態的，一次變到位
@@ -9171,7 +9222,7 @@ window.QF = {};
         if (special) {
           QF.sfx('sp'); restart(flash, 'on'); await announce(moveOf(me) + '！', 'special', 850);
         }
-        var g = await guard(1 - i, geared(i, d.damage));
+        var g = await guard(1 - i, geared(i, d.damage, crit));
         setActive(i);
         setCharge(i, false);                                   // 蓄的力在這一擊放出去
         await strike(i, function () {
@@ -10791,6 +10842,35 @@ window.QF = {};
   function pctText(s) { return s ? Math.floor(s.rate * 1000) / 10 + '%' : '—'; }      // 無條件捨去到小數一位：89.99% 不會顯示成 90%
   function pieces(p, plan) { return plan.items.filter(function (it, i) { return !!it && starsOf(p, i + 1) >= 3; }); }          // 已經拿到的限定裝備（那一天要三顆星）
   function gearMul(n) { return 1 + QF.ADV.gearStep * n; }
+  // 第 38 版 闖關送的永久道具（家長 2026-12-26：「圓木盾的贈送規則改成只要能打敗一次第六天跟一次第七天魔王，就可以永久取得。」）：
+  //   不限哪一週：只要曾經打贏過一次第 6 天、一次第 7 天（魔王），就永久拿到。看的是每一週的過關紀錄（📅週一|🏰d6、🏰d7 的「答對」欄滿三小關），
+  //   所以這一版之前已經打贏的也算。取代原本的「打敗 3 次強悍級」（items.js 的 QF.WIN_GIFTS 清空了）。測試角色本來就全部都有，不用發。
+  QF.ADV_GIFTS = [{ item: 'sh-wood', days: [6, 7] }];
+  function everDone(p, d) {
+    var st = stats(p), suf = '|🏰d' + d;
+    return Object.keys(st).some(function (k) { return k.slice(-suf.length) === suf && st[k].r >= QF.ADV.stages; });
+  }
+  // 條件到了就發；回傳這一次剛發的道具
+  function advGifts(p) {
+    if (!p || isGM(p) || !QF.grantItem) return [];
+    var own = QF.ownedIds(p), out = [];
+    QF.ADV_GIFTS.forEach(function (g) {
+      var it = QF.findItem(g.item);
+      if (!it || own.indexOf(g.item) >= 0 || !g.days.every(function (d) { return everDone(p, d); })) return;
+      if (QF.grantItem(p, g.item)) out.push(it);
+    });
+    if (out.length) QF.save();
+    return out;
+  }
+  // 道具庫和闖關說明裡的那一句：還沒拿到的闖關永久道具，現在打贏了哪幾天
+  QF.advGiftNote = function (p) {
+    if (!p || isGM(p)) return '';
+    var own = QF.ownedIds(p);
+    return QF.ADV_GIFTS.filter(function (g) { return QF.findItem(g.item) && own.indexOf(g.item) < 0; }).map(function (g) {
+      return '🏰 「' + QF.findItem(g.item).name + '」不用挑：闖關打贏一次第 6 天、一次第 7 天的魔王就永久送（' +
+        g.days.map(function (d) { return '第 ' + d + ' 天 ' + (everDone(p, d) ? '✔' : '還沒'); }).join('、') + '；不用同一週）。';
+    }).join('');
+  };
   function allDone(p) { for (var d = 1; d <= 7; d++) if (!dayDone(p, d)) return false; return true; }
   function missed(p) { var out = [], t = isGM(p) ? 0 : dayNo(); for (var d = 1; d < t - 1; d++) if (!dayDone(p, d)) out.push(d); return out; }      // 還沒過關的補打日
   function stateOf(p, d) {
@@ -10882,6 +10962,7 @@ window.QF = {};
         if (QF.noteMatch) QF.noteMatch(p, run.n, run.ok);
         delete runs[rk];
       }
+      var gifts = first ? advGifts(p) : [];      // 第 38 版：打贏過第 6、7 天就永久送圓木盾
       QF.save();
     } else if (!res.win) {
       losses[lk] = (losses[lk] || 0) + 1;
@@ -10894,7 +10975,7 @@ window.QF = {};
       weak: weakStage(p, d),                                           // 還沒三顆星的話，接下來該重打哪一小關
       piece: done && item && stars >= 3 && !had ? item : null,        // 這一下剛拿到的限定裝備
       missed: done && item && stars < 3 ? item : null,                // 過關了但星星不夠，還沒拿到的那一件
-      nextBless: res.win ? 0 : blessOf(lk), bless: bless });
+      gifts: gifts || [], nextBless: res.win ? 0 : blessOf(lk), bless: bless });
   }
 
   function stat(label, val) { return h('div.stat', h('b', { text: String(val) }), h('span', { text: label })); }
@@ -10917,6 +10998,10 @@ window.QF = {};
           h('b', { text: '要三顆星（' + (lateDay(d) ? '補打的日子要答對率 ' + latePct() + ' 以上' : '答對率 ' + Math.round(A.star3 * 100) + '% 以上') + '）才拿得到「' + x.missed.name + '」。' +
             (canFix ? '打好的小關會留著，只要重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關就好！' : '這一天已經不能重打了。') })));
       }
+      (x.gifts || []).forEach(function (it) {
+        reward.push(h('div.giftgot.advgot', h('div.itempic.big', { html: QF.itemIcon(it) }),
+          h('b', { text: '🎁 打贏過第 6 天和第 7 天的魔王：永久得到「' + it.name + '」！到主選單的「道具庫」穿上它。' })));
+      });
       if (x.first && d === 6) reward.push(h('div.giftgot.advgot', h('b', { text: '💪 第 6 天過關！明天（週日）就是本週魔王「' + QF.fighterName(plan.boss) + '」。' })));
       if (x.first && allDone(p)) reward.push(h('div.giftgot.advgot', h('b', { text: '🎲 七天全部過關！回闖關地圖擲骰子，留下一件變成永久道具。' })));
       else if (x.first && d === 7) reward.push(h('div.giftgot.advgot', h('b', { text: '還有幾天沒過關：回闖關地圖把那幾天補打完，就可以擲骰子！' })));
@@ -10953,17 +11038,29 @@ window.QF = {};
   }
   function ticketKept(p) { var r = stats(p)[wk() + '|🏰keep#🎟']; return !!r && r.r > 0; }
   // 骰子點數：用「玩家＋這一週」算出來，重新整理、換一台裝置都是同一個數字。
-  // 骰到的那一件如果本來就有了，自動再擲一次；五件全部都有了＝改拿一次「挑道具的機會」。
+  // 第 38 版（家長 2026-12-26：「骰骰子如果骰中「已擁有的永久道具」，該道具的防禦或是攻擊力會永久增加一點。」
+  //   「如果是骰到裝飾品則是每骰中獲得，就永久增加0.1的傷害」）：骰到的那一件本來就有了＝那一件永久升一級（up: true），不再自動重擲；
+  //   五件全部都有了也一樣是升級（以前是換成一次「挑道具的機會」）。骰到 6＝五件裡自己選：還沒有的留下來、已經有的升一級。
+  //   升一級多什麼寫在 js\items.js 的 QF.GEAR（武器、防禦道具 +1 滴；裝飾品爆擊倍數 +0.1）。
+  //   紀錄：'🎁⬆<道具代號>' 的答對欄＝升了幾級（永久）；📅<那一週的週一>|🏰up#<道具代號>＝這一週的骰子用在升級這一件。
   function rollOf(p, plan) {
     var own = QF.freeItems(p) ? [] : QF.ownedIds(p), rnd = rng(p.id + '|' + wk() + '|dice');
-    var open = plan.items.filter(function (it) { return !!it && own.indexOf(it.id) < 0; }), v, i;
-    if (!open.length) return { v: 1 + Math.floor(rnd() * 6), ticket: true };
+    var all = plan.items.filter(Boolean), v, i;
     for (i = 0; i < 60; i++) {
       v = 1 + Math.floor(rnd() * 6);
-      if (v === 6) return { v: 6, open: open };
-      if (plan.items[v - 1] && own.indexOf(plan.items[v - 1].id) < 0) return { v: v, item: plan.items[v - 1] };
+      if (v === 6) break;
+      if (plan.items[v - 1]) return { v: v, item: plan.items[v - 1], up: own.indexOf(plan.items[v - 1].id) >= 0 };
     }
-    return { v: 6, open: open };
+    return { v: 6, open: all, own: own };
+  }
+  function upOf(p) {      // 這一週的骰子拿去升級的那一件
+    var st = stats(p), pre = wk() + '|🏰up#', id = Object.keys(st).filter(function (k) { return k.indexOf(pre) === 0 && st[k].r > 0; })[0];
+    return id ? QF.findItem(id.slice(pre.length)) : null;
+  }
+  function upgrade(p, it) {
+    QF.addStat(p, '🎁⬆' + it.id, 1, 0, 0, '⬆ 道具升級：' + it.name + '（「答對」欄＝擲骰子骰到已經有的這一件、永久升了幾級）');
+    QF.addStat(p, wk() + '|🏰up#' + it.id, 1, 0, 0, '🏰 ' + wkDate() + ' 這一週打敗魔王，擲骰子骰到已經有的「' + it.name + '」：永久升一級');
+    QF.save();
   }
   function keep(p, it) {
     var cat = (QF.CATS.filter(function (c) { return c[0] === it.cat; })[0] || [0, ''])[1];
@@ -10981,34 +11078,41 @@ window.QF = {};
       box.appendChild(h('div.itempic.big', { html: QF.itemIcon(kept) }));
       return box;
     }
+    var upped = upOf(p);
+    if (upped) {
+      box.appendChild(h('b', { text: '⬆ 這一週骰到已經有的「' + upped.name + '」：永久升一級（現在 ' + QF.itemPower(upped, p) + '）！' }));
+      box.appendChild(h('div.itempic.big', { html: QF.itemIcon(upped) }));
+      return box;
+    }
     if (ticketKept(p)) { box.appendChild(h('b', { text: '🎟 這一週的五件你本來就都有了，所以換成一次「挑道具的機會」，到道具庫自己挑。' })); return box; }
     if (!allDone(p)) {
       box.appendChild(h('b', { text: '🎲 七天全部過關、打敗本週魔王，就可以擲骰子，從 5 件限定裝備裡留下 1 件變成永久道具！' }));
-      box.appendChild(line('骰到 1～5＝留下第 1～5 件；骰到 6＝自己選一件。', '.dim'));
+      box.appendChild(line('骰到 1～5＝留下第 1～5 件；骰到 6＝自己選一件。骰到已經有的永久道具＝那一件永久升一級（武器、防禦道具多 ' + QF.GEAR.up + ' 滴；裝飾品爆擊倍數 +' + QF.GEAR.decoUp + '）。', '.dim'));
       if (miss.length) box.appendChild(line('第 ' + miss.join('、') + ' 天還沒過關：可以補打（補打的日子要答對率 ' + latePct() + ' 以上才有三顆星和裝備）。七天都過關就可以擲骰子！', '.msg.sm'));
       return box;
     }
     var face = h('div.dieface', { text: '🎲' }), out = h('div.dieout'), btn;
     function show(it) { return h('div.pickshow', h('b', { text: '留下「' + it.name + '」' }), h('div.pickbig', h('div.itempic.big', { html: QF.itemIcon(it) }))); }
     function take(it) { QF.confirmPick(p, show(it), function () { keep(p, it); QF.sfx('win'); QF.showAdventure(p.id); }); }
+    function showUp(it) { return h('div.pickshow', h('b', { text: '⬆ 升級「' + it.name + '」：' + QF.upText(it) }), h('div.pickbig', h('div.itempic.big', { html: QF.itemIcon(it) }))); }
+    function lift(it) { QF.confirmPick(p, showUp(it), function () { upgrade(p, it); QF.sfx('win'); QF.showAdventure(p.id); }); }
     function land(r) {
       face.textContent = DICE[r.v - 1]; face.classList.add('landed'); QF.sfx('ok');
       if (QF.freeItems(p)) { out.appendChild(line('骰到 ' + r.v + '。測試角色的道具本來就全部都有，這裡只是示範，不會多拿。', '.dim')); return; }
-      if (r.ticket) {
-        out.appendChild(line('骰到 ' + r.v + '！這五件你本來就都有了，換成一次「挑道具的機會」。'));
-        out.appendChild(h('button.btn.big.pink', { text: '🎟 收下', onclick: function () {
-          QF.addStat(p, '🎁🎟', 1, 0, 0, '🎟 可以挑道具的次數（「答對」欄＝拿到幾次，「答錯」欄＝已經用掉幾次）');
-          QF.addStat(p, wk() + '|🏰keep#🎟', 1, 0, 0, '🏰 ' + wkDate() + ' 這一週打敗魔王：五件都已經有了，換成一次挑道具的機會');
-          QF.save(); QF.showAdventure(p.id);
-        } }));
+      if (r.item && r.up) {      // 第 38 版：骰到已經有的永久道具＝永久升一級
+        out.appendChild(line('骰到 ' + r.v + '！第 ' + r.v + ' 件「' + r.item.name + '」你已經有了：永久升一級（' + QF.upText(r.item) + '）。'));
+        out.appendChild(h('div.itempic.big', { html: QF.itemIcon(r.item) }));
+        out.appendChild(h('button.btn.big.pink', { text: '⬆ 升級「' + r.item.name + '」', onclick: function () { lift(r.item); } }));
       } else if (r.item) {
         out.appendChild(line('骰到 ' + r.v + '！留下第 ' + r.v + ' 件「' + r.item.name + '」。'));
         out.appendChild(h('div.itempic.big', { html: QF.itemIcon(r.item) }));
         out.appendChild(h('button.btn.big.pink', { text: '收下「' + r.item.name + '」', onclick: function () { take(r.item); } }));
       } else {
-        out.appendChild(line('骰到 6！自己選一件留下來：'));
+        out.appendChild(line('骰到 6！自己選一件：還沒有的＝留下來變成永久道具；已經有的（標 ⬆）＝永久升一級。'));
         out.appendChild(h('div.advpick', r.open.map(function (it) {
-          return h('button.itembtn', { onclick: function () { take(it); } }, h('div.itempic', { html: QF.itemIcon(it) }), h('span', { text: it.name }));
+          var mine = r.own.indexOf(it.id) >= 0;
+          return h('button.itembtn', { onclick: function () { if (mine) lift(it); else take(it); } }, h('div.itempic', { html: QF.itemIcon(it) }), h('span', { text: it.name }),
+            mine ? h('span.itemup', { text: '⬆ 升級' }) : null);
         })));
       }
     }
@@ -11085,6 +11189,9 @@ window.QF = {};
     // 隨機抽的限定裝備：昨天以前的先抽好；今天的那一件，等昨天拿到三顆星（或今天已經開打）才揭曉——
     // 昨天還在補星的話先不抽，這樣昨天補到的套裝道具才來得及幫今天「同一套比較容易出現」加分。真的開打時（startStage）一定會抽。
     var gm = isGM(p);
+    // 第 38 版：這一版之前就已經打贏過第 6、7 天的，打開地圖時補發闖關的永久道具（圓木盾）
+    var late38 = advGifts(p);
+    if (late38.length && QF.toast) QF.toast('🎁 打贏過第 6 天和第 7 天的魔王：永久得到「' + late38.map(function (it) { return it.name; }).join('、') + '」！到「道具庫」穿上它。');
     settleGear(p, gm ? nd || 5 : t === 1 || starsOf(p, t - 1) >= 3 || cleared(p, t) > 0 ? t : t - 1);
     var plan = planOf(p), got = pieces(p, plan), G = gearMul(got.length);
     QF.advWear = { fid: p.fighter, wear: wearOf(got) };
@@ -11160,14 +11267,14 @@ window.QF = {};
         h('div.advmain',
           road,
           go,
-          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以補星：每一小關各留答對率最高的那一次，只要重打分數最低的那一小關，不用三小關全部重來。更早沒打到、或沒有三顆星的日子也可以補打，但是補打要答對率 ' + latePct() + ' 以上才有三顆星；打好的小關會留著。三小關還沒打完的時候，每一小關達標就先亮一顆星。' }))),
+          h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以補星：每一小關各留答對率最高的那一次，只要重打分數最低的那一小關，不用三小關全部重來。更早沒打到、或沒有三顆星的日子也可以補打，但是補打要答對率 ' + latePct() + ' 以上才有三顆星；打好的小關會留著。三小關還沒打完的時候，每一小關達標就先亮一顆星。' + QF.advGiftNote(p) }))),
       gm && gmOpen ? gmCard(p) : null,
       diceCard(p, plan),
       h('div.dim.advrule', { text: '拿到的限定裝備這一週在首頁和平常的對戰也可以穿（到「🎒 道具庫」穿上），週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
   };
 
   // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
-  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, partStars: partStars, dayScore: dayScore, runScore: runScore, replay: replay, stageBest: stageBest, weakStage: weakStage, runKey: runKey, lateKey: lateKey, dayKey: dayKey, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet, sceneOf: sceneOf, SCENES: SCENES };
+  QF.advDebug = { upgrade: upgrade, upOf: upOf, cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, partStars: partStars, dayScore: dayScore, runScore: runScore, replay: replay, stageBest: stageBest, weakStage: weakStage, runKey: runKey, lateKey: lateKey, dayKey: dayKey, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet, sceneOf: sceneOf, SCENES: SCENES };
 })(window.QF);
 
 </script>
