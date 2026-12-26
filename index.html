@@ -702,17 +702,17 @@ button.advday { cursor: pointer; box-shadow: 0 4px 0 var(--ol); }
 .advday.fix .st { color: var(--yellow); }
 .giftgot.advgot.miss { background: #e9e6f7; }
 
-/* ---------- 第 23 版 闖關路線圖：一條彎路、七個棧點、路的盡頭是烏龜城堡 ---------- */
+/* ---------- 第 23 版 闖關路線圖：一條彎路、七個棧點、路的盡頭是高山山頂的城堡 ---------- */
 .advroad { position: relative; width: 100%; height: 340px; --pin: 62px; border: 3px solid var(--ol); border-radius: 20px; overflow: hidden;
   background: radial-gradient(circle at 14% 16%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 38% 9%, #fff 0 1px, transparent 2px), radial-gradient(circle at 63% 15%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 80% 7%, #fff 0 1px, transparent 2px),
-    radial-gradient(120% 60% at 20% 100%, #2f7a55 0 60%, transparent 61%), radial-gradient(120% 70% at 85% 105%, #276b4b 0 60%, transparent 61%), linear-gradient(#262a63 0%, #3a4590 55%, #1f5a40 56%, #1b4d38 100%); }
+    linear-gradient(#232759 0%, #36418a 45%, #4a58a8 62%, #4a58a8 100%); }
 .advroadsvg, .advroadsvg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .advroad path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .advroad path.edge { stroke: var(--ol); stroke-width: 30px; }
 .advroad path.rd { stroke: #a8946f; stroke-width: 22px; }
 .advroad path.rd.on { stroke: #ffd98a; }
 .advroad path.dash { stroke: rgba(255, 255, 255, .5); stroke-width: 3px; stroke-dasharray: 2 14; }
-.advroad path.far { stroke: rgba(255, 255, 255, .45); stroke-width: 5px; stroke-dasharray: 1 12; }
+.advroad path.far { stroke: rgba(255, 255, 255, .5); stroke-width: 4px; stroke-dasharray: 1 9; }
 .advstop { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, calc(-22px - var(--pin) / 2)); width: 108px; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: center; }
 button.advstop { cursor: pointer; }
@@ -736,10 +736,23 @@ button.advstop { cursor: pointer; }
 .advstop.missed .st { color: #ff9a9a; }
 .advme { position: absolute; left: -28px; top: 4px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--yellow); background: var(--pc, #888); overflow: hidden; box-shadow: 0 3px 0 var(--ol); animation: advme 1s ease-in-out infinite alternate; }
 @keyframes advme { from { transform: translateY(0); } to { transform: translateY(-7px); } }
-.advcastle { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; line-height: .8; animation: advcastle 3.2s ease-in-out infinite alternate; }
-.advcastle span:first-child { font-size: 40px; }
-.advcastle span:last-child { font-size: 34px; transform: scaleX(-1); }
-@keyframes advcastle { from { transform: translate(-50%, -50%); } to { transform: translate(-20%, -56%); } }
+/* 第 26 版：遠方的高山（在天空和草原之間）、山頂平台上的城堡剪影 */
+.advpeak { position: absolute; right: 1%; bottom: 41%; width: 28%; height: 57%; pointer-events: none; }
+.advpeak svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.advpeak .pk.side { fill: #4b5699; }
+.advpeak .pk.main { fill: #6672b5; }
+.advpeak .pk.dark { fill: #56619f; }
+.advpeak .pk.snow { fill: #dfe6ff; }
+.advpeak .pk.castle { filter: drop-shadow(0 0 5px rgba(255, 214, 120, .95)); animation: advglow 1.8s ease-in-out infinite alternate; }
+.advpeak .castle .wall { fill: #fff0d2; stroke: #2a1d4a; stroke-width: 1.6; stroke-linejoin: round; }
+.advpeak .castle .roof { fill: #ff4f6d; stroke: #2a1d4a; stroke-width: 1.6; stroke-linejoin: round; }
+.advpeak .castle .pole { fill: none; stroke: #2a1d4a; stroke-width: 1.4; }
+.advpeak .castle .flag { fill: #ffd447; stroke: #2a1d4a; stroke-width: 1; stroke-linejoin: round; }
+.advpeak .castle .win { fill: #5b2d8f; }
+@keyframes advglow { from { filter: drop-shadow(0 0 2px rgba(255, 214, 120, .6)); } to { filter: drop-shadow(0 0 8px rgba(255, 214, 120, 1)); } }
+.advpeak .pk.mist { fill: rgba(255, 255, 255, .38); }
+.advhills { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 60% at 20% 100%, #2f7a55 0 60%, transparent 61%), radial-gradient(120% 70% at 85% 105%, #276b4b 0 60%, transparent 61%), linear-gradient(transparent 0 56%, #1f5a40 56%, #1b4d38 100%); }
 @media (max-width: 760px) {
   .advroad { --pin: 48px; height: 300px; }
   .advstop { width: 84px; }
@@ -747,7 +760,6 @@ button.advstop { cursor: pointer; }
   .advstop .what { font-size: 10px; }
   .advstop .advstars { font-size: 12px; padding: 2px 4px; letter-spacing: 0; }
   .advme { width: 32px; height: 32px; left: -22px; }
-  .advcastle span:first-child { font-size: 30px; } .advcastle span:last-child { font-size: 26px; }
 }
 @media (max-width: 500px) {
   .advroad { --pin: 38px; height: 260px; }
@@ -892,7 +904,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(24)';
+  QF.VERSION = '2026.12.26(27)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -10386,7 +10398,11 @@ window.QF = {};
     //   答對率九成的孩子：照進度拿到裝備（第 d 天有 d−1 件）→ 第 2～5 天約 1.3～1.4（稍微輕鬆）、第 6 天約 1.15、第 7 天魔王約 1.0（旗鼓相當）；
     //   完全沒裝備 → 第 3 天約 0.9、第 4 天 0.8、第 5 天 0.65（很難贏）、第 6、7 天 0.5 以下。少一件大約掉 0.15～0.2。
     //   血量倍數跟著「照進度該有的裝備」加，所以照進度打每一小關的題數差不多；真正變難的是攻擊。
-    atk: [1, 1.25, 1.45, 1.6, 1.75, 2.1, 2],
+    // 第 27 版（家長 2026-12-26：「第六天 第七天的敵人攻擊力可以提高，以對戰模式的基礎值大約是1.3倍跟1.5倍」）：
+    //   以「五件裝備穿齊」時玩家實際挨的傷害來算（對戰畫面上寫的「敵人強度 ×」＝攻擊倍數 × 小關倍數 ÷ 裝備倍數 1.5）：
+    //   第 6 天 2.1 → 2.17：小兵 ×1.26 → ×1.30、守關者 ×1.40 → ×1.45；第 7 天 2 → 2.25：小兵 ×1.20 → ×1.35、魔王 ×1.33 → ×1.50。
+    //   沒有裝備時就是 ×1.95～2.25。第 7 天滿裝對魔王從「打平」變成魔王略占上風（約 0.9），連輸有女王的祝福墊著。
+    atk: [1, 1.25, 1.45, 1.6, 1.75, 2.17, 2.25],
     hp: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5],
     // 每一小關的對手：lv＝電腦的答對率 hit、出手速度分數 lo～hi（同 battle.js 的 CPU）；atk、hp＝在當天的倍數上再乘；weak＝出弱點題的機率
     kinds: [{ lv: { hit: 0.8, lo: 0.5, hi: 1 }, atk: 0.9, hp: 0.7, weak: 0, name: '小兵' },
@@ -10417,7 +10433,7 @@ window.QF = {};
   var WD = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
   var DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
   // 路線圖上七個棧點、城堡的位置（左、上，各佔圖的幾成）
-  var STOPS = [[7, 64], [20, 40], [33, 66], [46, 42], [59, 64], [72, 40], [84, 60]], CASTLE = [95, 26];
+  var STOPS = [[6, 64], [18, 42], [30, 66], [42, 44], [54, 66], [66, 44], [78, 64]];
   var losses = {};      // 同一小關連輸幾次（只記在這次開啟的網頁裡，重新整理就歸零）
   var runs = {};        // 這一天到目前為止的作答（全部小關加起來算一場，過關時才記進「當天的正確率」）
 
@@ -10782,7 +10798,7 @@ window.QF = {};
     QF.advWear = null;
     QF.show(h('div.screen.advpickwho',
       h('div.topbar', h('button.btn', { text: '← 返回', onclick: leave }), h('h2', { text: '🏰 闖關冒險' })),
-      h('div.advstory', { text: '魔王把暹羅貓女王抓進了會走路的烏龜城堡！誰要出發去救女王？' }),
+      h('div.advstory', { text: '魔王把暹羅貓女王抓到高山山頂的城堡裡！誰要出發去救女王？' }),
       h('div.advwho', players().map(function (p) {
         return h('button.advwhobtn', { style: '--pc:' + QF.FIGHTERS[p.fighter].color, onclick: function () { QF.needPin([p], function () { QF.showAdventure(p.id); }); } },
           h('div.portrait', { html: QF.fighterSVG(p.fighter, { portrait: true }) }),
@@ -10836,7 +10852,7 @@ window.QF = {};
     var fd = (gm ? [1, 2, 3, 4, 5, 6, 7] : [t - 1, t]).filter(function (d) { return d >= 1 && dayDone(p, d) && starsOf(p, d) < 3; });
     fd = fd.filter(function (d) { return d <= 5; })[0] || fd[0] || 0;
     // 第 23 版 路線圖（家長 2026-12-26：「不要只有表格式的第一天~第七天，而是一個road map畫面，有七個棧點，每個棧點都是一天，
-    //   棧點會顯示目前達成幾顆星」）。一條彎彎的路上七個棧點，走過的路段變亮；路的盡頭是永遠走不到的烏龜城堡；玩家的頭像站在下一個要打的棧點。
+    //   棧點會顯示目前達成幾顆星」）。一條彎彎的路上七個棧點，走過的路段變亮；路的盡頭是高山山頂的魔王城堡（第 25 版，見下面）；玩家的頭像站在下一個要打的棧點。
     var here = nd || fd || t;
     var stops = WD.map(function (wd, i) {
       var d = i + 1, s = stateOf(p, d), it = plan.items[i], c = cleared(p, d), stars = starsOf(p, d);
@@ -10856,17 +10872,33 @@ window.QF = {};
       if (tap) node.onclick = function () { startStage(p, d); };
       return node;
     });
-    var pts = STOPS.concat([CASTLE]), seg = function (cls, on) {
-      return pts.slice(1).map(function (b, i) {
-        var a = pts[i], m = (a[0] + b[0]) / 2, far = i === pts.length - 2;      // 最後一段通往城堡：永遠是虛線
-        if (far !== (cls === 'far')) return '';
+    var seg = function (cls, on) {
+      return STOPS.slice(1).map(function (b, i) {
+        var a = STOPS[i], m = (a[0] + b[0]) / 2;
         return '<path class="' + cls + (on && dayDone(p, i + 1) && dayDone(p, i + 2) ? ' on' : '') + '" d="M' + a[0] + ',' + a[1] + ' C' + m + ',' + a[1] + ' ' + m + ',' + b[1] + ' ' + b[0] + ',' + b[1] + '"/>';
       }).join('');
     };
-    var road = h('div.advroad',
-      h('div.advroadsvg', { html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' + seg('edge') + seg('rd', true) + seg('dash') + seg('far') + '</svg>' }),
-      h('div.advcastle', { style: '--x:' + CASTLE[0] + ';--y:' + CASTLE[1], title: '會走路的烏龜城堡（永遠走不到）' }, h('span', { text: '🏰' }), h('span', { text: '🐢' })),
-      stops);
+    // 第 25 版（家長 2026-12-26：「烏龜城堡的設定太詭異，做一座非常高的高山，城堡在山頂」）；
+    // 第 26 版（看了第 25 版：「高山做再背景處，這山在前景，感覺很近。山尖擺一座城堡也很怪」）：
+    //   山改成遠方的背景——放在天空和草原之間（山腳被草原的地平線蓋住）、顏色淡、沒有外框線，所以看起來很遠、很高；
+    //   山頂削成一塊平台，城堡是蓋在平台上的剪影（三座尖塔、窗戶亮著燈），和山畫在同一張圖裡，不再是尖頂上放一個圖示。
+    //   第 7 天的棧點後面有一條越來越小的虛線，往遠方的山走過去。
+    var last = STOPS[STOPS.length - 1];
+    var peak = '<svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMax meet">' +
+      '<path class="pk side" d="M-10,200 L30,120 L46,138 L62,200 Z"/><path class="pk side" d="M100,200 L128,132 L140,120 L172,200 Z"/>' +
+      '<path class="pk main" d="M6,200 L50,92 L58,76 L64,58 L96,58 L103,76 L110,92 L154,200 Z"/>' +
+      '<path class="pk dark" d="M96,58 L103,76 L110,92 L154,200 L122,200 L98,118 L88,84 Z"/>' +
+      '<path class="pk snow" d="M58,76 L64,58 L96,58 L103,76 L108,88 L100,98 L93,84 L86,100 L79,86 L71,99 L64,88 L55,97 L51,90 Z"/>' +
+      // 第 27 版（家長：「城堡配色很不明顯」）：城堡改成亮色——米白城牆、鮮紅屋頂、黃旗、深色外框，外面再加一圈會呼吸的金色光暈，在深色夜空前一眼就看得到。
+      '<g class="pk castle"><rect class="wall" x="59" y="38" width="11" height="20"/><rect class="wall" x="90" y="38" width="11" height="20"/><rect class="wall" x="56" y="50" width="48" height="8.5"/><rect class="wall" x="69" y="28" width="22" height="30.5"/>' +
+      '<path class="roof" d="M56.5,38 L64.5,21 L72.5,38 Z"/><path class="roof" d="M87.5,38 L95.5,21 L103.5,38 Z"/><path class="roof" d="M66,28 L80,6 L94,28 Z"/>' +
+      '<path class="pole" d="M80,6 L80,-4"/><path class="flag" d="M80,-4 L90,-0.5 L80,3 Z"/>' +
+      '<rect class="win" x="77.5" y="33" width="5" height="7" rx="2.5"/><rect class="win" x="62.5" y="43" width="4" height="5.5" rx="2"/><rect class="win" x="93.5" y="43" width="4" height="5.5" rx="2"/><path class="win" d="M76,58.5 L76,51 Q80,45.5 84,51 L84,58.5 Z"/></g>' +
+      '<ellipse class="pk mist" cx="44" cy="128" rx="30" ry="5"/><ellipse class="pk mist" cx="112" cy="108" rx="26" ry="4"/></svg>';    var road = h('div.advroad',
+      h('div.advpeak', { html: peak, title: '遠方高山山頂上的魔王城堡' }),
+      h('div.advhills'),
+      h('div.advroadsvg', { html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
+        '<path class="far" d="M' + last[0] + ',' + last[1] + ' C' + (last[0] + 6) + ',' + last[1] + ' 86,61 87,57.5"/>' + seg('edge') + seg('rd', true) + seg('dash') + '</svg>' }),      stops);
     var go = nd ? h('button.btn.big.pink.advgo', { text: '▶ ' + (nd < t && !gm ? '補打昨天的' : '出發！') + '第 ' + nd + ' 天 第 ' + (cleared(p, nd) + 1) + ' 小關（' + kindOf(nd, cleared(p, nd)).name + '）',
         onclick: function () { startStage(p, nd); } })
       : fd ? h('button.btn.big.pink.advgo', { text: (replay[p.id + wk() + '|' + fd] ? '⭐ 補星中：第 ' + fd + ' 天 第 ' + (replay[p.id + wk() + '|' + fd].k + 1) + ' 小關' : '⭐ 再挑戰第 ' + fd + ' 天補星（重打三小關，取最高分）') + (plan.items[fd - 1] ? '，三顆星就拿到「' + plan.items[fd - 1].name + '」' : fd <= 5 ? '，三顆星就拿到神秘裝備' : ''),
@@ -10876,7 +10908,7 @@ window.QF = {};
       h('div.topbar', h('button.btn', { text: '← 返回', onclick: leave }), h('h2', { text: '🏰 闖關冒險・' + QF.fighterName(p.fighter) }),
         players().length > 1 ? h('button.btn.sm', { text: '換人', onclick: function () { showPick(); } }) : null,
         gm ? h('button.btn.sm.advgmbtn' + (gmOpen ? '.on' : ''), { text: '🛠 GM 設置', onclick: function () { gmOpen = !gmOpen; QF.showAdventure(p.id); } }) : null),
-      h('div.advstory', { text: '魔王把暹羅貓女王關在會走路的烏龜城堡裡，城堡越走越遠。這一週要打敗魔王的幹部「' + QF.fighterName(plan.boss) + '」！' }),
+      h('div.advstory', { text: '魔王把暹羅貓女王關在高山山頂的城堡裡。山路又長又陡，每天打一關，一步一步往上爬！這一週要打敗魔王的幹部「' + QF.fighterName(plan.boss) + '」！' }),
       h('div.advtop',
         h('div.advhero',
           h('div.preview', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter) })),
