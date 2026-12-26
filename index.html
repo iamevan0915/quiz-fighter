@@ -906,7 +906,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(28)';
+  QF.VERSION = '2026.12.26(29)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7062,8 +7062,9 @@ window.QF = {};
   // 對戰背景：有圖就用圖，沒有（公開網站、圖還沒畫）就用原本程式畫的道場。
   // 最上面蓋一層很淡的深色，把背景壓暗一點，角色才跳得出來（和原本道場那層薄霧同一個用意）
   var stage = QF.stageSVG;
-  QF.stageSVG = function () {
-    var u = QF.ART.on && QF.ART.stage !== false && src(STAGE, STAGE);
+  QF.stageSVG = function (name) {      // name＝指定用哪一張背景（闖關的場景）；沒給就是校門口
+    var st = name ? { f: name } : STAGE;
+    var u = QF.ART.on && QF.ART.stage !== false && src(st, st);
     if (!u) return stage.call(QF);
     return '<svg class="stage art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
       '<image href="' + u + '" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>' +
@@ -7448,7 +7449,7 @@ window.QF = {};
       quitArmed = Date.now(); quitBtn.textContent = '再按一次離開';
       setTimeout(function () { quitBtn.textContent = '✕ 離開'; }, 2500);
     } });
-    var arena = h('div.arena', { html: QF.stageSVG() }, F[0], F[1], fx, flash, ann, quitBtn);
+    var arena = h('div.arena', { html: QF.stageSVG(adv && adv.bg) }, F[0], F[1], fx, flash, ann, quitBtn);
     var root = h('div.battle', h('div.hud', sideHud(S[0]), h('div.mid', roundEl, clock), sideHud(S[1])), arena, panel);
 
     // 遊戲時間（首頁點角色可以看「最近七天」）：畫面開著才算秒數；開打時記一場，每回合開始、打完或中途離開時把累積的秒數記進今天。
@@ -10436,6 +10437,18 @@ window.QF = {};
   var DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
   // 路線圖上七個棧點、城堡的位置（左、上，各佔圖的幾成）
   var STOPS = [[6, 64], [18, 42], [30, 66], [42, 44], [54, 66], [66, 44], [78, 64]];
+  // 第 29 版 闖關場景（家長 2026-12-26：「闖關模式請創造10個場景」）。十張原創的對戰背景（art\bg-adv-*.webp，1600×900，下方三分之一是地面），
+  //   照「從山腳的村子一路走到山頂城堡」排：前三張平地、中間三張遠方、後三張高處，最後一張是城堡大門。
+  //   每一週第 1～6 天從前九張裡挑六張（三段各跳過一張，每週跳過的不一樣），順序不變，所以每一週都是越走越高；第 7 天打魔王固定在城堡大門。
+  var SCENES = [['bg-adv-meadow', '青草原野'], ['bg-adv-forest', '蘑菇森林'], ['bg-adv-river', '溪谷木橋'],
+    ['bg-adv-desert', '沙漠遺跡'], ['bg-adv-beach', '海邊沙灘'], ['bg-adv-cave', '水晶洞窟'],
+    ['bg-adv-volcano', '火山熔岩'], ['bg-adv-snow', '雪地山路'], ['bg-adv-sky', '雲端天橋'], ['bg-adv-castle', '魔王城堡大門']];
+  function sceneOf(d) {
+    if (d >= 7) return SCENES[9];
+    var w = Math.round((monday(today()) - new Date(2026, 11, 21)) / 604800000), m = function (x) { return ((x % 3) + 3) % 3; };
+    var skip = [m(w), 3 + m(w + 1), 6 + m(w + 2)];
+    return SCENES.slice(0, 9).filter(function (s, i) { return skip.indexOf(i) < 0; })[d - 1] || SCENES[0];
+  }
   var losses = {};      // 同一小關連輸幾次（只記在這次開啟的網頁裡，重新整理就歸零）
   var runs = {};        // 這一天到目前為止的作答（全部小關加起來算一場，過關時才記進「當天的正確率」）
 
@@ -10631,8 +10644,8 @@ window.QF = {};
     QF.startBattle({ mode: 'cpu', cpu: 'normal', mic: false,
       adv: {
         gear: G, lv: kind.lv, foePow: SA * Math.pow(A.bless.cut, bless), foeHp: SH, shield: A.bless.shield * bless,
-        weak: kind.weak, king: isBoss,
-        title: '第 ' + d + ' 天・' + kind.name, label: '🏰 第 ' + d + ' 天 ' + (k + 1) + '／' + A.stages,
+        weak: kind.weak, king: isBoss, bg: sceneOf(d)[0],
+        title: '第 ' + d + ' 天・' + kind.name, label: '🏰 第 ' + d + ' 天 ' + (k + 1) + '／' + A.stages + '・' + sceneOf(d)[1],
         gearText: got.length ? '🏰 裝備 ×' + G.toFixed(1) : '',
         quit: function () { QF.showAdventure(p.id); },
         done: function (res) { stageDone(p, d, k, kind, res, lk, bless, runId); }
@@ -10885,7 +10898,7 @@ window.QF = {};
       var tap = s === 'now' || s === 'makeup' || fix;
       var lateNote = (s === 'makeup' || fix) && lateDay(d) ? h('span.st.late', { text: '全對才★★★' }) : null;      // 補打日：100% 才三顆星
       var node = h((tap ? 'button' : 'div') + '.advstop.' + s + (fix ? '.fix' : '') + (d === nd ? '.next' : ''),
-        { style: '--x:' + STOPS[i][0] + ';--y:' + STOPS[i][1] + ';z-index:' + (10 - d), title: '第 ' + d + ' 天（' + wd + '）：' + what },      // 前面的棧點疊在上面：它下面的字不會被下一站的頭像蓋住
+        { style: '--x:' + STOPS[i][0] + ';--y:' + STOPS[i][1] + ';z-index:' + (10 - d), title: '第 ' + d + ' 天（' + wd + '）：' + sceneOf(d)[1] + '・' + what },      // 前面的棧點疊在上面：它下面的字不會被下一站的頭像蓋住
         h('b', { text: (d === t ? '今天・' : '') + '第 ' + d + ' 天' }),
         h('div.pin', pic, s === 'done' ? h('i.ok', { text: '✔' }) : s === 'locked' ? h('i.lock', { text: '🔒' }) : null,
           d === here ? h('div.advme', { html: QF.fighterSVG(p.fighter, { portrait: true }), style: '--pc:' + QF.FIGHTERS[p.fighter].color }) : null),
@@ -10947,7 +10960,7 @@ window.QF = {};
   };
 
   // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
-  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet };
+  QF.advDebug = { cleared: cleared, rollOf: rollOf, planOf: planOf, dayNo: dayNo, wk: wk, losses: losses, stageDone: stageDone, kindOf: kindOf, starsOf: starsOf, dayScore: dayScore, runScore: runScore, replay: replay, drawGear: drawGear, gearPool: gearPool, gearOf: gearOf, gmSet: gmSet, sceneOf: sceneOf, SCENES: SCENES };
 })(window.QF);
 
 </script>
