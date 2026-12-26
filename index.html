@@ -826,8 +826,8 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .afx.slash.flipy img { transform: scaleY(-1); }
 .afx.slash.rev.flipy img { transform: scale(-1, -1); }
 .afx.fxspecial { width: 420px; height: 420px; margin: -210px 0 0 -210px; animation: sparkpic .78s ease-out forwards; }
-.afx.fxmorph { width: 360px; height: 360px; margin: -180px 0 0 -180px; animation: fxmorph .88s ease-out forwards; }
-@keyframes fxmorph { 0% { transform: scale(.3) rotate(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(1.15) rotate(50deg); opacity: 1; } 100% { transform: scale(1.35) rotate(70deg); opacity: 0; } }
+.afx.fxmorph { width: 360px; height: 360px; margin: -180px 0 0 -180px; transform-origin: 50% 90%; animation: fxmorph .88s ease-out forwards; }
+@keyframes fxmorph { 0% { transform: scale(.7, .15); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(1.05, 1.1); opacity: 1; } 100% { transform: scale(1.15, 1.3); opacity: 0; } }      /* 第 49 版：圖是直立的雙螺旋光柱，從腳底往上長（原本是原地旋轉，直立的圖轉起來會歪） */
 .winner.rays { position: relative; isolation: isolate; }
 .winrays { position: absolute; left: 50%; top: 50%; width: 250%; aspect-ratio: 1; margin: -125% 0 0 -125%; z-index: -1; pointer-events: none; animation: winspin 16s linear infinite; }
 @keyframes winspin { to { transform: rotate(360deg); } }
@@ -948,7 +948,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(48)';
+  QF.VERSION = '2026.12.26(49)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2059,7 +2059,7 @@ window.QF = {};
   })(KING.trex);
   // 第 15 版（家長 2026-12-26：「還沒有第三型態的角色，你全部自己發揮創造第三型態。」）：其餘八隻的王者型態，都是原創設計。
   // 平常用的是畫好的圖（js\art.js 的 king）；這裡是圖片關掉時的備用樣子：動物型態頭上多一頂金色小王冠（招式、名字照樣是王者型態的）。
-  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn'].forEach(function (id) {
+  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn', 'mantis'].forEach(function (id) {
     var base = SPEC[id], k = KING[id] = Object.create(base);
     k.over = function () {
       return (base.over ? base.over.call(this) : '') + P('M84,34 L87,14 L96,27 L104,9 L112,27 L121,14 L124,34 Q104,40 84,34 Z', '#ffd23f') + C(104, 25, 3, '#e5484d');
@@ -2084,7 +2084,9 @@ window.QF = {};
     pig: { name: '摔角冠軍豬', icon: '🏆', at: QF.KING_AT, grow: 1.12, glow: '#ff7eb6', move: 'press', special: '飛天肚肚壓' },
     shark: { name: '深海鯊皇', icon: '🌊', at: QF.KING_AT, grow: 1.12, glow: '#3fb8ff', move: 'tide', special: '怒海狂濤' },
     croc: { name: '旋風鱷霸', icon: '🌪️', at: QF.KING_AT, grow: 1.12, glow: '#6fbf4a', move: 'twister', special: '沼澤大龍捲' },
-    unicorn: { name: '星虹天馬', icon: '🌈', at: QF.KING_AT, grow: 1.08, glow: '#c59bff', move: 'rainbow', special: '彩虹星光砲' }
+    unicorn: { name: '星虹天馬', icon: '🌈', at: QF.KING_AT, grow: 1.08, glow: '#c59bff', move: 'rainbow', special: '彩虹星光砲' },
+    // 第 49 版：螳螂的王者型態（原創）。沒有專用招式（move），出招照舊是雙鐮斬，圖上的鐮刀本身就帶綠色刀光
+    mantis: { name: '森林守護者', icon: '🍃', at: QF.KING_AT, grow: 1.1, glow: '#7ddc5a', special: '森林雙鐮風暴' }
   };
   QF.kingInfo = function (id) { return KING[id] && KINGS[id] ? KINGS[id] : null; };
   function spec(id, human, king) {
@@ -5608,6 +5610,47 @@ window.QF = {};
     { id: 'wp-spear', cat: 'weapon', type: 'spear', aim: 90, name: '疾風長矛', view: '-36 -94 72 122', art: { weapon: function () {   // 長長的矛桿、菱形矛頭，下面綁紅纓
       return L('M0,20 L0,-62', '#9a6a3a', 4.5) + P('M-6,-59 L6,-59 L9,-45 L3,-51 L0,-42 L-3,-51 L-9,-45 Z', '#e5484d') +
         P('M-7,-60 L0,-88 L7,-60 L0,-55 Z', '#e3e9f1') + L('M0,-62 L0,-82', '#aab4c4', 2) + L('M-4,-59 L4,-59', '#ffd23f', 3.5);
+    } } },
+    // ── 第 49 版：額外道具第一批（家長 2026-12-26 看過待辦清單後：「這些都直接執行」；清單在 闖關模式設計\未來套裝與道具清單_20261226.docx）
+    //   每週的限定裝備是從上架的道具裡照部位抽的，所以加進這裡就會自動進到抽獎的範圍；下面程式畫的圖只在沒有貼圖時用
+    { id: 'wp-bolt', cat: 'weapon', type: 'sword', name: '閃電長劍', view: '-34 -84 68 122', art: { weapon: function () {
+      return P('M-4,-9 L-7,-30 L2,-34 L-6,-54 L3,-58 L0,-80 L9,-52 L1,-48 L8,-28 L0,-24 L5,-9 Z', '#ffd23f') + P('M-12,-12 L12,-12 L12,-6 L-12,-6 Z', '#3f6fd0') + L('M0,-4 L0,11', '#3f6fd0', 6) + C(0, 13, 4, '#ffd23f');
+    } } },
+    { id: 'wp-ice', cat: 'weapon', type: 'sword', name: '冰晶劍', view: '-34 -84 68 122', art: { weapon: function () {
+      return P('M-6,-9 L-7,-56 L0,-78 L7,-56 L6,-9 Z', '#8fe3ff') + L('M0,-14 L0,-66', '#ffffff', 2) + P('M-13,-13 L0,-18 L13,-13 L13,-7 L-13,-7 Z', '#cfefff') + L('M0,-4 L0,11', '#3fa9d6', 6) + C(0, 13, 4, '#ffffff');
+    } } },
+    { id: 'wp-trident', cat: 'weapon', type: 'spear', aim: 90, name: '海神三叉戟', view: '-36 -94 72 122', art: { weapon: function () {
+      return L('M0,20 L0,-60', '#2f7fb8', 4.5) + P('M-13,-78 L-13,-62 Q0,-52 13,-62 L13,-78 L8,-66 L3,-64 L0,-90 L-3,-64 L-8,-66 Z', '#ffd23f') + L('M-5,-56 L5,-56', '#ffd23f', 3.5);
+    } } },
+    { id: 'wp-moon', cat: 'weapon', type: 'staff', name: '月亮法杖', art: { weapon: function () {
+      return L('M0,14 L0,-50', '#5a4a8a', 5.5) + P('M-3,-74 C-16,-70 -16,-50 -3,-46 C-10,-54 -10,-66 -3,-74 Z', '#ffe9a8') + C(3, -60, 6.5, '#b9a6ff');
+    } } },
+    { id: 'sh-turtle', cat: 'shield', name: '龜殼盾', art: { shield: function () {
+      return C(58, 176, 23, '#58b368') + P('M58,162 L70,169 L70,183 L58,190 L46,183 L46,169 Z', '#8fd694') + L('M58,153 L58,162', '#2f8a4a', 2) + L('M58,190 L58,199', '#2f8a4a', 2) +
+        L('M70,169 L78,164', '#2f8a4a', 2) + L('M46,169 L38,164', '#2f8a4a', 2) + L('M70,183 L78,188', '#2f8a4a', 2) + L('M46,183 L38,188', '#2f8a4a', 2);
+    } } },
+    { id: 'sh-lion', cat: 'shield', name: '黃金獅紋盾', art: { shield: function () {
+      return P('M36,153 L80,153 L80,180 C80,196 69,206 58,211 C47,206 36,196 36,180 Z', '#ffd23f') + C(58, 178, 12, '#ff9f1c') + C(58, 179, 7.5, '#ffe9a8') + C(55, 177, 1.3, '#3a3340', true) + C(61, 177, 1.3, '#3a3340', true);
+    } } },
+    { id: 'sh-starry', cat: 'shield', name: '星光結界盾', art: { shield: function () {
+      return C(58, 176, 23, '#2b2f6b') + ring(58, 176, 17, '#8fb4ff', 2) + star(58, 176, 9, '#ffe066') + C(46, 166, 1.6, '#ffffff', true) + C(70, 186, 1.6, '#ffffff', true) + C(71, 165, 1.3, '#ffffff', true);
+    } } },
+    { id: 'sh-pizza', cat: 'shield', name: '披薩盾', art: { shield: function () {
+      return C(58, 176, 23, '#e0a85a') + C(58, 176, 18.5, '#ffd76a') + C(50, 169, 4, '#e5484d') + C(66, 172, 4, '#e5484d') + C(55, 186, 4, '#e5484d') + C(67, 185, 2.4, '#58b368', true) + C(47, 180, 2.4, '#58b368', true);
+    } } },
+    { id: 'deco-starcape', cat: 'deco', name: '星空披風', art: {
+      back: function () { return P('M70,144 L138,144 C158,170 166,208 160,244 Q104,258 48,244 C42,208 50,170 70,144 Z', '#3a2f7a') + star(64, 200, 5, '#ffe066') + star(146, 216, 4, '#ffe066') + C(58, 226, 1.6, '#ffffff', true) + C(152, 190, 1.6, '#ffffff', true); },
+      neck: function () { return C(104, 144, 5, '#ffd23f'); } } },
+    { id: 'deco-butterfly', cat: 'deco', name: '蝴蝶翅膀', art: { back: function () {
+      return P('M80,160 C50,120 12,132 14,166 C16,184 40,186 56,180 C40,196 44,216 62,212 C74,208 80,188 82,172 Z', '#ff8fb1') + C(38, 158, 7, '#ffd23f') +
+        P('M128,160 C158,120 196,132 194,166 C192,184 168,186 152,180 C168,196 164,216 146,212 C134,208 128,188 126,172 Z', '#ff8fb1') + C(170, 158, 7, '#ffd23f');
+    } } },
+    { id: 'deco-bell', cat: 'deco', name: '鈴鐺項圈', art: { neck: function () {
+      return P('M79,136 Q104,152 129,136 L132,146 Q104,163 76,146 Z', '#e5484d') + C(104, 162, 7.5, '#ffd23f') + L('M98,163 L110,163', '#b8860b', 1.8) + C(104, 166, 1.6, '#3a3340', true);
+    } } },
+    { id: 'deco-rocket', cat: 'deco', name: '火箭背包', art: { back: function () {
+      return P('M56,150 C56,140 70,140 70,150 L70,204 L56,204 Z', '#d6dbe3') + P('M138,150 C138,140 152,140 152,150 L152,204 L138,204 Z', '#d6dbe3') + P('M58,204 L68,204 L63,222 Z', '#ff9f1c') + P('M140,204 L150,204 L145,222 Z', '#ff9f1c') +
+        L('M56,170 L70,170', '#e5484d', 3) + L('M138,170 L152,170', '#e5484d', 3);
     } } }
   ];
   QF.findItem = function (id) { return QF.ITEMS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -6890,7 +6933,7 @@ window.QF = {};
     },
     // 螳螂阿刀（第 48 版，家長 2026-12-26：「再試一次若不行直接把螳螂任務刪了」→ 換成小園丁造型一次就畫出來）：綠色小螳螂、圓圓大眼、兩根觸角、
     //   黃色短袖加藍色牛仔吊帶褲、棕色短靴，背後一對透明翅膀；出招是右邊的鐮刀手往前揮。本人型態＝同一套吊帶褲的黑髮小男孩（原創）
-    //   洋紅底的圖要用 tools\art-cut.ps1 -NoSpill 切（照預設會把藍色吊帶褲修成紫色）。王者型態的圖還沒畫，先沿用動物型態
+    //   洋紅底的圖要用 tools\art-cut.ps1 -NoSpill 切（照預設會把藍色吊帶褲修成紫色）
     mantis: {
       human: { h: 228, pbox: [38, 32, 112],
         idle: { f: 'mantis-human-idle', a: 0.564 },
@@ -6899,10 +6942,15 @@ window.QF = {};
       beast: { h: 256, pbox: [46, 10, 118],
         idle: { f: 'mantis-beast-idle', a: 0.614 },
         atk: { f: 'mantis-beast-atk', a: 0.837, k: 0.97, dx: 16 },
-        hit: { f: 'mantis-beast-hit', a: 0.663, k: 1.00, dx: -6 } }
+        hit: { f: 'mantis-beast-hit', a: 0.663, k: 1.00, dx: -6 } },
+      // 森林守護者（第 49 版，原創）：樹皮護胸與肩甲、樹葉短披風、大片透明翅膀、兩把發光的綠色鐮刀；出招是鐮刀往前揮出一道綠色刀光
+      //   發光鐮刀外緣切完會留一圈洋紅色的邊，另外用程式把偏洋紅的點改成透明（被打的那張前臂畫成一般的手，沒有鐮刀）
+      king: { h: 264, pbox: [44, 8, 118],
+        idle: { f: 'mantis-king-idle', a: 0.758 },
+        atk: { f: 'mantis-king-atk', a: 0.926, k: 0.97, dx: 18 },
+        hit: { f: 'mantis-king-hit', a: 0.691, k: 1.00, dx: -6 } }
     }
   };
-  SPRITES.mantis.king = SPRITES.mantis.beast;      // 王者型態的圖畫好之後，改成自己的一組
   // 對戰背景：一張 16:9 的圖。和原本程式畫的道場一樣「貼齊下緣、左右置中、多的裁掉」，所以圖的下方三分之一要是地面。
   //   校門口那一張原本只包在家用版裡（priv），2026-12-26 起和其他圖一樣放在 art\；圖拿不到時照舊用程式畫的道場
   var STAGE = { f: 'bg-gate' };
@@ -6939,7 +6987,16 @@ window.QF = {};
     rocks: { f: 'fx-rocks', a: 0.980 },
     twister: { f: 'fx-twister', a: 0.854 },
     meteor: { f: 'fx-meteor', a: 0.923 },
-    cheese: { f: 'fx-cheese', a: 0.993 }
+    cheese: { f: 'fx-cheese', a: 0.993 },
+    // 第 49 版（家長 2026-12-26 待辦清單第 3 項：「勝利畫面與攻擊特效圖：一般攻擊、勇者鐵劍攻擊、必殺技、變身」）：六張黑底去背的特效圖，都是 512×512。
+    //   有列在這裡，battle.js 的 fxPic／picAt 就會用圖；拿掉某一行就回到原本程式畫的特效。
+    //   hit 一般打中的星爆｜boom 爆擊、重擊的火球｜sword 劍光（新月形，弧面朝右）｜special 必殺技打中｜morph 變身的雙螺旋光柱｜win 勝利畫面角色背後的光芒
+    hit: { f: 'fx-hit', a: 1 },
+    boom: { f: 'fx-boom', a: 1 },
+    sword: { f: 'fx-sword', a: 1 },
+    special: { f: 'fx-special', a: 1 },
+    morph: { f: 'fx-morph', a: 1 },
+    win: { f: 'fx-win', a: 1 }
   };
   QF.ART.fxUrl = function (name) { var p = FX[name]; return p && QF.ART.on ? src(p, p) : ''; };
   QF.ART.fxInfo = function (name) { return FX[name] || null; };
@@ -7010,7 +7067,21 @@ window.QF = {};
     'deco-scarf': { f: 'item-deco-scarf', a: 1.099, w: 1.35, ax: 0.60, ay: 0.10 },
     'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true },
     'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.62, down: 0.02, ax: 0.5, ay: 0.06 },
-    'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 7.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true }
+    'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 7.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true },
+    // 第 49 版：額外道具第一批（武器、盾牌、裝飾品各四件，一張圖四件）。龜殼盾畫成棕色加琥珀色（底是綠幕，不能用綠色）
+    'wp-bolt': { f: 'item-wp-bolt', a: 0.356, len: 0.70, ax: 0.50, ay: 0.83, fx: { c: '#ffe066', g: [0.50, 0.32, 0.22], s: [[0.50, 0.03, 0.05], [0.16, 0.28, 0.04], [0.84, 0.20, 0.04], [0.80, 0.50, 0.03]] } },
+    'wp-ice': { f: 'item-wp-ice', a: 0.398, len: 0.70, ax: 0.50, ay: 0.82, fx: { c: '#bfefff', g: [0.50, 0.30, 0.20], s: [[0.50, 0.03, 0.05], [0.18, 0.36, 0.035], [0.84, 0.44, 0.035]] } },
+    'wp-trident': { f: 'item-wp-trident', a: 0.333, len: 0.88, heavy: true, ax: 0.49, ay: 0.68, fx: { c: '#7fd6ff', g: [0.50, 0.12, 0.14], s: [[0.50, 0.02, 0.045], [0.16, 0.10, 0.03], [0.84, 0.10, 0.03]] } },
+    'wp-moon': { f: 'item-wp-moon', a: 0.344, len: 0.72, ax: 0.50, ay: 0.72, fx: { c: '#cdbbff', k: '#ffe9a8', g: [0.56, 0.14, 0.22], orbit: 0.17, s: [[0.56, 0.14, 0.04, 'star'], [0.56, 0.14, 0.03, 'star'], [0.56, 0.14, 0.035, 'star']] } },
+    'sh-turtle': { f: 'item-sh-turtle', a: 0.929, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-lion': { f: 'item-sh-lion', a: 0.852, sz: 0.42, ax: 0.5, ay: 0.47 },
+    'sh-starry': { f: 'item-sh-starry', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-pizza': { f: 'item-sh-pizza', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    //   星空披風＝金色圓扣對準脖子、蝴蝶翅膀＝兩翅中間、鈴鐺項圈＝那一圈的中心、火箭背包＝筒身中心（背在背後，從身體兩側露出推進器）
+    'deco-starcape': { f: 'item-deco-starcape', a: 1.008, w: 3.2, out: 0.35, ax: 0.56, ay: 0.18, back: true },
+    'deco-butterfly': { f: 'item-deco-butterfly', a: 1.169, w: 4.8, down: 0.16, out: 0.45, ax: 0.5, ay: 0.51, back: true },
+    'deco-bell': { f: 'item-deco-bell', a: 1.147, w: 1.15, down: 0.03, ax: 0.49, ay: 0.12 },      // 對準項圈的上緣（對準圈的中心會蓋到嘴巴），鈴鐺垂在胸口
+    'deco-rocket': { f: 'item-deco-rocket', a: 0.949, w: 3.4, down: 0.16, out: 0.5, ax: 0.5, ay: 0.42, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -7052,6 +7123,9 @@ window.QF = {};
     'mantis-beast-idle': { hd: [0.53, 0.24, 0.34, 0], hn: [0.905, 0.41, -40] },
     'mantis-beast-atk': { hd: [0.455, 0.24, 0.34, 0], hn: [0.86, 0.41, 68] },
     'mantis-beast-hit': { hd: [0.30, 0.245, 0.33, -10], hn: [0.86, 0.38, -48] },
+    'mantis-king-idle': { hd: [0.53, 0.26, 0.34, 0], hn: [0.80, 0.43, -40] },
+    'mantis-king-atk': { hd: [0.50, 0.24, 0.33, 0], hn: [0.71, 0.57, 68] },
+    'mantis-king-hit': { hd: [0.33, 0.27, 0.325, -10], hn: [0.83, 0.39, -48] },
     'elephant-human-idle': { hd: [0.49, 0.19, 0.36, 0], hn: [0.90, 0.37, -40] },
     'elephant-human-atk': { hd: [0.48, 0.19, 0.36, 0], hn: [0.87, 0.38, 68] },
     'elephant-human-hit': { hd: [0.30, 0.20, 0.34, -10], hn: [0.885, 0.375, -48] },
