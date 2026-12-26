@@ -620,6 +620,8 @@ table.stats tr.v-none td:nth-child(6) { color: var(--dim); }
 /* ---------- 雲端同步（線上版） ---------- */
 .cloud { font-size: 13px; font-weight: 700; color: var(--dim); background: rgba(14, 12, 34, .55); padding: 5px 14px; border-radius: 999px; }
 .cloud.off { color: var(--yellow); }
+.cloudwarn { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 720px; margin: 8px auto; padding: 12px 18px; border: 3px solid var(--yellow); border-radius: 16px; background: rgba(60, 44, 0, .88); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.5; text-align: center; }
+.cloudwarn b { font-size: 19px; color: var(--yellow); }
 .passcard { width: min(420px, 92vw); align-items: center; text-align: center; gap: 12px; }
 .passcard b { font-size: 20px; }
 input.passin { font: inherit; font-size: 24px; font-weight: 900; text-align: center; width: 100%; color: #15132e; background: #fff; border: 3px solid var(--ol); border-radius: 12px; padding: 10px 12px; -webkit-user-select: text; user-select: text; }
@@ -760,7 +762,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(18)';
+  QF.VERSION = '2026.12.26(19)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5883,6 +5885,7 @@ window.QF = {};
             var n = QF.ticketsOf(k) + QF.bonusOf(k);
             return h('button.btn.sm' + (k === p ? '.cyan' : ''), { text: QF.fighterName(k.fighter) + (k === tester ? '（測試）' : '') + (n ? ' 🎟' + n : ''), onclick: function () { pick(k); } });
           })) : null),
+        QF.cloudWarn ? QF.cloudWarn() : null,
         h('div.wardcols',
           h('div.wardleft',
             h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) })),
@@ -6659,10 +6662,10 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas'], 'tiger-beast': ['xmas'],
-    'deer-human': ['xmas'], 'deer-beast': ['xmas'],
-    'wolf-human': ['xmas'], 'wolf-beast': ['xmas'],
-    'cat-human': ['xmas'], 'cat-beast': ['xmas']
+    'tiger-human': ['xmas', 'boar', 'dino'], 'tiger-beast': ['xmas', 'boar', 'dino'],
+    'deer-human': ['xmas', 'boar', 'dino'], 'deer-beast': ['xmas', 'boar', 'dino'],
+    'wolf-human': ['xmas', 'boar', 'dino'], 'wolf-beast': ['xmas', 'boar', 'dino'],
+    'cat-human': ['xmas', 'boar', 'dino'], 'cat-beast': ['xmas', 'boar', 'dino']
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
@@ -9430,7 +9433,19 @@ window.QF = {};
         h('button.btn' + (picks ? '.haspick' : ''), { text: '🎒 道具庫', onclick: function () { QF.showWardrobe(); } }),
         h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),
       h('div.ver', { text: '目前版本：' + QF.VERSION }),
-      site && !site.linked ? h('div.cloud.off', { text: '☁ 這台裝置還沒有連到雲端紀錄，現在的紀錄只會存在這台。家長：請用專用連結開一次，或到「家長設定 → 備份」貼上同步連結。' }) : null));
+      QF.cloudWarn()));
+  };
+
+  // 第 19 版：公開網站版還沒連到雲端紀錄時的大提示（主選單、道具庫共用）。
+  // 2026-12-26 家長 在自己電腦的公開網址看到「套裝被收回、時數歸零」，其實是那台瀏覽器沒連到雲端、看到的是它自己的一小份紀錄；原本的小字提示太不顯眼。
+  QF.cloudWarn = function () {
+    var site = window.QF_SITE;
+    if (!site || site.linked) return null;
+    return h('div.cloudwarn',
+      h('b', { text: '⚠ 這台裝置還沒有連到雲端紀錄' }),
+      h('span', { text: '這裡看到的練習時間、達標次數和道具，只是這台裝置自己的，和其他平板、電腦上的不一樣（不是被收回或歸零）。' }),
+      h('span', { text: '家長：請用專用連結開一次，或按下面的按鈕，到「備份」貼上同步連結。' }),
+      h('button.btn.sm', { text: '⚙ 到家長設定連結', onclick: function () { QF.showSettings(); } }));
   };
 
   // 一位玩家的題組分析（「學習紀錄」分頁和首頁的七天彈窗共用）：
