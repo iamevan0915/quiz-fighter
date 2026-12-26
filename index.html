@@ -924,7 +924,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(41)';
+  QF.VERSION = '2026.12.26(42)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1020,6 +1020,26 @@ window.QF = {};
       case 'sp': [392, 523, 659, 880].forEach(function (f, i) { tone(a, f, t + i * 0.06, 0.12, 'square', 0.1); }); break;
       case 'whoosh': noise(a, t, 0.16, 0.2); tone(a, 300, t, 0.1, 'triangle', 0.05); break;                       // 武器揮過去
       case 'twang': tone(a, 880, t, 0.07, 'triangle', 0.14); tone(a, 520, t + 0.04, 0.14, 'triangle', 0.1); noise(a, t, 0.08, 0.12); break;   // 放箭
+      // 第 42 版（家長 2026-12-26：「獅子大招的聲音應該是低吼」）。獅吼：低低的、粗粗的吼聲——音調在低音往下沉（狼嚎是往上滑），
+      //   音量每秒抖 26 次左右做出喉嚨的咕嚕聲，再墊一層悶悶的氣聲。平板的小喇叭播不出太低的音，所以用鋸齒波（泛音多）才聽得出是低音。
+      case 'roar': (function () {
+        var o = a.createOscillator(), o2 = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), g = a.createGain(), lp = a.createBiquadFilter();
+        o.type = 'sawtooth'; o2.type = 'square'; lfo.type = 'sine';
+        o.frequency.setValueAtTime(125, t); o.frequency.linearRampToValueAtTime(96, t + 0.22); o.frequency.linearRampToValueAtTime(68, t + 1.15);
+        o2.frequency.setValueAtTime(62.5, t); o2.frequency.linearRampToValueAtTime(48, t + 0.22); o2.frequency.linearRampToValueAtTime(34, t + 1.15);
+        lp.type = 'lowpass'; lp.Q.value = 1.2;
+        lp.frequency.setValueAtTime(420, t); lp.frequency.linearRampToValueAtTime(950, t + 0.22); lp.frequency.linearRampToValueAtTime(320, t + 1.15);
+        lfo.frequency.setValueAtTime(30, t); lfo.frequency.linearRampToValueAtTime(22, t + 1.15); lg.gain.value = 0.075;
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.1); g.gain.setValueAtTime(0.2, t + 0.72); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+        lfo.connect(lg); lg.connect(g.gain);
+        o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(a.destination);
+        o.start(t); o2.start(t); lfo.start(t); o.stop(t + 1.25); o2.stop(t + 1.25); lfo.stop(t + 1.25);
+        var n = Math.floor(a.sampleRate * 0.9), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0), i;      // 悶悶的氣聲
+        for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+        var src = a.createBufferSource(), ng = a.createGain(), nlp = a.createBiquadFilter();
+        nlp.type = 'lowpass'; nlp.frequency.value = 520; ng.gain.value = 0.15;
+        src.buffer = buf; src.connect(nlp); nlp.connect(ng); ng.connect(a.destination); src.start(t);
+      })(); break;
       case 'howl': (function () {                                                                                // 狼嚎：音調滑上去、拉長、再慢慢掉下來
         var o = a.createOscillator(), g = a.createGain();
         o.type = 'triangle';
@@ -8360,6 +8380,7 @@ window.QF = {};
         var roar = kind === 'roar', from = center(ai, roar ? 0.3 : 1), to = center(di, roar ? 0.42 : 1), n = roar ? (special ? 6 : 4) : (special ? 7 : 4), k;
         if (!roar) { from.y -= 46; to.y = from.y; }             // 小夥伴踩在地板上跑過去（圖高 102，腳大約在中心點下面 46）
         play(A, [{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+        if (roar) QF.sfx(id === 'lion' ? 'roar' : 'whoosh');      // 第 42 版：獅子的吼＝低吼（原本這一招沒有聲音）；暴龍先用一般的出招聲
         for (k = 0; k < n; k++) projectile(roar, from, to, k, dir);
         await wait(roar ? 430 : 540);
         onImpact();
@@ -8661,7 +8682,7 @@ window.QF = {};
     //   mx, my＝出口在角色格子裡的位置（離正面邊緣幾成寬、離上緣幾成高）｜a＝圖的寬÷高（沒有圖時用）｜col＝光暈顏色｜bit, bc＝打中時濺出來的小東西
     //   push＝被沖得往後滑一段（海浪）｜cry＝出招時喊的字
     var BEAMS = {
-      sunroar: { fx: 'sunroar', mx: 0.16, my: 0.30, a: 2.4, col: 'rgba(255,176,32,.9)', bit: '✦', bc: '#ffd23f', cry: '吼——！！' },      // 烈陽獅王：金色的獅吼
+      sunroar: { fx: 'sunroar', mx: 0.16, my: 0.30, a: 2.4, col: 'rgba(255,176,32,.9)', bit: '✦', bc: '#ffd23f', cry: '吼——！！', sfx: 'roar' },      // 烈陽獅王：金色的獅吼
       tide: { fx: 'tide', mx: 0.14, my: 0.30, a: 2.6, col: 'rgba(63,184,255,.9)', bit: '●', bc: '#bfe9ff', push: true },                // 深海鯊皇：一道巨浪水柱
       rainbow: { fx: 'rainbow', mx: 0.08, my: 0.16, a: 2.8, col: 'rgba(197,155,255,.9)', bit: '★', bc: '#ffd6f2' }                      // 星虹天馬：獨角射出星光
     };
@@ -8678,7 +8699,7 @@ window.QF = {};
       beam.style.setProperty('--bc', o.col);
       beam.style.width = len + 'px'; beam.style.height = tall + 'px'; beam.style.marginTop = (-tall / 2) + 'px';
       function at(sx, sy) { return 'rotate(' + deg.toFixed(1) + 'deg) scale(' + (sx * dir) + ',' + sy + ')'; }
-      QF.sfx(o.cry ? 'howl' : 'whoosh');
+      QF.sfx(o.sfx || (o.cry ? 'howl' : 'whoosh'));      // 第 42 版：烈陽獅王用低吼（原本借用狼嚎）
       if (o.cry) shout(mouth.x, mouth.y - ra.height * 0.3, o.cry);
       play(beam, [{ transform: at(0.12, 0.4), opacity: 0.6 }, { transform: at(1, 1), opacity: 1 }], { duration: 190, easing: 'ease-out', fill: 'both' });
       await wait(170);
