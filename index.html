@@ -948,7 +948,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(52)';
+  QF.VERSION = '2026.12.27(53)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5766,6 +5766,49 @@ window.QF = {};
     } } },
     { id: 'deco-bearpack', cat: 'deco', name: '小熊娃娃背包', art: { back: function () {
       return C(74, 150, 9, '#a9744a') + C(134, 150, 9, '#a9744a') + P('M62,160 C62,140 146,140 146,160 L150,206 L58,206 Z', '#b98552') + C(104, 176, 12, '#e8cfa6') + C(104, 172, 3, '#3a3340', true);
+    } } },
+    // ── 第 53 版：額外道具第五批（下面程式畫的圖只在沒有貼圖時用）
+    { id: 'wp-bat', cat: 'weapon', type: 'hammer', name: '棒球棒', art: { weapon: function () {
+      return P('M-3,14 L3,14 L7,-60 C7,-74 -7,-74 -7,-60 Z', '#e8c98a') + P('M-3.4,14 L3.4,14 L4,-4 L-4,-4 Z', '#d5303a') + C(0, 15, 4.5, '#d5303a');
+    } } },
+    { id: 'wp-broom', cat: 'weapon', type: 'staff', name: '掃帚', art: { weapon: function () {
+      return L('M0,16 L0,-40', '#a9744a', 4.5) + P('M-5,-40 L5,-40 L16,-78 L-16,-78 Z', '#e9c15a') + L('M-6,-44 L6,-44', '#d5303a', 3.5) + L('M-6,-56 L-9,-76', '#c79a34', 1.8) + L('M4,-56 L8,-76', '#c79a34', 1.8);
+    } } },
+    { id: 'wp-brush', cat: 'weapon', type: 'spear', aim: 90, name: '巨大畫筆', view: '-36 -94 72 122', art: { weapon: function () {
+      return P('M-4,20 L4,20 L5,-50 L-5,-50 Z', '#c98f4e') + P('M-6,-50 L6,-50 L6,-62 L-6,-62 Z', '#b9c2d0') + P('M-6,-62 L6,-62 C8,-76 2,-84 0,-90 C-2,-84 -8,-76 -6,-62 Z', '#e5484d') + P('M-6,-62 L0,-62 L0,-74 C-4,-72 -7,-68 -6,-62 Z', '#ffd23f') + P('M0,-62 L6,-62 C7,-68 4,-72 0,-74 Z', '#3f7fe0');
+    } } },
+    { id: 'wp-fairy', cat: 'weapon', type: 'staff', name: '仙女棒', art: { weapon: function () {
+      return L('M0,16 L0,-46', '#ff9ecf', 3.5) + P('M0,-80 L5,-66 L19,-66 L8,-57 L12,-43 L0,-51 L-12,-43 L-8,-57 L-19,-66 L-5,-66 Z', '#ffd23f') + C(15, -78, 1.8, '#ffffff', true) + C(-16, -52, 1.6, '#ffffff', true);
+    } } },
+    { id: 'sh-mushroom', cat: 'shield', name: '蘑菇傘盾', art: { shield: function () {
+      return C(58, 176, 23, '#f3e2c8') + C(58, 176, 20, '#e5484d') + C(50, 168, 4.5, '#ffffff', true) + C(66, 170, 3.5, '#ffffff', true) + C(58, 186, 5, '#ffffff', true) + C(70, 184, 2.6, '#ffffff', true) + C(45, 182, 2.8, '#ffffff', true);
+    } } },
+    { id: 'sh-book', cat: 'shield', name: '書本盾', art: { shield: function () {
+      return P('M38,154 L76,154 L76,200 L38,200 Z', '#2d4a9a') + P('M76,156 L80,158 L80,198 L76,200 Z', '#f3e2c8') + P('M57,166 L65,177 L57,188 L49,177 Z', '#ffd23f') + P('M38,154 L46,154 L38,162 Z', '#ffd23f') + P('M38,200 L46,200 L38,192 Z', '#ffd23f') + P('M70,174 L82,174 L82,180 L70,180 Z', '#e0a82e');
+    } } },
+    { id: 'sh-gear', cat: 'shield', name: '齒輪機械盾', art: { shield: function () {
+      var s = '', i, a;
+      for (i = 0; i < 10; i++) { a = i * Math.PI / 5; s += C(58 + Math.cos(a) * 21, 176 + Math.sin(a) * 21, 4.5, '#e0a82e'); }
+      return s + C(58, 176, 20, '#e0a82e') + C(58, 176, 15, '#8a8f98') + C(58, 176, 7, '#a7adb7') + C(58, 164, 1.5, '#5f646c', true) + C(58, 188, 1.5, '#5f646c', true) + C(46, 176, 1.5, '#5f646c', true) + C(70, 176, 1.5, '#5f646c', true);
+    } } },
+    { id: 'sh-owl', cat: 'shield', name: '貓頭鷹眼盾', art: { shield: function () {
+      return C(58, 176, 23, '#8a5a34') + P('M40,160 L48,156 L50,166 Z', '#a9744a') + P('M76,160 L68,156 L66,166 Z', '#a9744a') + C(49, 172, 7.5, '#ffd75e') + C(67, 172, 7.5, '#ffd75e') + C(49, 172, 3.6, '#3a2a1c', true) + C(67, 172, 3.6, '#3a2a1c', true) + P('M54,178 L62,178 L58,186 Z', '#f08a24');
+    } } },
+    { id: 'deco-rainbowcape', cat: 'deco', name: '彩虹披風', art: {
+      back: function () { return P('M70,144 L138,144 C150,160 156,174 158,188 L50,188 C52,174 58,160 70,144 Z', '#e5484d') + P('M50,188 L158,188 L160,204 L48,204 Z', '#ff9f1c') + P('M48,204 L160,204 L161,218 L47,218 Z', '#ffd23f') + P('M47,218 L161,218 L161,232 L47,232 Z', '#3f7fe0') + P('M47,232 L161,232 L160,246 L48,246 Z', '#8a5fd0'); },
+      neck: function () { return C(104, 144, 5, '#ffd23f'); } } },
+    { id: 'deco-beewing', cat: 'deco', name: '蜜蜂翅膀', art: { back: function () {
+      return P('M84,162 C58,124 26,122 16,140 C12,156 40,168 84,170 Z', '#d6f1ff') + P('M84,172 C58,176 36,190 40,206 C52,212 74,196 86,178 Z', '#d6f1ff') +
+        P('M124,162 C150,124 182,122 192,140 C196,156 168,168 124,170 Z', '#d6f1ff') + P('M124,172 C150,176 172,190 168,206 C156,212 134,196 122,178 Z', '#d6f1ff') +
+        L('M84,166 C60,146 36,138 18,142', '#8fc4dc', 1.5) + L('M124,166 C148,146 172,138 190,142', '#8fc4dc', 1.5);
+    } } },
+    { id: 'deco-flower', cat: 'deco', name: '花圈項鍊', art: { neck: function () {
+      var s = '', i, a, col = ['#ff9ecf', '#ffd23f', '#ffffff'];
+      for (i = 0; i < 9; i++) { a = Math.PI * (0.05 + i * 0.1125); s += C(104 + Math.cos(a) * 20, 146 + Math.sin(a) * 16, 4.2, col[i % 3]); }
+      return s;
+    } } },
+    { id: 'deco-schoolbag', cat: 'deco', name: '書包', art: { back: function () {
+      return P('M64,148 C64,142 144,142 144,148 L148,206 L60,206 Z', '#d5303a') + P('M64,148 L144,148 L146,176 L62,176 Z', '#e5484d') + P('M98,170 L110,170 L110,184 L98,184 Z', '#ffd23f');
     } } }
   ];
   QF.findItem = function (id) { return QF.ITEMS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -7235,7 +7278,20 @@ window.QF = {};
     'deco-phoenix': { f: 'item-deco-phoenix', a: 1.430, w: 5.0, down: 0.16, out: 0.45, ax: 0.5, ay: 0.70, back: true },
     'deco-herocape': { f: 'item-deco-herocape', a: 0.984, w: 2.8, out: 0.2, ax: 0.49, ay: 0.19, back: true },
     'deco-stetho': { f: 'item-deco-stetho', a: 0.468, w: 0.85, down: 0.02, ax: 0.50, ay: 0.03 },
-    'deco-bearpack': { f: 'item-deco-bearpack', a: 0.905, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.50, back: true }
+    'deco-bearpack': { f: 'item-deco-bearpack', a: 0.905, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.50, back: true },
+    // 第 53 版：額外道具第五批。蜜蜂翅膀沒有去綠（-NoSpill，去了會變粉紅），外框帶一點青綠
+    'wp-bat': { f: 'item-wp-bat', a: 0.176, len: 0.70, ax: 0.50, ay: 0.82, fx: { c: '#fff0c8', g: [0.50, 0.22, 0.20], s: [[0.50, 0.02, 0.04, 'star'], [0.02, 0.24, 0.03, 'star'], [0.98, 0.34, 0.03, 'star']] } },
+    'wp-broom': { f: 'item-wp-broom', a: 0.318, len: 0.76, ax: 0.50, ay: 0.78, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.24], s: [[0.12, 0.08, 0.035, 'star'], [0.90, 0.14, 0.035, 'star'], [0.50, 0.01, 0.03, 'star']] } },
+    'wp-brush': { f: 'item-wp-brush', a: 0.218, len: 0.86, heavy: true, ax: 0.50, ay: 0.78, fx: { c: '#ffb3c8', k: '#9fd0ff', g: [0.50, 0.12, 0.20], s: [[0.50, 0.01, 0.045], [0.04, 0.14, 0.035], [0.96, 0.18, 0.035]] } },
+    'wp-fairy': { f: 'item-wp-fairy', a: 0.378, len: 0.70, ax: 0.51, ay: 0.78, fx: { c: '#ffe066', k: '#ffc1dc', g: [0.50, 0.20, 0.28], orbit: 0.22, s: [[0.50, 0.20, 0.04, 'star'], [0.50, 0.20, 0.03, 'star'], [0.50, 0.20, 0.035, 'star']] } },
+    'sh-mushroom': { f: 'item-sh-mushroom', a: 0.992, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-book': { f: 'item-sh-book', a: 0.875, sz: 0.38, ax: 0.5, ay: 0.5 },
+    'sh-gear': { f: 'item-sh-gear', a: 0.992, sz: 0.37, ax: 0.5, ay: 0.5 },
+    'sh-owl': { f: 'item-sh-owl', a: 0.992, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'deco-rainbowcape': { f: 'item-deco-rainbowcape', a: 1.035, w: 3.1, out: 0.2, ax: 0.50, ay: 0.20, back: true },
+    'deco-beewing': { f: 'item-deco-beewing', a: 1.455, w: 4.4, down: 0.12, out: 0.45, ax: 0.5, ay: 0.60, back: true },
+    'deco-flower': { f: 'item-deco-flower', a: 0.984, w: 1.5, down: 0.02, ax: 0.50, ay: 0.10 },
+    'deco-schoolbag': { f: 'item-deco-schoolbag', a: 0.984, w: 2.5, down: 0.18, out: 0.5, ax: 0.5, ay: 0.50, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
