@@ -188,6 +188,11 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .itemtag { position: absolute; top: -8px; right: -6px; padding: 1px 7px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 11px; font-weight: 900; border: 2px solid var(--ol); }
 .itemtag.nexttag { background: var(--yellow); color: #15132e; }
 .itemnoart { font-size: 11px; font-weight: 800; color: #9a5b00; line-height: 1.2; }
+/* 第 33 版：闖關這一週借穿的限定裝備 */
+.itemloan { font-size: 11px; font-weight: 800; color: #6b3fd4; line-height: 1.2; }
+.itembtn.lent { border-style: dashed; border-color: #a78bfa; }
+.card.loancard { border-color: #a78bfa; }
+.card.loancard b { color: #c4b5fd; }
 .card.noartcard { width: 100%; gap: 6px; border-color: #ffb454; align-items: flex-start; }
 .card.noartcard b { font-size: 15px; color: #ffb454; }
 /* 第 7 版 道具加成：道具上的小字（⚔+2、🛡+1）、「上週拿到的」星星標記、現在的加成卡片、對戰畫面血條下的加成 */
@@ -909,7 +914,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(32)';
+  QF.VERSION = '2026.12.26(33)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5554,6 +5559,15 @@ window.QF = {};
     var all = QF.ITEMS.map(function (x) { return x.id; });
     return QF.freeItems(player) ? all : all.filter(function (id) { return QF.GIFTED.indexOf(id) >= 0 || has(player, '🎁' + id); });
   };
+  // 第 33 版（家長 2026-12-26：「闖關模式本週拿到的衣服在首頁跟對戰模式都可以穿上」「但本週時間到就會消失」）：
+  //   loanIds＝闖關這一週拿到的限定裝備（只有這一週能穿，不算永久擁有）；wearIds＝現在穿得上去的（永久擁有的＋這一週借穿的）。
+  //   加成和道具庫的道具一樣算（這一點是 Claude 定的）。抽裝備、擲骰子看的仍是永久擁有（QF.ownedIds）。
+  QF.loanIds = function (player) {
+    if (!QF.advGot || !player || QF.freeItems(player)) return [];
+    var own = QF.ownedIds(player);
+    return QF.advGot(player).map(function (it) { return it.id; }).filter(function (id) { return own.indexOf(id) < 0; });
+  };
+  QF.wearIds = function (player) { return QF.ownedIds(player).concat(QF.loanIds(player)); };
   function unowned(player, list) { var own = QF.ownedIds(player); return list.filter(function (x) { return own.indexOf(x.id) < 0; }); }
   // 這個角色（本命角色）現在穿著什麼：只算真的拿到的道具；沒有主人的角色（長頸鹿、老鼠…）不穿
   // 第十版 更新6：對手電腦在「普通」以下時，武器、盾牌、裝飾品先收起來（QF.GEAR_LOCK）。
@@ -5567,7 +5581,7 @@ window.QF = {};
     if (QF.advWear && QF.advWear.fid === fid && !all) return QF.advWear.wear;
     var p = QF.state.players.filter(function (x) { return x.fighter === fid; })[0];
     if (!p || !p.wear) return null;
-    var own = QF.ownedIds(p), out = null;
+    var own = QF.wearIds(p), out = null;      // 這一週闖關借穿的也算；換週之後不在名單裡，身上那一件就自動不見
     Object.keys(p.wear).forEach(function (cat) {
       if (lockOn && !all && QF.GEAR_LOCK.cats.indexOf(cat) >= 0) return;
       var it = QF.findItem(p.wear[cat]);
@@ -6072,19 +6086,26 @@ window.QF = {};
           : h('span.gtext', { text: '上週沒有拿到道具。這一週拿到的道具，下一週會變成 ⭐ 特別強。' }),
         h('span.gtext', { text: '🔒 ' + QF.lockRule() + '。' }));
       // 試穿：左邊預覽穿的＝真的穿著的，再蓋上試穿中的那幾件（已經下架或不存在的代號順手清掉）
+      // 第 33 版：闖關這一週拿到的限定裝備，這一週可以穿（週日結束就消失）
+      var loan = QF.loanIds(p), mine = s.owned.concat(loan), loanItems = loan.map(QF.findItem).filter(Boolean);
+      var loanOff = loanItems.filter(function (it) { return (p.wear || {})[it.cat] !== it.id; });
+      var loanCard = loanItems.length ? h('div.card.loancard',
+        h('b', { text: '🏰 本週闖關限定裝備：' + loanItems.map(function (it) { return it.name; }).join('、') }),
+        h('span.gtext', { text: '這一週在首頁和對戰都可以穿，加成和道具庫的道具一樣；週日結束就會消失。打敗本週魔王擲骰子留下的那一件才會變成永久的。' }),
+        loanOff.length ? h('button.btn.sm.cyan', { text: loanOff.length === loanItems.length ? '✅ 全部穿上' : '✅ 穿上還沒穿的 ' + loanOff.length + ' 件', onclick: function () { wearTried(loanOff); } }) : h('span.gtext', { text: '✔ 都穿在身上了。' })) : null;
       var look = {}, real = QF.wearOf(p.fighter) || {}, trying = [];
       Object.keys(real).forEach(function (c) { look[c] = real[c]; });
       QF.CATS.forEach(function (c) {
         var it = tryOn[c[0]] ? QF.findItem(tryOn[c[0]]) : null;
         if (it && live.indexOf(it) >= 0 && !(real[c[0]] && real[c[0]].id === it.id)) { look[c[0]] = it; trying.push(it); } else delete tryOn[c[0]];
       });
-      var tryMine = trying.filter(function (it) { return s.owned.indexOf(it.id) >= 0; });      // 試穿中、其實已經有的：可以直接穿上
+      var tryMine = trying.filter(function (it) { return mine.indexOf(it.id) >= 0; });      // 試穿中、其實已經有的：可以直接穿上
       var tryCard = trying.length ? h('div.card.trycard',
         h('b', { text: '👀 試穿中：' + trying.map(function (it) { return it.name; }).join('、') }),
         // 正在挑的那一件（點過第一下、粉紅框）：講清楚「再點一次就真的拿走」，免得孩子以為再點一次是脫掉
         h('span.gtext', { text: trying.some(function (it) { return it.id === arm; })
           ? '🎟 「' + QF.findItem(arm).name + '」可以挑：再點它一次就真的拿到（挑了就不能換）。只是看看的話，按下面的「脫掉試穿的」。'
-          : '只是先看看樣子：' + (trying.some(function (it) { return s.owned.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
+          : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
         tryMine.length ? h('button.btn.sm.cyan', { text: tryMine.length === trying.length ? '✅ 真的穿上這幾件' : '✅ 真的穿上已經有的 ' + tryMine.length + ' 件', onclick: function () { wearTried(tryMine); } }) : null,
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
       // 第 30 版：衣服、褲子要整隻角色重畫才看得到（js\art.js 的 OUTFITS）；還沒畫的那幾件穿上去外觀不變，在這裡講清楚，免得以為壞掉
@@ -6102,17 +6123,18 @@ window.QF = {};
         var list = live.filter(function (it) { return it.cat === c[0]; }), used = s.usedCats.indexOf(c[0]) >= 0;
         return h('div.shelf', h('div.shelfname', { text: c[1] + '　' + list.filter(function (it) { return s.owned.indexOf(it.id) >= 0; }).length + '／' + list.length + (used ? '　（這一週挑過了）' : '') }),
           h('div.shelfrow', list.map(function (it) {
-            var have = s.owned.indexOf(it.id) >= 0, on = have && wear[it.cat] === it.id;
+            var lent = loan.indexOf(it.id) >= 0, have = lent || s.owned.indexOf(it.id) >= 0, on = have && wear[it.cat] === it.id;
             var open = !have && ((canPick && s.choices.indexOf(it) >= 0) || s.bonusChoices.indexOf(it) >= 0), armed = open && arm === it.id;
             var lastWk = QF.V7 && have && s.last.indexOf(it.id) >= 0, pow = QF.itemPower(it), fresh = !!it.set && newIds.indexOf(it.set) >= 0;
             var tried = !on && tryOn[it.cat] === it.id;      // 這一件正在試穿（左邊的角色穿著它）
             // 點一下：已經有的＝穿上／脫掉；可以挑的＝挑（要點兩次）；還沒拿到的＝試穿／脫掉試穿
-            return h('button.itembtn' + (on ? '.on' : '') + (have ? '' : '.nohave') + (open ? '.canpick' : '') + (armed ? '.armed' : '') + (lastWk ? '.fresh' : '') + (tried ? '.trying' : ''),
-              { title: (have ? (on ? '脫掉' : '穿上') : open ? '挑這一件：' : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : '') + (noArt(it) ? '・造型還在畫，穿上去外觀先不變' : ''),
+            return h('button.itembtn' + (on ? '.on' : '') + (have ? '' : '.nohave') + (lent ? '.lent' : '') + (open ? '.canpick' : '') + (armed ? '.armed' : '') + (lastWk ? '.fresh' : '') + (tried ? '.trying' : ''),
+              { title: (have ? (on ? '脫掉' : '穿上') : open ? '挑這一件：' : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : '') + (lent ? '・闖關本週限定，這一週結束就會消失' : '') + (noArt(it) ? '・造型還在畫，穿上去外觀先不變' : ''),
                 onclick: function () { if (have) toggle(it); else if (open) choose(it); else tryIt(it); } },
               h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: (have || open ? '' : '🔒 ') + (fresh ? '🆕 ' : '') + it.name }),
               pow ? h('span.itempow', { text: pow + (lastWk && it.cat === 'weapon' ? '+' + G.freshAtk : '') }) : null,
               lastWk ? h('span.itemstar', { text: '⭐上週' }) : null,
+              lent ? h('span.itemloan', { text: '🏰 本週限定' }) : null,
               noArt(it) ? h('span.itemnoart', { text: '🎨 造型繪製中' }) : null,
               on ? h('span.itemtag', { text: '穿著' }) : armed ? h('span.itemtag', { text: '再點一次！' }) : tried ? h('span.itemtag.trytag', { text: '試穿中' }) : open ? h('span.itemtag.nexttag', { text: '可以挑' }) : null);
           })));
@@ -6130,6 +6152,7 @@ window.QF = {};
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }),
             tryCard,
+            loanCard,
             noArtCard,
             freeCard,
             note ? h('div.msg', { text: note }) : null,
@@ -10143,7 +10166,7 @@ window.QF = {};
       h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
       // 第 22 版：達標制度下架（QF.ITEM_EARN_END）之後，換成「新道具從闖關冒險拿」的說明
-      h('div.sub2', { text: !QF.itemEarning() ? '道具庫（主選單的「🎒 道具庫」）：新道具改從「🏰 闖關冒險」拿——每天過一關拿一件本週限定裝備（只在闖關裡有效，週日結束就消失）；七天全部過關、打敗本週魔王，就可以擲骰子留下其中一件變成永久道具（骰到 1～5＝第 1～5 件，6＝自己選）。平常的對戰（挑戰電腦、雙人對戰）不再用「練習時間＋正確率達標」發道具；以前拿到的道具、還沒用掉的「挑道具」機會都留著（' + QF.pickRule() + '）。' + (QF.bonusRule() ? QF.bonusRule() + '。' : '') + '還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。'
+      h('div.sub2', { text: !QF.itemEarning() ? '道具庫（主選單的「🎒 道具庫」）：新道具改從「🏰 闖關冒險」拿——每天過一關拿一件本週限定裝備（這一週在首頁和平常的對戰也可以穿，週日結束就消失）；七天全部過關、打敗本週魔王，就可以擲骰子留下其中一件變成永久道具（骰到 1～5＝第 1～5 件，6＝自己選）。平常的對戰（挑戰電腦、雙人對戰）不再用「練習時間＋正確率達標」發道具；以前拿到的道具、還沒用掉的「挑道具」機會都留著（' + QF.pickRule() + '）。' + (QF.bonusRule() ? QF.bonusRule() + '。' : '') + '還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。'
         : '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次' + (QF.weekMin() !== QF.WEEK_MIN ? '（這一週時段較短，改成 ' + QF.weekMin() + ' 分鐘）' : '') + '。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
         QF.EVENTS.map(function (e) { return e.name + '（' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '）改成達標一天就可以挑一件，這幾天不算進每週的次數。'; }).join('') +
         (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
@@ -10398,7 +10421,7 @@ window.QF = {};
 
    做法：
    ・一週 7 天各一關（週一＝第 1 天），每一關 3 小關：小兵、小兵、守關者（第 7 天的第 3 小關是本週魔王）。一小關＝一回合的對戰。
-   ・第 1～5 天過關各拿一件「本週限定裝備」（帽子、衣服、褲子、武器、盾牌），只在闖關裡有效，下週一就換新的一批。
+   ・第 1～5 天過關各拿一件「本週限定裝備」（帽子、衣服、褲子、武器、盾牌），這一週在首頁和平常的對戰也可以穿（第 33 版），下週一就換新的一批。
    ・強度：每件裝備讓玩家的攻擊 ×(1 + 0.1 × 件數)、被打的傷害除以同一個數；敵人第 d 天的攻擊 ×QF.ADV.atk[d-1]、血量 ×QF.ADV.hp[d-1]
      （第 22 版重新配過，見 QF.ADV 的說明）。照進度拿到裝備＝稍微輕鬆；缺裝備＝後面幾天敵人打人很痛、很難贏；第 7 天滿裝對上魔王才打平。
    ・（第 28 版起）今天以前的每一天都可以打；比昨天更早的日子是補打，要答對率 100% 才有三顆星。七天全過（含打敗魔王）才可以擲骰子，留下一件變成永久道具。
@@ -10641,6 +10664,9 @@ window.QF = {};
   }
   function wearOf(got) { var w = null; got.forEach(function (it) { (w = w || {})[it.cat] = it; }); return w; }
   function real(p) { return QF.findPlayer(p.id) || p; }
+  // 第 33 版（家長 2026-12-26：「闖關模式本週拿到的衣服在首頁跟對戰模式都可以穿上」「但本週時間到就會消失」）：
+  // 這位玩家這一週已經拿到的限定裝備（那一天要三顆星）。每次都從這一週的紀錄現算，所以換到下一週就自動沒有了。
+  QF.advGot = function (p) { return p && QF.state ? pieces(p, planOf(p)) : []; };
 
   // 首頁按鈕下面的小字、選玩家畫面：這位玩家今天的進度
   QF.advStatus = function (p) {
@@ -10988,7 +11014,7 @@ window.QF = {};
           h('div.dim', { text: '每天一關（3 小關：小兵、小兵、守關者）。過關會依當天的答對率評星：' + Math.round(A.star2 * 100) + '% 以下 ★☆☆、超過 ' + Math.round(A.star2 * 100) + '% ★★☆、' + Math.round(A.star3 * 100) + '% 以上 ★★★。第 1～5 天拿到三顆星，' + (plan.random ? '各抽到一件隨機的限定裝備（五天的部位都不一樣；身上有套裝道具時，比較容易抽到同一套的其他部位）' : '各得到一件「' + plan.name + '」限定裝備') + '，穿得越齊越好打；沒有三顆星可以再挑戰一次（三小關重打一輪），評分取最高的那一輪。更早沒打到、或沒有三顆星的日子也可以補打，但是補打的那一輪要答對率 100%（全部答對）才有三顆星。' }))),
       gm && gmOpen ? gmCard(p) : null,
       diceCard(p, plan),
-      h('div.dim.advrule', { text: '限定裝備只在闖關裡有效，週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
+      h('div.dim.advrule', { text: '拿到的限定裝備這一週在首頁和平常的對戰也可以穿（到「🎒 道具庫」穿上），週日結束就消失；平常道具庫的道具在闖關裡先收起來（沒有加成）。闖關的作答和「挑戰電腦」記在同一份學習紀錄：守關者和魔王會多出你的弱點題。輸了不會扣任何東西。' })));
   };
 
   // 測試用：把這位玩家這一週的闖關進度改成指定的樣子（只有本機測試頁會用）
