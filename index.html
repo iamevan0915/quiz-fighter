@@ -933,7 +933,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(45)';
+  QF.VERSION = '2026.12.26(46)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6949,7 +6949,7 @@ window.QF = {};
     'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
     'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
     // 第 45 版（家長 2026-12-26：「斗笠可以大一點遮住眼睛到鼻子附近，有種隱藏俠客的感覺」）：w 1.95 → 2.4、up 0.32 → -0.10，帽緣壓到鼻子附近，只露出嘴巴
-    'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 2.4, up: -0.10, ax: 0.50, ay: 0.84 },
+    'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 2.4, up: -0.10, ax: 0.50, ay: 0.84, sc: { tiger: 0.8 } },      // sc＝個別角色再乘幾倍（第 46 版，家長：「道虎的斗笠小一點，其他ok」；道虎的頭本來就大）
     'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
@@ -7193,7 +7193,8 @@ window.QF = {};
       var hp = hat.face && an.fc ? an.fc : an.hd;
       var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1) * (hat.hum && an.hs ? hat.hum : 1), r = an.hd[3] * Math.PI / 180;      // hum＝這件頭套在大人的人形（有 hs 的姿勢：子狼、意貓）身上再放大幾倍（第 31 版，家長：「人形的野豬頭可以再大一點比較符合尺寸」）；小孩人形的頭本來就大，不放大
       var hup = hat.up + (hat.humUp && an.hs ? hat.humUp : 0);      // humUp＝大人人形再往下（負的）移多少，頭套下緣才蓋得到下巴
-      s += put(hat, x + hp[0] * w + Math.sin(r) * hup * d, y + hp[1] * h - Math.cos(r) * hup * d, hat.w * d, an.hd[3]);
+      var hsc = hat.sc && hat.sc[String(p.f).split('-')[0]] || 1;      // sc＝這頂帽子在某個角色身上再乘幾倍
+      s += put(hat, x + hp[0] * w + Math.sin(r) * hup * d, y + hp[1] * h - Math.cos(r) * hup * d, hat.w * d * hsc, an.hd[3]);
       if (hat.face && an.sn) {
         var cid = 'qf-sn' + (++seq);
         // 用柔邊的遮罩（不是硬邊的裁切），重畫的那一塊和頭套交界才不會有一條直直的切痕
