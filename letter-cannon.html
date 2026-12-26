@@ -37,6 +37,12 @@ body {
 #h-combo { font-weight: 900; font-size: 20px; color: var(--gold); min-width: 120px; text-align: center; }
 .ic { width: 36px; height: 32px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 16px; cursor: pointer; }
 .ic:hover { background: #22304f; }
+.hud-side { min-width: 0; }
+.hud-side > * { flex-shrink: 0; }
+#h-level { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 畫面窄時先縮關卡名稱 */
+.ic.tog { width: auto; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.ic.tog.on { border-color: #f2c94c; color: #ffe08a; background: #3a3415; }
+.ic.tog:not(.on) { color: var(--dim); }
 
 /* ---- 遊戲畫面 ---- */
 #stage { margin-top: 6px; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); line-height: 0; }
@@ -158,6 +164,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
     <div id="h-combo"></div>
     <div class="hud-side right">
       <span id="h-acc" class="pill">正確率 100%</span>
+      <button id="b-hint" class="ic tog" type="button" title="把正確答案的按鍵亮起來（開／關）">💡 提示：開</button>
       <button id="b-sound" class="ic" type="button" title="聲音">🔊</button>
       <button id="b-pause" class="ic" type="button" title="暫停（Esc）">⏸</button>
     </div>
@@ -542,11 +549,12 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
 
   /* ---------- 存檔（只存在這台裝置的瀏覽器裡） ---------- */
   var KEY = 'letter-cannon-save';
-  var save = { mode: 'abc', cannon: 'tiger', speed: 1, hint: true, upper: true, sound: true, note: 'sol', stars: {} };
+  var save = { mode: 'abc', cannon: 'tiger', speed: 1, hint: false, upper: true, sound: true, note: 'sol', stars: {}, v: 0 };
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (old && typeof old === 'object') Object.keys(save).forEach(function (k) { if (typeof old[k] === typeof save[k]) save[k] = old[k]; });
   } catch (e) { /* 存檔壞掉就用預設值 */ }
+  if (save.v < 2) { save.hint = false; save.v = 2; }     // 第 2 版起提示預設關閉（舊存檔也關一次，之後照玩家自己的選擇）
   if (!LC.MODES[save.mode]) save.mode = 'abc';
   if (!LC.NOTE_NAMES[save.note]) save.note = 'sol';
   // 舊存檔的星星只有英文字母一種，搬到 stars.abc
@@ -972,6 +980,11 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
     var b = keyEl[id]; if (!b) return;
     b.classList.add(cls); setTimeout(function () { b.classList.remove(cls); }, 160);
   }
+  function syncHint() {                                  // 遊戲畫面上的「提示」開關鍵
+    var b = $('b-hint');
+    b.textContent = '💡 提示：' + (save.hint ? '開' : '關');
+    b.classList.toggle('on', !!save.hint);
+  }
   function syncHud() {
     var want = g && !g.end && save.hint && g.chain.length ? g.chain[0].ch : null;
     if (want !== nextKey) {
@@ -1031,6 +1044,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
         b.addEventListener('click', function () {
           save[key] = it.v; store(); buildInput(); buildMenu();
           $('b-sound').textContent = save.sound ? '🔊' : '🔇';
+          syncHint();
         });
         s.appendChild(b);
       });
@@ -1110,6 +1124,10 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
   });
   $('b-pause').addEventListener('click', function () { if (g) pause(!g.paused); });
   $('b-sound').addEventListener('click', function () { save.sound = !save.sound; store(); this.textContent = save.sound ? '🔊' : '🔇'; });
+  $('b-hint').addEventListener('click', function () {
+    save.hint = !save.hint; store(); syncHint(); buildMenu();
+    this.blur();                                         // 不留焦點，免得之後按空白鍵又切換一次
+  });
   $('p-go').addEventListener('click', function () { pause(false); });
   $('p-menu').addEventListener('click', toMenu);
   $('r-menu').addEventListener('click', toMenu);
@@ -1130,6 +1148,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; color: var(--dim); font-weight: 700; }
   document.documentElement.className = 'm-' + M.id;
   buildInput();
   $('b-sound').textContent = save.sound ? '🔊' : '🔇';
+  syncHint();
   resize();
   toMenu();
   requestAnimationFrame(frame);
