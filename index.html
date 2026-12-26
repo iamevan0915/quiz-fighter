@@ -405,6 +405,8 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .tag.lv-mastered { background: #c9b6ff; color: #23104f; }
 .tag.retry { background: #ffb347; color: #3a2000; }
 .tag.weak { background: #ffb347; color: #3a1c00; }
+.tag.review { background: #8ee0ff; color: #06283a; }
+.wrongs.reviewbox { margin-top: 10px; }
 .tag.redo { background: #ff8fb1; color: #3a0018; font-size: 15px; }
 .qbody { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .prompt { font-size: clamp(26px, 4.2vw, 42px); font-weight: 900; text-align: center; line-height: 1.25; }
@@ -914,7 +916,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(35)';
+  QF.VERSION = '2026.12.26(36)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2782,6 +2784,8 @@ window.QF = {};
   //      用加減次數而不是開關，是因為雲端同步是「各台裝置把增加的次數加起來」，這樣兩台同時操作也不會互相蓋掉。
   //   ∑＝自動出題的數學「這一類運算」的合計（r 對、w 錯）：每一題的數字都不一樣，要靠這個才知道孩子做過這一類。
   //   🚫＝孩子想按「還沒學到」、但以前答對過所以沒讓他按，r＝幾次。
+  //   🐢＝英文題答對但很慢，r＝幾次、ms＝那幾次一共花多久；🔄＝英文輪流複習清單，w 比 r 多幾＝還要「答對又夠快」幾次才離開清單
+  //      （第 36 版，見下面「英文：答題速度與輪流複習」）。
   // 所有修改都經過 addStat；線上版會在這裡順便記下「要送上雲端的增加量」（cloud.js）。
   QF.addStat = function (player, key, dr, dw, ms, label) {
     var all = QF.state.stats, st = all[player.id] || (all[player.id] = {}), r = st[key] || (st[key] = { r: 0, w: 0, ms: 0 });
@@ -2954,7 +2958,7 @@ window.QF = {};
       if (k.indexOf('📅') === 0 || k.indexOf('🎁') === 0) return;                 // 每天的紀錄不是題組
       var cut = k.indexOf('|'), sid = k.slice(0, cut), rest = k.slice(cut + 1), x = st[k];
       var o = out[sid] || (out[sid] = { r: 0, w: 0, ms: 0, vr: 0, vw: 0, items: [], dodged: [] });
-      if (rest.charAt(0) === '⏳' || rest.charAt(0) === '∑' || rest.indexOf('🙋') === 0 || rest.indexOf('🔁') === 0) { /* 不是作答紀錄：不算進題組的成績 */ }
+      if (rest.charAt(0) === '⏳' || rest.charAt(0) === '∑' || rest.indexOf('🙋') === 0 || rest.indexOf('🔁') === 0 || rest.indexOf('🐢') === 0 || rest.indexOf('🔄') === 0) { /* 不是作答紀錄：不算進題組的成績 */ }
       else if (rest.indexOf('🚫') === 0) { o.dodged.push({ label: (x.label || rest).replace(/^🚫 想跳過：/, ''), n: x.r }); }
       else if (rest.indexOf('🎤') === 0) { o.vr += x.r; o.vw += x.w; }
       else { o.r += x.r; o.w += x.w; o.ms += x.ms; o.items.push(x); }
@@ -3353,6 +3357,70 @@ window.QF = {};
     return weakPool(player, sets, st, QF.statsBySet(player), true).map(function (x) { return x.item ? itemKey(x.set, x.item) : x.set.id; });
   };
 
+  // ---------- 英文：答題速度與「輪流複習」（第 36 版） ----------
+  // 家長 2026-12-26：「如果英文回答太慢可能是在看小抄，答對未必是真的會，所以回答速度也要紀錄，同時不懂的單字重複測驗
+  //   累積到5～10個輪流測更能讓他來不及找小抄，測試出是不是真的記得」。
+  // 1) 答對但很慢：英文題（拼字、聽音、選擇；口說題不算）答對、可是用掉時限的 QF.SLOW_EN 以上，記一筆「🐢」：
+  //      題組|🐢題目＝累計（r＝幾次、ms＝那幾次一共花多久）；📅日期|🐢#題目代號＝那一天（r、ms）。這一次不算「真的會」。
+  // 2) 輪流複習：答錯、或答對但很慢的英文題進複習清單（題組|🔄題目：w−r＝還要「答對又夠快」幾次才離開，進清單時補到 QF.REVIEW.need）。
+  //      清單滿 QF.REVIEW.min 個就開始輪流考：每一題有 QF.REVIEW.rate 的機率改出清單裡的字，一次最多輪 QF.REVIEW.max 個
+  //      （照固定的順序取前幾個，離開一個才補下一個），每次挑「這一場最久沒考到」的那一個，所以是一個一個輪，不會連續考同一個字。
+  //      答對又夠快 → 還要的次數減 1；又錯或又太慢 → 補回 need 次。用加減次數記，兩台裝置同步才不會互相蓋掉。
+  //    「很慢」的門檻（QF.slowLimit）：這個題組已經答過 SLOW_MIN_N 題以上時，看孩子自己平常的速度——超過平常平均的 SLOW_TIMES 倍
+  //      （至少 SLOW_FLOOR 秒）就算慢；但不會比「時限的 SLOW_EN」更寬。紀錄還不夠多時只看時限的 SLOW_EN。
+  //      用自己平常的速度比，是因為每個孩子的作答時間倍數不一樣（打字慢的孩子時限本來就給得長），只看時限會抓不到。
+  QF.SLOW_EN = 0.5; QF.SLOW_TIMES = 2; QF.SLOW_FLOOR = 6; QF.SLOW_MIN_N = 8;
+  QF.slowLimit = function (player, q) {
+    var cap = Math.max(3, q.timeLimit * QF.timeScaleOf(player, q)) * 1000 * QF.SLOW_EN;
+    var a = QF.statsBySet(player)[q.setId], n = a ? a.r + a.w : 0;
+    return n >= QF.SLOW_MIN_N ? Math.min(cap, Math.max(QF.SLOW_FLOOR * 1000, a.ms / n * QF.SLOW_TIMES)) : cap;
+  };
+  QF.REVIEW = { min: 5, max: 10, need: 2, rate: 0.35 };
+  function subKey(key, mark) { var c = key.indexOf('|'); return key.slice(0, c + 1) + mark + key.slice(c + 1); }
+  function reviewable(q) { return q.subject === 'en' && q.type !== 'voice' && !q.op && !!q.key; }
+  function reviewPool(sets, st, marks) {
+    var pool = [];
+    sets.forEach(function (s) {
+      if (s.subject !== 'en' || s.kind === 'gen') return;
+      (marks ? openItems(s, st) : s.items || []).forEach(function (it) {
+        var key = itemKey(s, it), r = st[subKey(key, '🔄')];
+        if (r && r.w > r.r) pool.push({ set: s, item: it, key: key, o: seeded(key)() });
+      });
+    });
+    return pool.sort(function (a, b) { return a.o - b.o; });      // 固定的順序：每台裝置輪到的都是同一批
+  }
+  function reviewPick(sets, st, marks, ses) {
+    var pool = reviewPool(sets, st, marks);
+    if (pool.length >= QF.REVIEW.min) ses.revOn = true;            // 這一場開始輪了，就輪到清單空了為止
+    if (!ses.revOn || !pool.length || Math.random() >= QF.REVIEW.rate) return null;
+    var seen = ses.rev || (ses.rev = {}), win = pool.slice(0, QF.REVIEW.max).filter(function (x) { return x.key !== ses.last; });
+    if (!win.length) return null;
+    var low = Math.min.apply(null, win.map(function (x) { return seen[x.key] || 0; }));
+    var c = QF.shuffle(win.filter(function (x) { return (seen[x.key] || 0) === low; }))[0];      // 這一場最久沒考到的；一樣久就隨機
+    seen[c.key] = ses.n;
+    var q = build(c.set, c.item, seenOf(st[c.key]));
+    q.review = true;
+    return q;
+  }
+  // 這位玩家的複習清單 [{ label, left 還要快速答對幾次, r, w, slow 答對但很慢幾次, sec 平均秒數 }]，最需要練的排前面
+  QF.reviewReport = function (player) {
+    var st = QF.state.stats[player.id] || {}, out = [];
+    Object.keys(st).forEach(function (k) {
+      var c = k.indexOf('|🔄'), x = st[k];
+      if (c < 0 || k.indexOf('📅') === 0 || x.w <= x.r) return;
+      var part = k.slice(c + 1 + '🔄'.length), base = st[k.slice(0, c + 1) + part], sl = st[k.slice(0, c + 1) + '🐢' + part], n = base ? base.r + base.w : 0;
+      out.push({ label: String(x.label || part).replace('🔄 輪流複習：', ''), left: x.w - x.r, r: base ? base.r : 0, w: base ? base.w : 0, slow: sl ? sl.r : 0, sec: n ? base.ms / n / 1000 : 0 });
+    });
+    return out.sort(function (a, b) { return b.left - a.left || b.w - a.w || b.slow - a.slow; });
+  };
+  // 那一天「答對但很慢」的英文題 [{ label, n 幾次, sec 平均秒數 }]，最慢的排前面
+  QF.daySlows = function (player, date) {
+    var st = QF.state.stats[player.id] || {}, pre = QF.dayKey(date) + '|🐢#';
+    return Object.keys(st).filter(function (k) { return k.indexOf(pre) === 0 && st[k].r > 0; })
+      .map(function (k) { return { label: st[k].label || k.slice(pre.length), n: st[k].r, sec: st[k].ms / st[k].r / 1000 }; })
+      .sort(function (a, b) { return b.sec - a.sec; });
+  };
+
   // opt.voice＝這一場有開麥克風題目：可以出口說題；opt.weak＝必殺技題：多出弱點題
   QF.nextQuestion = function (player, ses, opt) {
     ses.n++;
@@ -3386,6 +3454,9 @@ window.QF = {};
       var wq = weakPick(player, marks ? open : sets, st, by, marks, ses);
       if (wq) { ses.last = wq.key; return wq; }
     }
+    // 2.6) 英文輪流複習：複習清單滿 QF.REVIEW.min 個之後，一部分題目改成輪流考清單裡的字
+    var rq = reviewPick(marks ? open : sets, st, marks, ses);
+    if (rq) { ses.last = rq.key; return rq; }
     var group = mixPick(marks ? open : sets);
     // 3) 開了麥克風題目：抽到英文的時候，一部分改出口說題（口說題算在英文的比例裡；VOICE_RATE 是佔全部題目的比例，所以要換算成佔英文的比例）
     var vs = voice && mixOf(group[0]) === 'en' ? QF.voiceSets(player) : [];
@@ -3424,6 +3495,7 @@ window.QF = {};
   };
 
   QF.recordAnswer = function (player, q, ok, ms, ses) {
+    var slowAt = reviewable(q) ? QF.slowLimit(player, q) : 0;      // 先算門檻（還沒把這一題加進平均）
     QF.answerEntries(q, ok, ms).forEach(function (e) { QF.addStat(player, e.key, e.ok ? 1 : 0, e.ok ? 0 : 1, e.ms, e.label); });
     // 自動出題的數學：另外記「這一類運算」對錯各幾題（之後孩子想把這一類標成「還沒學到」時用來檢查）
     if (q.op) QF.addStat(player, q.setId + '|∑#' + q.op, ok ? 1 : 0, ok ? 0 : 1, 0, '∑ ' + (QF.opName ? QF.opName(q.op) : q.op) + '（這一類題目合計）');
@@ -3433,6 +3505,17 @@ window.QF = {};
     // 第 24 版 今天錯了哪幾題（家長 2026-12-26：「弱題分析我要多一個icon可以點開查看當日孩子都錯了哪些題目」）：
     //   📅日期|✖#<那一題的代號>，答錯欄＝那一天這一題錯了幾次。挑戰電腦、雙人對戰、闖關都記在這裡。
     if (!ok) QF.answerEntries(q, ok, ms).forEach(function (e) { if (!e.ok) QF.addStat(player, QF.dayKey() + '|✖#' + e.key, 0, 1, 0, e.label); });
+    // 第 36 版 英文的答題速度與輪流複習（說明在上面「英文：答題速度與輪流複習」）
+    if (reviewable(q)) {
+      var slow = ok && ms > slowAt, label = QF.qLabel(q);
+      var rk = subKey(q.key, '🔄'), rv = (QF.state.stats[player.id] || {})[rk], left = rv ? rv.w - rv.r : 0;
+      if (slow) {
+        QF.addStat(player, subKey(q.key, '🐢'), 1, 0, ms, '🐢 答對但很慢：' + label);
+        QF.addStat(player, QF.dayKey() + '|🐢#' + q.key, 1, 0, ms, label);
+      }
+      if (!ok || slow) { if (left < QF.REVIEW.need) QF.addStat(player, rk, 0, QF.REVIEW.need - left, 0, '🔄 輪流複習：' + label); }
+      else if (left > 0) QF.addStat(player, rk, 1, 0, 0, '🔄 輪流複習：' + label);
+    }
     if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + 3 }); }
     QF.save();
   };
@@ -7693,7 +7776,7 @@ window.QF = {};
         h('span.tag.' + (kind === 'defend' ? 'def' : kind === 'special' ? 'sp' : 'atk'), {
           text: kind === 'defend' ? '🛡 ' + s.name + ' 的防禦題：答對就擋下對手的攻擊' : kind === 'special' ? '✦ 必殺技機會：答對就發動「' + moveOf(s, true) + '」' : '⚔ ' + s.name + ' 的攻擊題' }),
         h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
-        q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : null,
+        q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : null,
         h('span.tag.lv-' + q.level, { text: QF.LEVELS[q.level] || '' }),
         q.retry ? h('span.tag.retry', { text: '↺ 剛剛錯過，再挑戰一次' }) : null,
         btn, note);
@@ -9760,6 +9843,20 @@ window.QF = {};
     return { by: by, list: list, items: items, notyet: notyet };
   }
 
+  // 第 36 版 英文輪流複習清單（questions.js 的 QF.reviewReport）：「家長設定 → 學習紀錄」和首頁的七天彈窗共用
+  function reviewBox(p, max) {
+    var list = QF.reviewReport(p), R = QF.REVIEW;
+    if (!list.length) return null;
+    max = max || 10;
+    return h('div.wrongs.reviewbox',
+      h('b', { text: '🔄 英文輪流複習清單（' + list.length + ' 個' + (list.length >= R.min ? '，正在輪流考' : '，滿 ' + R.min + ' 個開始輪流考') + '）：' }),
+      h('div.dim', { text: '答錯、或答對但花了很久（比自己平常慢一倍以上，或用掉一半以上的作答時間）的英文題會進這份清單。一次最多輪流考 ' + R.max + ' 個，要「答對又夠快」' + R.need + ' 次才會離開清單。' }),
+      h('ul', list.slice(0, max).map(function (x) {
+        return h('li', { text: x.label + '　（對 ' + x.r + '／錯 ' + x.w + (x.slow ? '，🐢 答對但很慢 ' + x.slow + ' 次' : '') + '，平均 ' + x.sec.toFixed(1) + ' 秒；還要快速答對 ' + x.left + ' 次）' });
+      })),
+      list.length > max ? h('div.dim', { text: '…還有 ' + (list.length - max) + ' 個在排隊。' }) : null);
+  }
+
   // ---------- 最近七天（首頁點角色跳出來）----------
   // 上半部是這七天每天的遊戲時間、場數、答題數、正確率（QF.weekReport，第 5 版才開始逐日記錄）；
   // 下半部是目前的弱點，用的是累計的學習紀錄（和「家長設定 → 學習紀錄」同一套判定）。
@@ -9838,6 +9935,8 @@ window.QF = {};
         wbox.appendChild(rep.items.length ? h('ul', rep.items.slice(0, 5).map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次／對 ' + x.r + ' 次）' }); }))
           : h('div.dim', { text: '目前沒有特別需要加強的題目。' }));
         wbox.appendChild(h('div.dim', { text: '👆 點上面表格的日期，這裡會換成那一天答錯的題目。' }));
+        var rb = reviewBox(p, 10);
+        if (rb) wbox.appendChild(rb);
         return;
       }
       var d = wk.days[sel], list = QF.dayWrongs(p, d.date), today = sel === wk.days.length - 1;
@@ -9846,6 +9945,11 @@ window.QF = {};
       wbox.appendChild(list.length ? h('ul', list.map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次）' }); }))
         : h('div.dim', { text: d.w ? '這一天答錯了 ' + d.w + ' 題；逐題的錯題紀錄是第 24 版（2026/12/26）才開始記的，在那之前錯的看不到是哪幾題。'
           : d.r ? '這一天沒有答錯的題目 👍' : '這一天沒有作答紀錄。' }));
+      var slows = QF.daySlows(p, d.date);      // 第 36 版：答對但很慢的英文題（可能不是真的記得）
+      if (slows.length) {
+        wbox.appendChild(h('div.wronghead', h('b', { text: '🐢 答對但花了很久的英文題（' + slows.length + ' 題）：' })));
+        wbox.appendChild(h('ul', slows.map(function (x) { return h('li', { text: x.label + '　（' + x.n + ' 次，平均 ' + x.sec.toFixed(1) + ' 秒）' }); })));
+      }
     }
     rows.forEach(function (r, i) {
       var n = QF.dayWrongs(p, wk.days[i].date).length;
@@ -10321,6 +10425,7 @@ window.QF = {};
         weak.length || good.length ? h('div.dim', { text: (weak.length ? '接下來會多出：' + weak.join('、') + '。' : '') + (good.length ? '已經熟練、會少出：' + good.join('、') + '。' : '') }) : null,
         items.length ? h('div.wrongs', h('b', { text: '最需要加強的題目：' }),
           h('ul', items.slice(0, 10).map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次／對 ' + x.r + ' 次，平均 ' + x.sec.toFixed(1) + ' 秒）' }); }))) : null,
+        reviewBox(p, 20),
         notyet.length ? h('div.wrongs.notyets', h('b', { text: '孩子按了「還沒學到」的題目，系統的判讀：' }),
           h('div.dim', { text: '🟣 真的還沒學過＝先不出題；🟡、🔴＝照常出題。判讀是依作答紀錄推測的，最後由你決定（右邊的按鈕）。' }),
           h('ul', notyet.map(function (x) {
