@@ -948,7 +948,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(50)';
+  QF.VERSION = '2026.12.27(51)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5689,6 +5689,45 @@ window.QF = {};
     } } },
     { id: 'deco-backpack', cat: 'deco', name: '探險背包', art: { back: function () {
       return P('M62,150 C62,140 146,140 146,150 L150,206 L58,206 Z', '#a9744a') + L('M62,166 L146,166', '#7a4a2a', 3) + P('M70,138 L138,138 L138,146 L70,146 Z', '#e5484d');
+    } } },
+    // ── 第 51 版：額外道具第三批（下面程式畫的圖只在沒有貼圖時用）
+    { id: 'wp-rainbow', cat: 'weapon', type: 'sword', name: '彩虹光劍', view: '-34 -84 68 122', art: { weapon: function () {
+      return P('M-6,-9 L-6,-64 L0,-80 L6,-64 L6,-9 Z', '#a98bff') + P('M-6,-9 L-6,-28 L6,-28 L6,-9 Z', '#ff6b70') + P('M-6,-28 L-6,-44 L6,-44 L6,-28 Z', '#ffd23f') + P('M-6,-44 L-6,-60 L6,-60 L6,-44 Z', '#7fb8ff') + P('M-13,-12 L13,-12 L13,-6 L-13,-6 Z', '#dfe6f2') + L('M0,-4 L0,11', '#8a6fd0', 6) + C(0, 13, 4, '#ffffff');
+    } } },
+    { id: 'wp-rock', cat: 'weapon', type: 'hammer', name: '岩石巨槌', art: { weapon: function () {
+      return L('M0,14 L0,-46', '#7a4a2a', 6) + P('M-22,-70 L-8,-76 L14,-74 L24,-62 L20,-48 L-4,-44 L-22,-50 Z', '#9a938a') + L('M-10,-66 L2,-58 L14,-66', '#6f6a63', 2.5) + L('M-6,-52 L8,-50', '#6f6a63', 2);
+    } } },
+    { id: 'wp-sun', cat: 'weapon', type: 'staff', name: '太陽權杖', art: { weapon: function () {
+      return L('M0,16 L0,-44', '#e0a82e', 4.5) + P('M0,-80 L5,-68 L17,-70 L10,-60 L18,-52 L6,-50 L2,-38 L-3,-50 L-16,-50 L-9,-59 L-17,-69 L-5,-68 Z', '#ffb52e') + C(0, -59, 10, '#ffd75e') + C(0, 18, 3.5, '#e0a82e');
+    } } },
+    { id: 'wp-pencil', cat: 'weapon', type: 'spear', aim: 90, name: '鉛筆長矛', view: '-36 -94 72 122', art: { weapon: function () {
+      return P('M-5,14 L5,14 L5,-70 L-5,-70 Z', '#ffd23f') + P('M-5,-70 L0,-88 L5,-70 Z', '#f3d9b0') + P('M-1.6,-82 L0,-88 L1.6,-82 Z', '#3a3340') + P('M-5,14 L5,14 L5,22 L-5,22 Z', '#ff9ecf') + L('M-5,13 L5,13', '#b9c2d0', 3);
+    } } },
+    { id: 'sh-moon', cat: 'shield', name: '白銀月盾', art: { shield: function () {
+      return C(58, 176, 23, '#aeb7c6') + C(58, 176, 19, '#dfe6f2') + P('M62,162 C50,164 46,180 54,190 C44,188 40,174 46,166 C50,161 57,160 62,162 Z', '#ffd23f') + C(68, 170, 2, '#ffd23f', true);
+    } } },
+    { id: 'sh-sunflower', cat: 'shield', name: '向日葵盾', art: { shield: function () {
+      var s = '', i, a;
+      for (i = 0; i < 12; i++) { a = i * Math.PI / 6; s += C(58 + Math.cos(a) * 17, 176 + Math.sin(a) * 17, 6.5, '#ffc93c'); }
+      return s + C(58, 176, 12, '#7a4a2a') + C(58, 176, 7, '#5c3620', true);
+    } } },
+    { id: 'sh-clock', cat: 'shield', name: '時鐘盾', art: { shield: function () {
+      return C(58, 176, 23, '#e0a82e') + C(58, 176, 18, '#fffaf0') + L('M58,176 L58,163', '#3a3340', 2.5) + L('M58,176 L67,181', '#3a3340', 2.5) + C(58, 176, 2, '#3a3340', true);
+    } } },
+    { id: 'sh-cookie', cat: 'shield', name: '餅乾盾', art: { shield: function () {
+      return C(58, 176, 23, '#d9a45c') + C(49, 168, 3, '#5c3620', true) + C(64, 166, 2.6, '#5c3620', true) + C(70, 180, 3, '#5c3620', true) + C(54, 186, 2.8, '#5c3620', true) + C(60, 176, 2.4, '#5c3620', true);
+    } } },
+    { id: 'deco-icecape', cat: 'deco', name: '冰雪斗篷', art: {
+      back: function () { return P('M70,144 L138,144 C158,170 166,208 160,240 L48,240 C42,208 50,170 70,144 Z', '#cfe3ff') + P('M48,234 L160,234 L160,246 L48,246 Z', '#ffffff'); },
+      neck: function () { return P('M82,140 L126,140 L126,150 L82,150 Z', '#ffffff') + C(104, 148, 5, '#dfe6f2'); } } },
+    { id: 'deco-jetwing', cat: 'deco', name: '機械噴射翼', art: { back: function () {
+      return P('M82,156 L40,130 L14,150 L30,160 L18,176 L40,178 L34,194 L78,180 Z', '#aeb7c6') + P('M126,156 L168,130 L194,150 L178,160 L190,176 L168,178 L174,194 L130,180 Z', '#aeb7c6') + P('M86,150 L122,150 L122,176 L86,176 Z', '#7d8796') + P('M30,194 L38,194 L34,212 Z', '#ff9f1c') + P('M170,194 L178,194 L174,212 Z', '#ff9f1c');
+    } } },
+    { id: 'deco-shellneck', cat: 'deco', name: '貝殼項鍊', art: { neck: function () {
+      return L('M84,146 C88,166 120,166 124,146', '#c9a36b', 2.5) + C(92, 158, 4, '#ffd9d0') + C(104, 163, 5, '#ffc9c0') + C(116, 158, 4, '#ffd9d0');
+    } } },
+    { id: 'deco-quiver', cat: 'deco', name: '箭筒', art: { back: function () {
+      return P('M128,150 L146,156 L134,208 L116,202 Z', '#a9744a') + L('M134,150 L140,132', '#7a4a2a', 2) + L('M140,153 L148,136', '#7a4a2a', 2) + P('M138,132 L144,126 L144,136 Z', '#e5484d') + P('M146,136 L152,130 L152,140 Z', '#e5484d');
     } } }
   ];
   QF.findItem = function (id) { return QF.ITEMS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -7132,7 +7171,20 @@ window.QF = {};
     'deco-flamecape': { f: 'item-deco-flamecape', a: 0.926, w: 3.2, out: 0.2, ax: 0.50, ay: 0.17, back: true },
     'deco-dragonwing': { f: 'item-deco-dragonwing', a: 1.916, w: 5.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true },
     'deco-bowtie': { f: 'item-deco-bowtie', a: 1.190, w: 1.05, down: 0.03, ax: 0.50, ay: 0.14 },
-    'deco-backpack': { f: 'item-deco-backpack', a: 0.960, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.55, back: true }
+    'deco-backpack': { f: 'item-deco-backpack', a: 0.960, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.55, back: true },
+    // 第 51 版：額外道具第三批。太陽權杖周圍的橘色光暈是畫上去的；冰雪斗篷、白銀月盾、噴射翼用預設去綠（-SpillMix 0.25 反而變粉紅）
+    'wp-rainbow': { f: 'item-wp-rainbow', a: 0.269, len: 0.70, ax: 0.50, ay: 0.82, fx: { c: '#c9b6ff', k: '#ffe9a8', g: [0.50, 0.30, 0.20], s: [[0.50, 0.03, 0.045, 'star'], [0.16, 0.26, 0.035, 'star'], [0.84, 0.40, 0.03, 'star']] } },
+    'wp-rock': { f: 'item-wp-rock', a: 0.472, len: 0.76, heavy: true, ax: 0.52, ay: 0.80, fx: { c: '#e8d9b8', g: [0.50, 0.18, 0.22], s: [[0.08, 0.10, 0.035], [0.94, 0.14, 0.035], [0.50, 0.01, 0.03]] } },
+    'wp-sun': { f: 'item-wp-sun', a: 0.416, len: 0.76, ax: 0.50, ay: 0.70, fx: { c: '#ffd75e', g: [0.50, 0.20, 0.26], orbit: 0.20, s: [[0.50, 0.20, 0.04], [0.50, 0.20, 0.03], [0.50, 0.20, 0.035]] } },
+    'wp-pencil': { f: 'item-wp-pencil', a: 0.264, len: 0.88, heavy: true, ax: 0.52, ay: 0.68, fx: { c: '#fff0a8', g: [0.50, 0.08, 0.14], s: [[0.50, 0.01, 0.045, 'star'], [0.14, 0.12, 0.03, 'star'], [0.88, 0.16, 0.03, 'star']] } },
+    'sh-moon': { f: 'item-sh-moon', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-sunflower': { f: 'item-sh-sunflower', a: 1.000, sz: 0.38, ax: 0.5, ay: 0.5 },
+    'sh-clock': { f: 'item-sh-clock', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-cookie': { f: 'item-sh-cookie', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'deco-icecape': { f: 'item-deco-icecape', a: 0.941, w: 3.0, out: 0.2, ax: 0.50, ay: 0.25, back: true },
+    'deco-jetwing': { f: 'item-deco-jetwing', a: 1.309, w: 4.6, down: 0.06, out: 0.45, ax: 0.5, ay: 0.38, back: true },
+    'deco-shellneck': { f: 'item-deco-shellneck', a: 0.907, w: 1.15, down: 0.08, ax: 0.50, ay: 0.0 },
+    'deco-quiver': { f: 'item-deco-quiver', a: 0.676, w: 2.2, down: 0.04, out: 0.5, ax: 0.40, ay: 0.62, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
