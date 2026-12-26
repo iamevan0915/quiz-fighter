@@ -43,6 +43,15 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .fwrap { width: 100%; height: 100%; transform-origin: 50% 100%; transform: scale(var(--sc, 1)); }
 .f1 .fwrap, .flip .fwrap { transform: scale(calc(var(--sc, 1) * -1), var(--sc, 1)); }
 .fsvg { width: 100%; height: 100%; overflow: visible; display: block; }
+/* 第 18 版 武器的小特效（art.js 的 wfx）：閃光一明一滅、光暈呼吸、火星往上飄。頭像（fport）太小，不顯示 */
+.fsvg .wfx { pointer-events: none; }
+.fsvg.fport .wfx { display: none; }
+.fsvg .wfx-glow { animation: wfxGlow 2.2s ease-in-out infinite; }
+.fsvg .wfx-tw { animation: wfxTw 1.8s ease-in-out infinite; }
+.fsvg .wfx-rise { animation: wfxRise 1.8s ease-out infinite; }
+@keyframes wfxGlow { 0%, 100% { opacity: .3; } 50% { opacity: .85; } }
+@keyframes wfxTw { 0%, 100% { transform: scale(.15) rotate(0deg); opacity: 0; } 40%, 60% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes wfxRise { 0% { transform: translateY(0) scale(1); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-16px) scale(.3); opacity: 0; } }
 .fsvg .f-all { transform-box: view-box; transform-origin: 100px 268px; animation: bob 1.1s ease-in-out infinite alternate; }
 .fsvg .f-tail { transform-box: view-box; transform-origin: 76px 206px; animation: wag 1.3s ease-in-out infinite alternate; }
 .fsvg.fport .f-all, .fsvg.fport .f-tail { animation: none; }
@@ -751,7 +760,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(17)';
+  QF.VERSION = '2026.12.26(18)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -4964,6 +4973,9 @@ window.QF = {};
   QF.ITEM_FAST = { rate: 0.95, cut: 10 };
   QF.WEEK_STEPS = [3, 4, 5];      // 一週達標第幾次拿套裝道具：第 3、4、5 次各一件，湊成一套
   QF.WEEK_MIN = 300;              // 一週練習總時數「超過」幾分鐘，再拿一件配件（武器、盾牌、弓箭、裝飾品）
+  // 某一週的時數門檻例外（week＝那一週的週一）。家長 2026-12-26：「本周時段較短，總時數調整為150分鐘。」「往後正常300分鐘」
+  // 沒列在這裡的週都照 QF.WEEK_MIN。
+  QF.WEEK_MINS = [{ week: '2026-12-21', min: 150 }];
   QF.CATS = [['hat', '帽子／頭套'], ['top', '衣服'], ['pants', '褲子'], ['weapon', '武器'], ['shield', '盾牌'], ['deco', '裝飾品']];
   // 套裝：[代號, 名稱, 上架日]。沒寫上架日＝一開始就有；寫了日期（YYYY-MM-DD）＝那一天起才出現在道具庫裡給孩子選
   //（每週新增一套新套裝就是在這裡加一行、在 QF.ITEMS 加三件，家長 2026-12-25）。
@@ -5294,6 +5306,11 @@ window.QF = {};
     return QF.EVENTS.filter(function (e) { return e.from <= b && e.to >= a; })[0] || null;
   }
 
+  // 某一週（d 所在的那一週，沒給＝這一週）的時數門檻：平常 QF.WEEK_MIN，QF.WEEK_MINS 列的那一週照那裡的數字
+  QF.weekMin = function (d) {
+    var k = QF.dayKey(monday(d || todayDate())).slice(2), w = QF.WEEK_MINS.filter(function (x) { return x.week === k; })[0];
+    return w ? w.min : QF.WEEK_MIN;
+  };
   // 第十版 更新1（家長 2026-12-25：「子狼可以無條件開放所有道具庫。」）：家長的測試角色（本命角色是 QF.TESTER 的那位玩家）
   // 全部道具直接算「已經有」，包含還沒上架的新套裝；不用達標、也沒有「挑道具的機會」這回事。兩個孩子的規則不變。
   QF.freeItems = function (player) { return !!player && player.fighter === (QF.TESTER || 'wolf'); };
@@ -5570,8 +5587,8 @@ window.QF = {};
       });
       // 一週練習總時數超過 QF.WEEK_MIN 分鐘：再挑一件
       var tk = QF.dayKey(mon) + '|🏅T';
-      if (weekMs(player, mon) > QF.WEEK_MIN * 60000 && !has(player, tk) && room(player, liveItems()) > 0) {
-        earn(player, tk, '📅 ' + QF.dayKey(mon).slice(2) + ' 這一週練習超過 ' + QF.WEEK_MIN + ' 分鐘：可以再挑一件道具'); got++;
+      if (weekMs(player, mon) > QF.weekMin(mon) * 60000 && !has(player, tk) && room(player, liveItems()) > 0) {
+        earn(player, tk, '📅 ' + QF.dayKey(mon).slice(2) + ' 這一週練習超過 ' + QF.weekMin(mon) + ' 分鐘：可以再挑一件道具'); got++;
       }
     });
     // 全對福利：那一週有一場完整對戰全部答對 → 多一次機會（另外記，不算進一般的次數，因為只能挑指定的那幾類）
@@ -5691,7 +5708,7 @@ window.QF = {};
   };
   function extraText(s) {
     var x = s.extra;
-    return x.done ? '這一週的時數獎勵也拿到了。' : '這一週練習 ' + Math.floor(x.ms / 60000) + ' 分鐘，超過 ' + QF.WEEK_MIN + ' 分鐘可以再挑一件。';
+    return x.done ? '這一週的時數獎勵也拿到了。' : '這一週練習 ' + Math.floor(x.ms / 60000) + ' 分鐘，超過 ' + QF.weekMin() + ' 分鐘可以再挑一件。';
   }
 
   // ---------- 「道具庫」畫面 ----------
@@ -5767,9 +5784,9 @@ window.QF = {};
           k.got ? '補領到了 ✔' : k.avg != null ? QF.pct(k.avg) + (k.ok ? ' ✔' : '（再打一場更好的就會拉上來）') : '已打完 ' + k.n + '／' + m.top + ' 場'));
       }).filter(Boolean);
       // 這一週的時數獎勵：一週合計超過 QF.WEEK_MIN 分鐘，再多挑一件
-      var x = s.extra, wmin = Math.floor(x.ms / 60000);
-      var extraRow = h('div.goals', bar('⚔ 這一週練習超過 ' + QF.WEEK_MIN + ' 分鐘，可以再挑一件', x.done ? 100 : x.ms / (QF.WEEK_MIN * 600), x.done,
-        x.done ? '這一週的時數獎勵拿到了 ✔' : '這一週 ' + wmin + '／' + QF.WEEK_MIN + ' 分鐘'));
+      var x = s.extra, wmin = Math.floor(x.ms / 60000), wneed = QF.weekMin();
+      var extraRow = h('div.goals', bar('⚔ 這一週練習超過 ' + wneed + ' 分鐘，可以再挑一件' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), x.done ? 100 : x.ms / (wneed * 600), x.done,
+        x.done ? '這一週的時數獎勵拿到了 ✔' : '這一週 ' + wmin + '／' + wneed + ' 分鐘'));
       var limit = s.eventWeek ? '這一週是' + s.eventWeek.name.replace('連假', '') + '週，只能挑' + nameOf(QF.SETS, s.eventWeek.set) + '。' : '';
       var rule = '同一週每一類（帽子、衣服、褲子、武器、盾牌、裝飾品）只能挑一件。' + limit;
       // 可以挑道具的時候：最上面一張醒目的卡片
@@ -6491,19 +6508,19 @@ window.QF = {};
     //   第二張白毛邊底下還有一圈灰色的帽口（家長：「平視似乎還不夠我還是能看到帽子內緣」）→ 沿毛邊的弧線裁掉、戴深一點（up 0.18 → 0.10）
     'hat-xmas': { f: 'item-hat-xmas', a: 1.769, w: 1.42, up: 0.10, ax: 0.60, ay: 0.97 },
     'hat-knight': { f: 'item-hat-knight', a: 0.719, w: 1.30, up: 0.02, ax: 0.55, ay: 0.60, face: true },
-    'wp-steel': { f: 'item-wp-steel', a: 0.329, len: 0.62, ax: 0.47, ay: 0.84 },
+    'wp-steel': { f: 'item-wp-steel', a: 0.329, len: 0.62, ax: 0.47, ay: 0.84, fx: { c: '#bfe6ff', g: [0.50, 0.30, 0.20], s: [[0.50, 0.06, 0.055], [0.30, 0.30, 0.04], [0.66, 0.50, 0.045]] } },
     // 家長 2026-12-26：「握武器的角度以及道具的凸顯度不夠明顯，小孩的收藏慾望會降低很多，武器要大要誇張。」
     //   → 武器放大約 1.5 倍（len＝武器的長度是角色身高的幾成：0.54～0.72），出招時才往前揮
     // 家長 2026-12-26：「就算是這隻狼原本握拳的角度拿武器，斧頭也不該是向前傾斜」→ 站姿的武器直立、略往後靠向自己（−8°，像舉著備戰），不往前倒
     // 2026-12-26 第二批武器（一張圖四把，握柄在下）：木劍短一點；斧頭的握柄在圖的左邊（斧刃朝右＝朝前）
-    'wp-wood': { f: 'item-wp-wood', a: 0.285, len: 0.54, ax: 0.50, ay: 0.84 },
-    'wp-staff': { f: 'item-wp-staff', a: 0.275, len: 0.68, ax: 0.46, ay: 0.80 },
-    'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, heavy: true, ax: 0.48, ay: 0.80 },
-    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, heavy: true, ax: 0.26, ay: 0.80 },
+    'wp-wood': { f: 'item-wp-wood', a: 0.285, len: 0.54, ax: 0.50, ay: 0.84, fx: { c: '#ffe9a8', g: [0.50, 0.32, 0.16], s: [[0.52, 0.07, 0.04], [0.72, 0.42, 0.035]] } },
+    'wp-staff': { f: 'item-wp-staff', a: 0.275, len: 0.68, ax: 0.46, ay: 0.80, fx: { c: '#a9c8ff', k: '#ffe066', g: [0.50, 0.14, 0.22], orbit: 0.17, s: [[0.50, 0.14, 0.04, 'star'], [0.50, 0.14, 0.03, 'star'], [0.50, 0.14, 0.035, 'star']] } },
+    'wp-hammer': { f: 'item-wp-hammer', a: 0.493, len: 0.72, heavy: true, ax: 0.48, ay: 0.80, fx: { c: '#ffd23f', g: [0.50, 0.20, 0.22], s: [[0.04, 0.10, 0.045, 'star'], [0.96, 0.28, 0.04, 'star'], [0.50, 0.01, 0.035, 'star']] } },
+    'wp-axe': { f: 'item-wp-axe', a: 0.440, len: 0.70, heavy: true, ax: 0.26, ay: 0.80, fx: { c: '#ff9a3d', g: [0.80, 0.20, 0.18], s: [[0.95, 0.12, 0.022, 'ember'], [0.98, 0.24, 0.018, 'ember'], [0.86, 0.36, 0.02, 'ember'], [0.93, 0.05, 0.04]] } },
     // 2026-12-26 第三批武器（弓、彎月大刀、長矛）：弓握在弓弦那一側、整把弓在身體前方（握在弓身中間會擋住臉）；長矛握在中段偏下、比人還高
-    'wp-bow': { f: 'item-wp-bow', a: 0.597, len: 0.60, aim: true, ax: 0.26, ay: 0.50 },
-    'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, heavy: true, ax: 0.52, ay: 0.80 },
-    'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, heavy: true, ax: 0.50, ay: 0.66 },
+    'wp-bow': { f: 'item-wp-bow', a: 0.597, len: 0.60, aim: true, ax: 0.26, ay: 0.50, fx: { c: '#ffffff', g: [0.95, 0.50, 0.10], s: [[0.96, 0.49, 0.05], [0.34, 0.07, 0.035], [0.52, 0.93, 0.03]] } },
+    'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, heavy: true, ax: 0.52, ay: 0.80, fx: { c: '#cfe8ff', g: [0.45, 0.25, 0.20], s: [[0.30, 0.04, 0.05], [0.70, 0.24, 0.04], [0.36, 0.42, 0.04]] } },
+    'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, heavy: true, ax: 0.50, ay: 0.66, fx: { c: '#ff8a8a', g: [0.50, 0.09, 0.11], s: [[0.50, 0.02, 0.045], [0.15, 0.12, 0.03], [0.85, 0.30, 0.02, 'ember']] } },
     // 2026-12-26 第二批帽子（一張圖四頂，都是平視、看不到帽口內側）：有帽簷的對準「帽身和帽簷交界的中間」，帽簷比頭寬很多（要誇張）
     'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
     'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
@@ -6684,6 +6701,34 @@ window.QF = {};
         '" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') +
         '" preserveAspectRatio="xMidYMid meet"/>' : '';
     }
+    // 第 18 版 武器的小特效（家長 2026-12-26：「每把武器都要有帶一點特效」）：畫在武器自己的座標裡、跟著武器一起轉。
+    //   GEAR 的 fx：c＝主色、k＝星星的顏色（預設白）、g＝[圖寬的幾成, 圖高的幾成, 光暈半徑（圖高的幾成）]、
+    //   s＝[[x, y, 大小, 種類], …]：種類不寫＝四角閃光、star＝五角星、ember＝往上飄的火星；orbit＝星星繞著光暈中心轉的半徑（法杖）
+    function wfx(g, tx, ty, gw, rot) {
+      var f = g.fx, u = src(g, g); if (!f || !u) return '';
+      var gh = gw / g.a, x0 = tx - g.ax * gw, y0 = ty - g.ay * gh, t = tx.toFixed(1) + ' ' + ty.toFixed(1), id = 'qf-wf' + (++seq), o = '';
+      function at(q) { return [x0 + q[0] * gw, y0 + q[1] * gh]; }
+      function shape(kind, r) {
+        var d = '', k, a;
+        if (kind === 'ember') return '<circle r="' + r.toFixed(1) + '"/>';
+        if (kind === 'star') { for (k = 0; k < 10; k++) { a = Math.PI * (k / 5 - 0.5); d += (k ? 'L' : 'M') + (Math.cos(a) * (k % 2 ? r * 0.45 : r)).toFixed(1) + ',' + (Math.sin(a) * (k % 2 ? r * 0.45 : r)).toFixed(1); } return '<path d="' + d + 'Z"/>'; }
+        var e = (r * 0.2).toFixed(1), R = r.toFixed(1);
+        return '<path d="M0,-' + R + ' Q' + e + ',-' + e + ' ' + R + ',0 Q' + e + ',' + e + ' 0,' + R + ' Q-' + e + ',' + e + ' -' + R + ',0 Q-' + e + ',-' + e + ' 0,-' + R + 'Z"/>';
+      }
+      if (f.g) {
+        var c = at(f.g);
+        o += '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + f.c + '" stop-opacity=".85"/><stop offset=".5" stop-color="' + f.c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + f.c + '" stop-opacity="0"/></radialGradient>' +
+          '<circle class="wfx-glow" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (f.g[2] * gh).toFixed(1) + '" fill="url(#' + id + ')"/>';
+      }
+      var n = f.s.length, parts = f.s.map(function (q, i) {
+        var c = at(q), kind = q[3] || 'spark', col = kind === 'ember' ? f.c : f.k || '#fff', ang = i * 360 / n;
+        if (f.orbit) { c[0] += Math.cos(ang * Math.PI / 180) * f.orbit * gh; c[1] += Math.sin(ang * Math.PI / 180) * f.orbit * gh; }
+        return '<g transform="translate(' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')"><g class="wfx-' + (kind === 'ember' ? 'rise' : 'tw') + '" style="animation-delay:-' + (i * 0.6).toFixed(1) + 's" fill="' + col + '" stroke="' + f.c +
+          '" stroke-width="' + (kind === 'ember' ? 0 : 0.8) + '">' + shape(kind, q[2] * gh) + '</g></g>';
+      }).join('');
+      if (f.orbit) { var oc = at(f.g || f.s[0]), ctr = oc[0].toFixed(1) + ' ' + oc[1].toFixed(1); parts = '<g>' + parts + '<animateTransform attributeName="transform" type="rotate" from="0 ' + ctr + '" to="360 ' + ctr + '" dur="4s" repeatCount="indefinite"/></g>'; }
+      return '<g class="wfx" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') + '">' + o + parts + '</g>';
+    }
     var wp = wear.weapon && GEAR[wear.weapon.id], hat = wear.hat && GEAR[wear.hat.id];
     // 把角色圖的某一圈（圓心 cx, cy、半徑 r，柔邊）再畫一次蓋在已經貼上去的道具上面＝那個部位在道具「前面」
     function patch(cx, cy, r) {
@@ -6707,6 +6752,7 @@ window.QF = {};
       var lean = p.flip ? an.hn[2] > 0 : an.hn[2] < 0, ia = ANCH[set.idle.f],
         rot = !wp.aim ? an.hn[2] : 0.3 * (lean || !ia || !ia.hn ? an.hn[2] : (p.flip ? -1 : 1) * ia.hn[2]);      // 弓只微微往後仰（往後扛會擋住臉）
       s += put(wp, hx, hy, wl * wp.a, rot);
+      s += wfx(wp, hx, hy, wl * wp.a, rot);      // 特效先畫、頭再蓋回去：落在頭上的閃光會被頭擋住，不會貼在臉上
       if (an.hd && lean && !wp.aim) s += patch(x + an.hd[0] * w, y + an.hd[1] * h, 0.66 * an.hd[2] * h);
       // 家長 2026-12-26 看過之後：「拳頭藏在武器後方會更像」→ 預設不把拳頭蓋回去（握柄蓋住拳頭）；個別姿勢要蓋才在 ANCH 寫 fr
       var fr = (an.fr || 0) * (an.hd ? an.hd[2] : 0.3) * h;
@@ -9780,7 +9826,7 @@ window.QF = {};
       h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
       h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
-      h('div.sub2', { text: '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；這一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
+      h('div.sub2', { text: '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次' + (QF.weekMin() !== QF.WEEK_MIN ? '（這一週時段較短，改成 ' + QF.weekMin() + ' 分鐘）' : '') + '。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
         QF.EVENTS.map(function (e) { return e.name + '（' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '）改成達標一天就可以挑一件，這幾天不算進每週的次數。'; }).join('') +
         (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
         '條件一到，打完那一場的結算畫面就會通知；挑了就不能換，拿到之後不會被收回。道具可以在道具庫自己穿上、脫掉，穿在自己的本命角色身上。陪玩的那一邊不算時間也不算正確率。' + (QF.V7 ? '每週一會上架一套新套裝給孩子挑。' : '') }),
