@@ -272,7 +272,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .spark { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; animation: spark .38s ease-out forwards; }
 .spark.big { width: 230px; height: 230px; margin: -115px 0 0 -115px; }
 @keyframes spark { from { transform: scale(.3) rotate(0); opacity: 1; } to { transform: scale(1.4) rotate(40deg); opacity: 0; } }
-.num { position: absolute; font-weight: 900; font-size: 46px; color: #fff; -webkit-text-stroke: 7px var(--ol); paint-order: stroke fill; white-space: nowrap; animation: rise 1.1s ease-out forwards; }
+.num { position: absolute; font-weight: 900; font-size: 46px; color: #fff; -webkit-text-stroke: 7px var(--ol); paint-order: stroke fill; white-space: nowrap; animation: rise 1.1s ease-out forwards; z-index: 8; }
 .num.big { font-size: 72px; color: var(--yellow); }
 .num.block { font-size: 32px; color: var(--cyan); }
 /* 爆擊：比一般數字大一倍、先放大彈出再飄走 */
@@ -301,6 +301,20 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.fire { transform-origin: 0 50%; filter: drop-shadow(0 0 10px rgba(255, 140, 30, .85)); }      /* 噴火飛龍的火：左端釘在嘴巴上（battle.js 的 dragonFire） */
 .afx.fire img { width: 100%; height: 100%; display: block; }
 .afx.fire:empty { background: radial-gradient(ellipse at 70% 50%, #fff6b0 0, #ffd23f 28%, #ff8a1e 58%, #e5484d 80%, transparent 82%); border-radius: 8% 55% 55% 8% / 50%; }
+/* 第 15 版：其餘八隻王者型態的招式特效（battle.js 的 kingBeam／kingQuake／kingWheel／kingMeteor／kingPress／kingTwister）。:empty＝圖拿不到時的備用色塊 */
+.afx.beam { transform-origin: 0 50%; filter: drop-shadow(0 0 10px var(--bc, rgba(255, 255, 255, .85))); }
+.afx.beam img, .afx.rocks img, .afx.wheel img, .afx.meteor img, .afx.twister img { width: 100%; height: 100%; display: block; }
+.afx.beam img { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%); mask-image: linear-gradient(90deg, transparent 0, #000 12%); }      /* 出口那一端淡出，不會有一條切齊的邊 */
+.afx.beam:empty { background: linear-gradient(90deg, rgba(255, 255, 255, .25), var(--bc, #fff)); border-radius: 8% 55% 55% 8% / 50%; }
+.afx.rocks { transform-origin: 50% 100%; filter: drop-shadow(0 6px 0 rgba(14, 12, 34, .3)); }
+.afx.rocks:empty { background: #a9805a; clip-path: polygon(0 100%, 12% 40%, 26% 100%, 40% 8%, 56% 100%, 70% 30%, 84% 100%, 94% 55%, 100% 100%); }
+.afx.wheel { filter: drop-shadow(0 8px 0 rgba(14, 12, 34, .3)); }
+.afx.wheel:empty { background: #ffb347; border-radius: 50%; border: 6px solid var(--ol); box-sizing: border-box; }
+.afx.meteor { filter: drop-shadow(0 0 8px rgba(255, 220, 120, .9)); }
+.afx.meteor:empty { background: radial-gradient(circle at 78% 78%, #fff 0, #ffd23f 18%, rgba(255, 210, 63, 0) 60%); }
+.afx.twister { transform-origin: 50% 100%; }
+.afx.twister:empty { background: linear-gradient(#e8f1f6, #8fb3c4); clip-path: polygon(0 0, 100% 0, 64% 100%, 36% 100%); opacity: .85; }
+.afx.pshadow { width: 130px; height: 24px; border-radius: 50%; background: rgba(14, 12, 34, .45); }
 .afx.pal { width: 84px; height: 102px; }      /* 老鼠叫來的小夥伴（整隻小老鼠） */
 .afx.slash, .afx.bite { width: 230px; height: 230px; margin: -115px 0 0 -115px; }
 .afx.slash svg, .afx.bite svg { width: 100%; height: 100%; overflow: visible; display: block; }
@@ -737,7 +751,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(14)';
+  QF.VERSION = '2026.12.26(15)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1826,6 +1840,14 @@ window.QF = {};
     }
     k.back = function () { var w = wing(); return w + '<g transform="translate(208,0) scale(-1,1)">' + w + '</g>'; };
   })(KING.trex);
+  // 第 15 版（家長 2026-12-26：「還沒有第三型態的角色，你全部自己發揮創造第三型態。」）：其餘八隻的王者型態，都是原創設計。
+  // 平常用的是畫好的圖（js\art.js 的 king）；這裡是圖片關掉時的備用樣子：動物型態頭上多一頂金色小王冠（招式、名字照樣是王者型態的）。
+  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn'].forEach(function (id) {
+    var base = SPEC[id], k = KING[id] = Object.create(base);
+    k.over = function () {
+      return (base.over ? base.over.call(this) : '') + P('M84,34 L87,14 L96,27 L104,9 L112,27 L121,14 L124,34 Q104,40 84,34 Z', '#ffd23f') + C(104, 25, 3, '#e5484d');
+    };
+  });
   // 進化型態一覽（對戰程式只看這張表）：name 名字｜icon 血條下面那一行的圖示｜at 連對幾題變身（沒有 at 的是放完必殺技才變，灰狼）
   // grow 個子放大幾倍｜glow 身上那一圈光的顏色｜keep 變身後還看得到哪幾類道具（沒寫＝全部照穿；加成一律照算）
   // move 這個型態專用的攻擊招式（battle.js）｜special 必殺技喊的名字｜tall 圖會超出上緣（鹿角），結算畫面要多留空間
@@ -1836,7 +1858,16 @@ window.QF = {};
     deer: { name: '大角鹿', icon: '🦌', at: QF.KING_AT, grow: 1, glow: '#ffd23f', move: 'toss', special: '沖天鹿角', tall: true },
     // cls＝加在角色圖上的 class（睡夢貓的打瞌睡動作用）；頭上是睡帽，所以帽子先不畫
     cat: { name: '睡夢貓', icon: '💤', at: QF.KING_AT, grow: 1, glow: '#a79bff', keep: ['top', 'pants', 'weapon', 'shield', 'deco'], move: 'dream', special: '夢幻榴槤雨', cls: 'k-sleep' },
-    trex: { name: '噴火飛龍', icon: '🔥', at: QF.KING_AT, grow: 1.12, glow: '#ff5a1e', keep: ['weapon', 'shield'], move: 'fire', special: '烈焰龍息' }
+    trex: { name: '噴火飛龍', icon: '🔥', at: QF.KING_AT, grow: 1.12, glow: '#ff5a1e', keep: ['weapon', 'shield'], move: 'fire', special: '烈焰龍息' },
+    // 第 15 版新增的八隻（招式的演法在 battle.js：beam 光束類、quake 地裂、wheel 滾輪、meteor 流星雨、press 飛身壓、twister 龍捲風）
+    lion: { name: '烈陽獅王', icon: '☀️', at: QF.KING_AT, grow: 1.12, glow: '#ffb020', move: 'sunroar', special: '烈陽獅吼' },
+    elephant: { name: '大地象王', icon: '⛰️', at: QF.KING_AT, grow: 1.12, glow: '#c98a3c', move: 'quake', special: '大地裂岩' },
+    mouse: { name: '起司魔法鼠', icon: '🧀', at: QF.KING_AT, grow: 1.1, glow: '#ffd23f', move: 'wheel', special: '巨無霸起司輪' },
+    giraffe: { name: '摘星長頸鹿', icon: '🌟', at: QF.KING_AT, grow: 1.08, glow: '#8fa8ff', move: 'meteor', special: '摘星流星雨' },
+    pig: { name: '摔角冠軍豬', icon: '🏆', at: QF.KING_AT, grow: 1.12, glow: '#ff7eb6', move: 'press', special: '飛天肚肚壓' },
+    shark: { name: '深海鯊皇', icon: '🌊', at: QF.KING_AT, grow: 1.12, glow: '#3fb8ff', move: 'tide', special: '怒海狂濤' },
+    croc: { name: '旋風鱷霸', icon: '🌪️', at: QF.KING_AT, grow: 1.12, glow: '#6fbf4a', move: 'twister', special: '沼澤大龍捲' },
+    unicorn: { name: '星虹天馬', icon: '🌈', at: QF.KING_AT, grow: 1.08, glow: '#c59bff', move: 'rainbow', special: '彩虹星光砲' }
   };
   QF.kingInfo = function (id) { return KING[id] && KINGS[id] ? KINGS[id] : null; };
   function spec(id, human, king) {
@@ -6234,7 +6265,12 @@ window.QF = {};
       beast: { h: 250, pbox: [40, 14, 120],
         idle: { f: 'mouse-beast-idle', a: 0.587 },
         atk: { f: 'mouse-beast-atk', a: 0.814, k: 0.98, dx: 16 },
-        hit: { f: 'mouse-beast-hit', a: 0.768, k: 1.00, dx: -6 } }
+        hit: { f: 'mouse-beast-hit', a: 0.768, k: 1.00, dx: -6 } },
+      // 起司魔法鼠（第 15 版，原創）：星星魔法袍、彎尖魔法帽、起司魔杖；出招是魔杖往前一指（起司輪另外一張圖，FX.cheese）
+      king: { h: 262, pbox: [36, 6, 124],
+        idle: { f: 'mouse-king-idle', a: 0.700 },
+        atk: { f: 'mouse-king-atk', a: 1.020, k: 0.97, dx: 18 },
+        hit: { f: 'mouse-king-hit', a: 0.842, k: 0.91, dx: -6 } }
     },
     // 大象阿壯：圓壯結實，出招是壓低身體衝撞出拳、鼻子往前甩
     //   本人型態：原創的圓壯小男孩，同一套橘紅背心、深灰短褲、拳擊繃帶
@@ -6246,7 +6282,12 @@ window.QF = {};
       beast: { h: 252, pbox: [42, 10, 116],
         idle: { f: 'elephant-beast-idle', a: 0.723 },
         atk: { f: 'elephant-beast-atk', a: 0.933, k: 0.96, dx: 16 },
-        hit: { f: 'elephant-beast-hit', a: 0.804, k: 0.98, dx: -6 } }
+        hit: { f: 'elephant-beast-hit', a: 0.804, k: 0.98, dx: -6 } },
+      // 大地象王（第 15 版，原創）：又長又彎的象牙、岩石護甲、額頭一顆琥珀；出招是抬腳準備踩地（岩柱另外一張圖，FX.rocks）
+      king: { h: 250, pbox: [44, 6, 116],
+        idle: { f: 'elephant-king-idle', a: 0.645 },
+        atk: { f: 'elephant-king-atk', a: 0.719, k: 1.04, dx: 8 },
+        hit: { f: 'elephant-king-hit', a: 0.720, k: 1.04, dx: -6 } }
     },
     // 暴龍雷克斯（家長 2026-12-26：「角色優先做暴龍，並為其再創造下一型態類似西方"噴火飛龍"，攻擊方式則是噴射火焰」）
     //   動物型態：橘色小暴龍、紅色拳擊短褲，出招是張大嘴往前吼。王者型態：紅鱗金翼的噴火飛龍，出招是身體前傾張嘴（火焰另外一張圖，FX.fire）
@@ -6278,7 +6319,12 @@ window.QF = {};
       beast: { h: 252, pbox: [40, 10, 118],
         idle: { f: 'lion-beast-idle', a: 0.713 },
         atk: { f: 'lion-beast-atk', a: 0.955, k: 0.96, dx: 16 },
-        hit: { f: 'lion-beast-hit', a: 0.729, k: 0.98, dx: -6 } }
+        hit: { f: 'lion-beast-hit', a: 0.729, k: 0.98, dx: -6 } },
+      // 烈陽獅王（第 15 版，原創）：火焰般的金橘鬃毛、金王冠、紅披風、金護甲；出招是張嘴怒吼（獅吼的光束另外一張圖，FX.sunroar）
+      king: { h: 258, pbox: [42, 2, 116],
+        idle: { f: 'lion-king-idle', a: 0.641 },
+        atk: { f: 'lion-king-atk', a: 0.967, k: 0.95, dx: 18 },
+        hit: { f: 'lion-king-hit', a: 0.794, k: 0.98, dx: -6 } }
     },
     // 長頸鹿朵朵：黃底棕斑、脖子比別人長一點、頭上兩支小角，天藍背心、深棕短褲
     giraffe: {
@@ -6289,7 +6335,12 @@ window.QF = {};
       beast: { h: 258, pbox: [44, 6, 114],
         idle: { f: 'giraffe-beast-idle', a: 0.732 },
         atk: { f: 'giraffe-beast-atk', a: 0.981, k: 0.96, dx: 16 },
-        hit: { f: 'giraffe-beast-hit', a: 0.733, k: 0.99, dx: -6 } }
+        hit: { f: 'giraffe-beast-hit', a: 0.733, k: 0.99, dx: -6 } },
+      // 摘星長頸鹿（第 15 版，原創）：星星斑點、角尖兩顆小星星、彎月頭飾、星空短披風；出招是一手舉向天空、一手指向前方（流星另外一張圖，FX.meteor）
+      king: { h: 266, pbox: [44, 0, 112],
+        idle: { f: 'giraffe-king-idle', a: 0.632 },
+        atk: { f: 'giraffe-king-atk', a: 0.880, k: 0.98, dx: 16 },
+        hit: { f: 'giraffe-king-hit', a: 0.736, k: 1.00, dx: -6 } }
     },
     // 小豬圓圓：粉紅圓滾滾，黃上衣、藍吊帶短褲，出招是壓低身體衝撞
     pig: {
@@ -6300,7 +6351,12 @@ window.QF = {};
       beast: { h: 240, pbox: [40, 22, 118],
         idle: { f: 'pig-beast-idle', a: 0.689 },
         atk: { f: 'pig-beast-atk', a: 0.917, k: 0.96, dx: 16 },
-        hit: { f: 'pig-beast-hit', a: 0.766, k: 0.99, dx: -6 } }
+        hit: { f: 'pig-beast-hit', a: 0.766, k: 0.99, dx: -6 } },
+      // 摔角冠軍豬（第 15 版，原創）：金色冠軍腰帶、紅色摔角衣和短披風、星星頭帶；出招是騰空飛撲（整隻從天上壓下來，battle.js 的 kingPress）
+      king: { h: 246, pbox: [40, 18, 118],
+        idle: { f: 'pig-king-idle', a: 0.778 },
+        atk: { f: 'pig-king-atk', a: 1.004, k: 0.87, dx: 6, dy: -6 },
+        hit: { f: 'pig-king-hit', a: 0.774, k: 1.00, dx: -6 } }
     },
     // 鯊魚阿浪：藍灰背、白肚子、背鰭和鯊魚尾，紅白條紋海灘褲、黃領巾，出招是出拳加張大嘴
     shark: {
@@ -6311,7 +6367,12 @@ window.QF = {};
       beast: { h: 250, pbox: [44, 12, 116],
         idle: { f: 'shark-beast-idle', a: 0.775 },
         atk: { f: 'shark-beast-atk', a: 0.992, k: 0.97, dx: 16 },
-        hit: { f: 'shark-beast-hit', a: 0.808, k: 0.95, dx: -6 } }
+        hit: { f: 'shark-beast-hit', a: 0.808, k: 0.95, dx: -6 } },
+      // 深海鯊皇（第 15 版，原創）：金王冠、珊瑚紅貝殼護肩、珍珠項鍊、海浪披風；出招是身體前傾張大嘴（水柱另外一張圖，FX.tide）
+      king: { h: 262, pbox: [42, 0, 116],
+        idle: { f: 'shark-king-idle', a: 0.703 },
+        atk: { f: 'shark-king-atk', a: 0.931, k: 0.91, dx: 18 },
+        hit: { f: 'shark-king-hit', a: 0.823, k: 0.97, dx: -6 } }
     },
     // 鱷魚大牙：綠色身體、淺黃肚子、長嘴巴，橙色背心、深藍短褲（角色是綠的，這張用洋紅色背景去背）
     croc: {
@@ -6322,7 +6383,12 @@ window.QF = {};
       beast: { h: 246, pbox: [48, 16, 114],
         idle: { f: 'croc-beast-idle', a: 0.808 },
         atk: { f: 'croc-beast-atk', a: 1.080, k: 0.95, dx: 16 },
-        hit: { f: 'croc-beast-hit', a: 0.804, k: 1.00, dx: -6 } }
+        hit: { f: 'croc-beast-hit', a: 0.804, k: 1.00, dx: -6 } },
+      // 旋風鱷霸（第 15 版，原創）：尖背棘、米白骨甲、尾端帶刺鐵環、橙色戰紋；出招是往前揮一拳（龍捲風另外一張圖，FX.twister）
+      king: { h: 256, pbox: [50, 8, 114],
+        idle: { f: 'croc-king-idle', a: 0.748 },
+        atk: { f: 'croc-king-atk', a: 1.050, k: 0.95, dx: 18 },
+        hit: { f: 'croc-king-hit', a: 0.816, k: 0.98, dx: -6 } }
     },
     // 獨角獸虹虹：白色小馬、金色獨角、粉紫藍漸層鬃毛，紫背心（胸口一顆星）、粉紅短褲，出招是低頭用角往前頂
     unicorn: {
@@ -6333,7 +6399,12 @@ window.QF = {};
       beast: { h: 256, pbox: [42, 6, 116],
         idle: { f: 'unicorn-beast-idle', a: 0.714 },
         atk: { f: 'unicorn-beast-atk', a: 0.985, k: 0.92, dx: 16 },
-        hit: { f: 'unicorn-beast-hit', a: 0.710, k: 1.01, dx: -6 } }
+        hit: { f: 'unicorn-beast-hit', a: 0.710, k: 1.01, dx: -6 } },
+      // 星虹天馬（第 15 版，原創）：白色羽翼（羽尖粉紫藍漸層）、更長的鬃毛和獨角、星星小皇冠、白底金邊戰裙；出招是張開翅膀、低頭把角指向前方（星光束另外一張圖，FX.rainbow）
+      king: { h: 264, pbox: [40, 0, 118],
+        idle: { f: 'unicorn-king-idle', a: 0.735 },
+        atk: { f: 'unicorn-king-atk', a: 0.864, k: 0.93, dx: 16 },
+        hit: { f: 'unicorn-king-hit', a: 0.766, k: 1.01, dx: -6 } }
     }
   };
   // 對戰背景：一張 16:9 的圖。和原本程式畫的道場一樣「貼齊下緣、左右置中、多的裁掉」，所以圖的下方三分之一要是地面。
@@ -6362,7 +6433,17 @@ window.QF = {};
     // 肌肉虎從天上捶下來的那一隻手。家長 2026-12-26：「虎掌呈現不好，改為握拳的虎拳」→ 用握拳的圖（張開的虎掌那張收在 art-src\unused）
     paw: { f: 'fx-tiger-fist', a: 0.531, w: 158, bottom: 206 },
     // 噴火飛龍噴出來的火：左邊細（嘴巴）、右邊是大火團。不走上面那個 200×200 的框，對戰程式直接拿網址（QF.ART.fxUrl）自己拉長、轉向
-    fire: { f: 'fx-fire', a: 2.639 }
+    fire: { f: 'fx-fire', a: 2.639 },
+    // 第 15 版：其餘八隻王者型態的招式特效（都是原創圖；battle.js 用 fxUrl／fxInfo 自己擺位置）
+    //   光束類三張（左邊是出口、右邊是一大團）：sunroar 烈陽獅王的金色獅吼｜tide 深海鯊皇的水柱和浪頭｜rainbow 星虹天馬的星光束
+    sunroar: { f: 'fx-sunroar', a: 3.744 },
+    tide: { f: 'fx-tide', a: 3.916 },
+    rainbow: { f: 'fx-rainbow', a: 4.064 },
+    //   rocks 大地象王從地下衝出來的岩柱｜twister 旋風鱷霸的龍捲風｜meteor 摘星長頸鹿的流星（往右下衝）｜cheese 起司魔法鼠的起司輪
+    rocks: { f: 'fx-rocks', a: 0.980 },
+    twister: { f: 'fx-twister', a: 0.854 },
+    meteor: { f: 'fx-meteor', a: 0.923 },
+    cheese: { f: 'fx-cheese', a: 0.993 }
   };
   QF.ART.fxUrl = function (name) { var p = FX[name]; return p && QF.ART.on ? src(p, p) : ''; };
   QF.ART.fxInfo = function (name) { return FX[name] || null; };
@@ -7687,7 +7768,14 @@ window.QF = {};
       if (km === 'toss') return deerToss(ai, onImpact, hold, special);
       if (km === 'dream') return catDream(ai, onImpact, hold, special);
       if (km === 'fire') return dragonFire(ai, onImpact, hold, special);
-      var wp = fancy && !special && QF.weaponOf ? QF.weaponOf(id) : null;
+      // 第 15 版：其餘八隻的王者招式
+      if (BEAMS[km]) return kingBeam(ai, onImpact, hold, special, BEAMS[km]);
+      if (km === 'quake') return kingQuake(ai, onImpact, hold, special);
+      if (km === 'wheel') return kingWheel(ai, onImpact, hold, special);
+      if (km === 'meteor') return kingMeteor(ai, onImpact, hold, special);
+      if (km === 'press') return kingPress(ai, onImpact, hold, special);
+      if (km === 'twister') return kingTwister(ai, onImpact, hold, special);
+      var wp =fancy && !special && QF.weaponOf ? QF.weaponOf(id) : null;
       if (wp && wp.type) return armed(ai, wp.type, onImpact, hold);
       var kind = fancy && (me.beast || special) ? STYLE[id] : null;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
@@ -7984,6 +8072,234 @@ window.QF = {};
       setState(ai, 'idle');
       await anim(A, [{ transform: 'translateX(' + (8 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
       A.getAnimations().forEach(function (a) { a.cancel(); });
+    }
+    // ---------- 第 15 版：其餘八隻王者型態的招式（家長 2026-12-26：「還沒有絕招特效的角色，你全部自己發揮創造。」） ----------
+    // 都是原創招式。特效是一張張的圖（js\art.js 的 FX）；圖拿不到時 style.css 有簡單的色塊頂著，招式照樣演得完。
+    // 和肌肉虎、大角鹿一樣：王者型態的一般攻擊和必殺技都用這一招（必殺技更大、更久）；對手擋下來時不演壓扁、頂飛、捲上天。
+    function fxImg(name) { var u = QF.ART && QF.ART.fxUrl ? QF.ART.fxUrl(name) : ''; return u ? '<img src="' + u + '" alt="">' : ''; }
+    function fxA(name, d) { var p = QF.ART && QF.ART.fxInfo ? QF.ART.fxInfo(name) : null; return p ? p.a : d; }
+    function shout(x, y, text) {
+      var el = afx('bit.howltxt', x, y, '', 900), T = 'translate(-50%,-50%) ';
+      el.textContent = text;
+      play(el, [{ transform: T + 'scale(.5)', opacity: 0 }, { transform: T + 'scale(1.25)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-120%) scale(1.1)', opacity: 0 }], { duration: 800, easing: 'ease-out', fill: 'both' });
+    }
+    // 光束類（站在原地，一道東西從嘴巴／獨角一路噴到對手身上；做法和噴火飛龍的火焰一樣：圖的左端釘在出口，拉長、轉向對手）
+    //   mx, my＝出口在角色格子裡的位置（離正面邊緣幾成寬、離上緣幾成高）｜a＝圖的寬÷高（沒有圖時用）｜col＝光暈顏色｜bit, bc＝打中時濺出來的小東西
+    //   push＝被沖得往後滑一段（海浪）｜cry＝出招時喊的字
+    var BEAMS = {
+      sunroar: { fx: 'sunroar', mx: 0.16, my: 0.30, a: 2.4, col: 'rgba(255,176,32,.9)', bit: '✦', bc: '#ffd23f', cry: '吼——！！' },      // 烈陽獅王：金色的獅吼
+      tide: { fx: 'tide', mx: 0.14, my: 0.30, a: 2.6, col: 'rgba(63,184,255,.9)', bit: '●', bc: '#bfe9ff', push: true },                // 深海鯊皇：一道巨浪水柱
+      rainbow: { fx: 'rainbow', mx: 0.08, my: 0.16, a: 2.8, col: 'rgba(197,155,255,.9)', bit: '★', bc: '#ffd6f2' }                      // 星虹天馬：獨角射出星光
+    };
+    async function kingBeam(ai, onImpact, hold, special, o) {
+      var A = F[ai], di = 1 - ai, D = F[di], dir = ai === 0 ? 1 : -1;
+      setState(ai, 'atk');
+      play(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-12 * dir) + 'px)', offset: 0.55 }, { transform: 'translateX(' + (8 * dir) + 'px)' }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+      await wait(230);
+      var ra = A.getBoundingClientRect(), rd = D.getBoundingClientRect(), ar = arena.getBoundingClientRect();
+      var mouth = { x: (dir > 0 ? ra.right - ra.width * o.mx : ra.left + ra.width * o.mx) - ar.left, y: ra.top - ar.top + ra.height * o.my }, to = center(di, 0.5);
+      var len = Math.max(140, Math.abs(to.x - mouth.x) + rd.width * 0.3), tall = len / fxA(o.fx, o.a) * 1.25 * (special ? 1.3 : 1);      // 圖比較細長，直的方向拉粗一點才有份量
+      var deg = Math.atan2(to.y - mouth.y, Math.abs(to.x - mouth.x)) * 180 / Math.PI * dir, burn = (special ? 620 : 300) + (hold || 260);
+      var beam = afx('beam', mouth.x, mouth.y, fxImg(o.fx), burn + 600);
+      beam.style.setProperty('--bc', o.col);
+      beam.style.width = len + 'px'; beam.style.height = tall + 'px'; beam.style.marginTop = (-tall / 2) + 'px';
+      function at(sx, sy) { return 'rotate(' + deg.toFixed(1) + 'deg) scale(' + (sx * dir) + ',' + sy + ')'; }
+      QF.sfx(o.cry ? 'howl' : 'whoosh');
+      if (o.cry) shout(mouth.x, mouth.y - ra.height * 0.3, o.cry);
+      play(beam, [{ transform: at(0.12, 0.4), opacity: 0.6 }, { transform: at(1, 1), opacity: 1 }], { duration: 190, easing: 'ease-out', fill: 'both' });
+      await wait(170);
+      onImpact();
+      restart(arena, 'shake');
+      burst(to, o.bit, o.bc, special ? 10 : 6, 90);
+      if (o.push && !guarded(di)) {      // 被水柱沖得往後滑，水停了再走回來
+        var far = (special ? 64 : 40) * dir;
+        play(D, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + far + 'px)', offset: 0.25 }, { transform: 'translateX(' + far + 'px)', offset: 0.8 }, { transform: 'translateX(0)' }], { duration: burn + 240, easing: 'ease-out' });
+      }
+      play(beam, [{ transform: at(1, 1) }, { transform: at(1.04, 0.86) }, { transform: at(0.98, 1.08) }, { transform: at(1.03, 0.92) }, { transform: at(1, 1) }], { duration: 260, iterations: Math.ceil(burn / 260), delay: 20 });
+      if (special) setTimeout(function () { if (alive) { burst(to, o.bit, '#ffffff', 8, 120); restart(arena, 'shake'); } }, 320);
+      await wait(burn);
+      play(beam, [{ transform: at(1, 1), opacity: 1 }, { transform: at(1.06, 0.3), opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      setState(ai, 'idle');
+      await anim(A, [{ transform: 'translateX(' + (8 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+      A.getAnimations().forEach(function (a) { a.cancel(); });
+    }
+    // 大地象王「大地裂岩」：跳起來重重踩地 → 一路裂到對手腳下 → 岩柱從地下衝出來，把對手頂上天（沿用大角鹿的 toss）。必殺技：岩柱更大、飛更久
+    async function kingQuake(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-100%) ', k;
+      var rd = F[di].getBoundingClientRect(), feet = center(di, 1), from = center(ai, 0.98), air = special ? 1850 : 1450, up = special ? -72 : -46;
+      setState(ai, 'atk');
+      await anim(A, [{ transform: 'translateY(0)' }, { transform: 'translateY(' + up + 'px)' }], { duration: 210, easing: 'ease-out', fill: 'forwards' });
+      await anim(A, [{ transform: 'translateY(' + up + 'px)' }, { transform: 'translateY(0)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+      QF.sfx('hit'); restart(arena, 'shake');
+      burst(from, '●', '#d8cbb8', 8, 90);
+      shout(from.x, from.y - rd.height * 0.9, special ? '轟隆——！！' : '轟！');
+      for (k = 1; k <= 4; k++) (function (k) {      // 裂痕往對手那邊跑：碎石一團一團冒出來
+        setTimeout(function () { if (alive) burst({ x: from.x + (feet.x - from.x) * k / 5, y: feet.y - 6 }, '▲', '#a9805a', 3, 36); }, k * 60);
+      })(k);
+      await wait(300);
+      var w = rd.width * (special ? 1.5 : 1.15), hgt = w / fxA('rocks', 1.1);
+      var rock = afx('rocks', feet.x, feet.y + 6, fxImg('rocks'), 1500 + air);
+      rock.style.width = w + 'px'; rock.style.height = hgt + 'px';
+      play(rock, [{ transform: T + 'scaleY(.05)' }, { transform: T + 'scaleY(1.1)', offset: 0.7 }, { transform: T + 'scaleY(1)' }], { duration: 180, easing: 'ease-out', fill: 'both' });
+      await wait(110);
+      onImpact();
+      var fly = !guarded(di);
+      restart(arena, 'shake');
+      burst({ x: feet.x, y: feet.y - hgt * 0.5 }, '●', '#b08a62', special ? 10 : 6, 110);
+      if (fly) toss(di, dir, air, special);
+      var stay = Math.max(hold || 260, 460);
+      await wait(stay);
+      play(rock, [{ transform: T + 'scaleY(1)', opacity: 1 }, { transform: T + 'scaleY(.1)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });   // 岩柱縮回地下
+      setState(ai, 'idle');
+      A.getAnimations().forEach(function (a) { a.cancel(); });
+      if (fly) await wait(Math.max(0, air - stay) + 160);      // 等對手掉回地上
+      else await wait(200);
+    }
+    // 起司魔法鼠「巨無霸起司輪」：魔杖一指 → 一個大起司輪從自己背後滾進來，一路滾過整個場地，把對手壓扁。必殺技：起司輪更大、壓更久。對手擋下來的話起司輪撞碎
+    async function kingWheel(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-100%) ';
+      var rd = F[di].getBoundingClientRect(), aw = arena.getBoundingClientRect().width, feet = center(di, 1);
+      var size = rd.height * (special ? 1.05 : 0.8), flatMs = special ? 900 : 620, total = special ? 1300 : 1100;
+      setState(ai, 'atk');
+      QF.sfx('sp');
+      await wait(200);
+      var x0 = dir > 0 ? -size : aw + size, x1 = dir > 0 ? aw + size : -size, dist = Math.abs(x1 - x0), turns = dist / (Math.PI * size) * 360 * dir;
+      var hitT = Math.min(0.95, Math.abs(feet.x - dir * size * 0.3 - x0) / dist);      // 起司輪的前緣碰到對手的時間點
+      var el = afx('wheel', 0, feet.y + 8, fxImg('cheese'), total + 400);
+      el.style.width = el.style.height = size + 'px';
+      var roll = play(el, [{ transform: 'translateX(' + x0 + 'px) ' + T + 'rotate(0deg)' }, { transform: 'translateX(' + x1 + 'px) ' + T + 'rotate(' + turns.toFixed(0) + 'deg)' }], { duration: total, easing: 'linear', fill: 'both' });
+      QF.sfx('whoosh');
+      await wait(total * hitT);
+      onImpact();
+      var flat = !guarded(di);
+      restart(arena, 'shake');
+      if (flat) {
+        squash(di, flatMs);
+        shout(feet.x, feet.y - rd.height * 0.62, special ? '咚隆——！！' : '咚！');
+        await wait(Math.max(flatMs, total * (1 - hitT)));
+        setState(ai, 'idle');
+        await wait(470);      // 等對手彈回原來的樣子
+      } else {
+        if (roll) roll.pause();
+        play(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+        burst(center(di, 0.6), '◆', '#ffb347', special ? 12 : 8, 130);
+        await wait(hold || 260);
+        setState(ai, 'idle');
+        await wait(160);
+      }
+    }
+    // 摘星長頸鹿「摘星流星雨」：天色暗下來 → 伸手往天上一摘 → 流星一顆接一顆斜斜砸在對手身上，最後眼冒金星。必殺技：流星更多更大顆
+    async function kingMeteor(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-50%) ', k;
+      var rd = F[di].getBoundingClientRect(), aH = arena.getBoundingClientRect().height, hit = center(di, 0.38), hand = center(ai, 0.05);
+      var n = special ? 12 : 7, gap = special ? 70 : 80, fall = 300, size = rd.height * (special ? 0.46 : 0.38), rain = (n - 1) * gap;
+      var night = h('div.night');
+      arena.insertBefore(night, F[0]);
+      try {
+        setState(ai, 'atk');
+        QF.sfx('sp');
+        for (k = 0; k < 5; k++) {      // 天上的星星一閃一閃
+          var tw = afx('bit', hand.x + dir * (k * 46 - 30), 18 + (k % 2) * 22, '', 900);
+          tw.textContent = '✦'; tw.style.color = '#fff7c2';
+          play(tw, [{ transform: T + 'scale(.2)', opacity: 0 }, { transform: T + 'scale(1.2)', opacity: 1, offset: 0.5 }, { transform: T + 'scale(.4)', opacity: 0 }], { duration: 620, delay: k * 70, fill: 'both' });
+        }
+        await wait(480);
+        QF.sfx('whoosh');
+        var SPREAD = [0, -0.22, 0.2, -0.1, 0.28, -0.3, 0.12, -0.18, 0.24, 0.04, -0.26, 0.16];
+        for (k = 0; k < n; k++) {
+          var tx = hit.x + SPREAD[k % SPREAD.length] * rd.width, ty = hit.y + (k % 3) * rd.height * 0.12, sx = -dir * aH * 0.75, sy = -(ty + size);
+          var m = afx('meteor', tx, ty, fxImg('meteor'), k * gap + fall + 200);
+          m.style.width = size * fxA('meteor', 1.4) + 'px'; m.style.height = size + 'px';
+          play(m, [{ transform: T + 'translate(' + sx + 'px,' + sy + 'px) scaleX(' + dir + ')', opacity: 1 }, { transform: T + 'translate(0,0) scaleX(' + dir + ')', opacity: 1, offset: 0.86 },
+            { transform: T + 'translate(0,0) scale(' + 1.5 * dir + ',1.5)', opacity: 0 }], { duration: fall + 50, delay: k * gap, easing: 'ease-in', fill: 'both' });
+        }
+        await wait(fall - 30);
+        onImpact();
+        var hurt = !guarded(di);
+        restart(arena, 'shake');
+        for (k = 1; k < n; k++) (function (k) {
+          setTimeout(function () {
+            if (!alive) return;
+            burst({ x: hit.x + SPREAD[k % SPREAD.length] * rd.width, y: hit.y + (k % 3) * rd.height * 0.12 }, '★', '#ffd23f', 3, 50);
+            if (k % 2) QF.sfx('hit');
+            if (hurt) { setState(di, 'hit'); if (k % 3 === 0) restart(arena, 'shake'); }
+          }, k * gap);
+        })(k);
+        if (hurt) dizzy(function () { return headTop(di); }, rain * 0.6, rain * 0.4 + 420);
+        await wait(Math.max(rain, 420) + (hold || 260) * 0.5);
+        setState(ai, 'idle');
+        if (hurt && S[di].hp > 0) setState(di, 'idle');
+      } finally {
+        night.classList.add('out');
+        setTimeout(function () { night.remove(); }, 480);
+      }
+      await wait(200);
+    }
+    // 摔角冠軍豬「飛天肚肚壓」：蹲一下 → 跳出畫面上方 → 對手腳下出現越來越大的影子 → 整隻從天上壓下來，把對手壓扁 → 跳回原位。必殺技：停在空中久一點、壓更久
+    async function kingPress(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, T = 'translate(-50%,-50%) ';
+      var aH = arena.getBoundingClientRect().height, dx = center(di, 0.5).x - center(ai, 0.5).x, up = -(aH * 1.3), feet = center(di, 1), flatMs = special ? 950 : 650;
+      var rd = F[di].getBoundingClientRect(), hang = special ? 520 : 300;
+      A.style.transformOrigin = '50% 100%';
+      A.style.zIndex = 2;      // 壓下來的時候要蓋在對手前面，不然右邊那一隻會被對手擋住
+      try {
+        await anim(A, [{ transform: 'translate(0,0) scale(1,1)' }, { transform: 'translate(0,0) scale(1.12,.84)' }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+        QF.sfx('whoosh');
+        burst(center(ai, 0.96), '●', '#d8cbb8', 6, 60);
+        await anim(A, [{ transform: 'translate(0,0) scale(.92,1.12)' }, { transform: 'translate(' + dx * 0.6 + 'px,' + up + 'px) scale(1,1)' }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+        setState(ai, 'atk');
+        var sh = afx('pshadow', feet.x, feet.y, '', hang + 400);
+        play(sh, [{ transform: T + 'scale(.3)', opacity: 0.2 }, { transform: T + 'scale(' + (special ? 1.9 : 1.5) + ')', opacity: 0.75 }], { duration: hang + 150, easing: 'ease-in', fill: 'both' });
+        await wait(hang);
+        await anim(A, [{ transform: 'translate(' + dx + 'px,' + up + 'px)' }, { transform: 'translate(' + dx + 'px,0)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+        onImpact();
+        var flat = !guarded(di);
+        restart(arena, 'shake');
+        burst({ x: feet.x, y: feet.y - 8 }, '●', '#d8cbb8', special ? 12 : 8, 140);
+        if (flat) { squash(di, flatMs); shout(feet.x, feet.y - rd.height * 0.9, special ? '砰——！！' : '砰！'); }
+        await wait(flat ? flatMs : (hold || 260));
+        setState(ai, 'idle');
+        await anim(A, [{ transform: 'translate(' + dx + 'px,0)' }, { transform: 'translate(' + dx * 0.5 + 'px,-110px)', offset: 0.5 }, { transform: 'translate(0,0)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
+      } finally {
+        A.getAnimations().forEach(function (a) { a.cancel(); });
+        A.style.transformOrigin = '';
+        A.style.zIndex = '';
+      }
+      if (flat) await wait(170);
+    }
+    // 旋風鱷霸「沼澤大龍捲」：尾巴一甩 → 一道龍捲風轉著衝向對手 → 對手被捲到半空中轉好幾圈再掉下來、眼冒金星。必殺技：龍捲風更大、轉更久
+    async function kingTwister(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, D = F[di], dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-100%) ', j;
+      var ra = A.getBoundingClientRect(), rd = D.getBoundingClientRect(), from = center(ai, 1), feet = center(di, 1);
+      var hgt = rd.height * (special ? 1.4 : 1.12), w = hgt * fxA('twister', 0.7), spin = special ? 1350 : 950, go = 460;
+      var x0 = from.x + dir * ra.width * 0.45, dx = feet.x - x0, kf = [], hold2 = [];
+      setState(ai, 'atk');
+      play(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-10 * dir) + 'px)', offset: 0.4 }, { transform: 'translateX(' + (10 * dir) + 'px)' }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+      await wait(200);
+      QF.sfx('whoosh');
+      var tw = afx('twister', x0, from.y + 6, fxImg('twister'), go + spin + 500);
+      tw.style.width = w + 'px'; tw.style.height = hgt + 'px';
+      // 左右翻面來回切換，看起來像在轉；一邊往前跑一邊長大
+      for (j = 0; j <= 8; j++) kf.push({ transform: 'translateX(' + (dx * j / 8).toFixed(1) + 'px) ' + T + 'scale(' + ((j % 2 ? -1 : 1) * (0.5 + 0.5 * j / 8)).toFixed(2) + ',' + (0.5 + 0.5 * j / 8).toFixed(2) + ')' });
+      play(tw, kf, { duration: go, easing: 'linear', fill: 'forwards' });
+      await wait(go - 30);
+      onImpact();
+      var caught = !guarded(di);
+      restart(arena, 'shake');
+      for (j = 0; j <= 10; j++) hold2.push({ transform: 'translateX(' + dx.toFixed(1) + 'px) ' + T + 'scale(' + (j % 2 ? -1 : 1) + ',' + (j % 2 ? 1.04 : 1) + ')', opacity: j === 10 ? 0 : 1 });
+      play(tw, hold2, { duration: spin + 200, easing: 'linear', fill: 'forwards' });
+      if (caught) {
+        var lift = -rd.height * (special ? 0.62 : 0.45), turn = (special ? 1440 : 1080) * dir;
+        play(D, [{ transform: 'translate(0,0) rotate(0deg)', easing: 'ease-out' }, { transform: 'translate(0,' + lift + 'px) rotate(' + turn * 0.4 + 'deg)', offset: 0.3 },
+          { transform: 'translate(0,' + lift + 'px) rotate(' + turn * 0.85 + 'deg)', offset: 0.78, easing: 'ease-in' }, { transform: 'translate(0,0) rotate(' + turn + 'deg)' }], { duration: spin });
+        setTimeout(function () { if (!alive) return; restart(arena, 'shake'); QF.sfx('hit'); burst({ x: feet.x, y: feet.y - 6 }, '●', '#d8cbb8', 7, 100); }, spin);
+        dizzy(function () { return headTop(di); }, spin + 40, 520);
+      }
+      await wait(caught ? spin : (hold || 260));
+      setState(ai, 'idle');
+      await anim(A, [{ transform: 'translateX(' + (10 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+      A.getAnimations().forEach(function (a) { a.cancel(); });
+      if (caught) await wait(360);
     }
     // 把防守方壓扁：以腳底為軸心，一下子壓成扁扁寬寬的一片，停 ms 毫秒，再彈回來（先拉長一點、再回到原樣）
     function squash(di, ms) {
@@ -9334,6 +9650,7 @@ window.QF = {};
       h('div.sub2', { text: '特色招式：動物型態出招、或放必殺技的時候，每種動物用自己的招式——螳螂揮雙鐮、獅子和暴龍吼出聲波、老鼠呼叫一群小夥伴、長頸鹿伸長脖子甩過去、大象和獨角獸衝撞（大象的必殺技再甩一下鼻子）、小豬滾過去、小鹿飛踢、鱷魚和鯊魚大口咬、狼虎貓用爪子抓。這只是畫面效果，扣幾滴血的算法不變。長頸鹿、大象、老鼠、鱷魚、鯊魚、獨角獸的動物型態改成側臉。' }),
       h('div.sub2', { text: '武器招式：手上拿著武器時，一般攻擊（本人型態、動物型態都是）改用武器出招——弓是拉弓把箭射出去、劍是正手反手各揮一下、刀是斜斜一刀砍下去、斧頭是舉高再劈下來、矛是往前刺、魔杖發出一顆星星、木槌重重敲下去。必殺技照舊用動物自己的招式。灰狼的必殺技是「月圓狼嚎」：天黑、滿月升起，趴在地上對著月亮嚎叫，一群狼同伴衝向對手，然後變身成「血腥狼王」；狼王只是造型，會一直維持到答錯一題為止。這些都只是畫面效果，扣幾滴血的算法不變。' }),
       h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
+      h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
       h('div.sub2', { text: '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；這一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
         QF.EVENTS.map(function (e) { return e.name + '（' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '）改成達標一天就可以挑一件，這幾天不算進每週的次數。'; }).join('') +
