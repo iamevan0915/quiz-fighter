@@ -909,7 +909,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.26(30)';
+  QF.VERSION = '2026.12.26(31)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5950,6 +5950,13 @@ window.QF = {};
       delete tryOn[it.cat];      // 這個部位改穿（或脫掉）自己的道具：試穿的那一件就收起來
       QF.save(); render();
     }
+    // 第 31 版：試穿中的道具裡已經有的那幾件，一次真的穿上（「試穿整套」只是預覽，回首頁不會帶著；這顆按鈕才是真的穿）
+    function wearTried(list) {
+      p.wear = p.wear || {};
+      list.forEach(function (it) { p.wear[it.cat] = it.id; delete tryOn[it.cat]; });
+      note = '👕 穿上了：' + list.map(function (it) { return it.name; }).join('、');
+      QF.save(); render();
+    }
     function tryIt(it) {
       if (tryOn[it.cat] === it.id) delete tryOn[it.cat]; else tryOn[it.cat] = it.id;
       render();
@@ -6071,12 +6078,14 @@ window.QF = {};
         var it = tryOn[c[0]] ? QF.findItem(tryOn[c[0]]) : null;
         if (it && live.indexOf(it) >= 0 && !(real[c[0]] && real[c[0]].id === it.id)) { look[c[0]] = it; trying.push(it); } else delete tryOn[c[0]];
       });
+      var tryMine = trying.filter(function (it) { return s.owned.indexOf(it.id) >= 0; });      // 試穿中、其實已經有的：可以直接穿上
       var tryCard = trying.length ? h('div.card.trycard',
         h('b', { text: '👀 試穿中：' + trying.map(function (it) { return it.name; }).join('、') }),
         // 正在挑的那一件（點過第一下、粉紅框）：講清楚「再點一次就真的拿走」，免得孩子以為再點一次是脫掉
         h('span.gtext', { text: trying.some(function (it) { return it.id === arm; })
           ? '🎟 「' + QF.findItem(arm).name + '」可以挑：再點它一次就真的拿到（挑了就不能換）。只是看看的話，按下面的「脫掉試穿的」。'
-          : '只是先看看樣子：' + (trying.some(function (it) { return s.owned.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，點一下道具就可以真的穿上。') }),
+          : '只是先看看樣子：' + (trying.some(function (it) { return s.owned.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
+        tryMine.length ? h('button.btn.sm.cyan', { text: tryMine.length === trying.length ? '✅ 真的穿上這幾件' : '✅ 真的穿上已經有的 ' + tryMine.length + ' 件', onclick: function () { wearTried(tryMine); } }) : null,
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
       // 第 30 版：衣服、褲子要整隻角色重畫才看得到（js\art.js 的 OUTFITS）；還沒畫的那幾件穿上去外觀不變，在這裡講清楚，免得以為壞掉
       var noArt = function (x) { return !!(x && QF.ART && QF.ART.drawn && !QF.ART.drawn(p.fighter, x)); };
@@ -6761,7 +6770,7 @@ window.QF = {};
     'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
-    'hat-boar': { f: 'item-hood-boar', a: 0.830, w: 1.72, up: -0.06, ax: 0.60, ay: 0.73, hood: true, face: true },
+    'hat-boar': { f: 'item-hood-boar', a: 0.830, w: 1.72, up: -0.06, ax: 0.60, ay: 0.73, hood: true, face: true, hum: 1.3 },
     'hat-dino': { f: 'item-hood-dino', a: 0.858, w: 1.80, up: -0.04, ax: 0.64, ay: 0.71, hood: true, face: true },
     // 2026-12-26 第三批：蜥蜴戰士頭盔（家長 指定，原創造型：藍鱗片、橘色褶邊、黃銅護頰；兩側褶邊讓圖變寬，所以 w 比較大）、舞獅頭套（開口又寬又扁，只露出眼睛到嘴巴）
     'hat-lizard': { f: 'item-hood-lizard', a: 1.066, w: 2.15, up: -0.06, ax: 0.66, ay: 0.70, hood: true, face: true },
@@ -6789,7 +6798,7 @@ window.QF = {};
     'deco-scarf': { f: 'item-deco-scarf', a: 1.099, w: 1.35, ax: 0.60, ay: 0.10 },
     'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true },
     'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.62, down: 0.02, ax: 0.5, ay: 0.06 },
-    'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 3.6, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true }
+    'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 7.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -6999,7 +7008,7 @@ window.QF = {};
     }
     if (hat && an.hd) {
       var hp = hat.face && an.fc ? an.fc : an.hd;
-      var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1), r = an.hd[3] * Math.PI / 180;
+      var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1) * (hat.hum && an.hs ? hat.hum : 1), r = an.hd[3] * Math.PI / 180;      // hum＝這件頭套在大人的人形（有 hs 的姿勢：子狼、意貓）身上再放大幾倍（第 31 版，家長：「人形的野豬頭可以再大一點比較符合尺寸」）；小孩人形的頭本來就大，不放大
       s += put(hat, x + hp[0] * w + Math.sin(r) * hat.up * d, y + hp[1] * h - Math.cos(r) * hat.up * d, hat.w * d, an.hd[3]);
       if (hat.face && an.sn) {
         var cid = 'qf-sn' + (++seq);
@@ -10423,7 +10432,11 @@ window.QF = {};
     //   以「五件裝備穿齊」時玩家實際挨的傷害來算（對戰畫面上寫的「敵人強度 ×」＝攻擊倍數 × 小關倍數 ÷ 裝備倍數 1.5）：
     //   第 6 天 2.1 → 2.17：小兵 ×1.26 → ×1.30、守關者 ×1.40 → ×1.45；第 7 天 2 → 2.25：小兵 ×1.20 → ×1.35、魔王 ×1.33 → ×1.50。
     //   沒有裝備時就是 ×1.95～2.25。第 7 天滿裝對魔王從「打平」變成魔王略占上風（約 0.9），連輸有女王的祝福墊著。
-    atk: [1, 1.25, 1.45, 1.6, 1.75, 2.17, 2.25],
+    // 第 31 版（家長 2026-12-26：「改成沒穿裝備時算」）：1.3 倍、1.5 倍是「沒穿裝備」時的攻擊倍數，所以第 6 天＝1.3、第 7 天＝1.5。
+    //   只改這兩天的話會比第 3～5 天（原本 1.45～1.75）還好打，所以整週重排成一路往上：1、1.06、1.12、1.18、1.24、1.3、1.5。
+    //   照進度穿裝備（第 d 天有 d−1 件，每件 ÷0.1）守關者的敵人強度 ×1.00、0.96、0.93、0.91、0.89、0.87，第 7 天滿裝對魔王 ×1.00（旗鼓相當）；
+    //   小兵再乘 0.9。上面第 27 版的數字（2.17、2.25）和「沒裝備勝算」那幾行是舊的。整週重排是 Claude 的建議，家長 兩次沒選就先照這個做。
+    atk: [1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.5],
     hp: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5],
     // 每一小關的對手：lv＝電腦的答對率 hit、出手速度分數 lo～hi（同 battle.js 的 CPU）；atk、hp＝在當天的倍數上再乘；weak＝出弱點題的機率
     kinds: [{ lv: { hit: 0.8, lo: 0.5, hi: 1 }, atk: 0.9, hp: 0.7, weak: 0, name: '小兵' },
