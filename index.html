@@ -741,6 +741,7 @@ table.stats tr.v-none td:nth-child(6) { color: var(--dim); }
 /* ---------- 雲端同步（線上版） ---------- */
 .cloud { font-size: 13px; font-weight: 700; color: var(--dim); background: rgba(14, 12, 34, .55); padding: 5px 14px; border-radius: 999px; }
 .cloud.off { color: var(--yellow); }
+.btn.newver { background: var(--yellow); color: #15132e; white-space: normal; }
 .cloudwarn { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 720px; margin: 8px auto; padding: 12px 18px; border: 3px solid var(--yellow); border-radius: 16px; background: rgba(60, 44, 0, .88); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.5; text-align: center; }
 .cloudwarn b { font-size: 19px; color: var(--yellow); }
 .passcard { width: min(420px, 92vw); align-items: center; text-align: center; gap: 12px; }
@@ -1123,7 +1124,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(72)';
+  QF.VERSION = '2026.12.27(73)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2730,7 +2731,9 @@ window.QF = {};
     if (!player) return '電腦・' + name;
     return player.fighter === fid ? name : name + '（' + (player.grade || QF.fighterName(player.fighter)) + '）';   // 用別的外型時，註明出的是哪一份題目
   };
-  QF.usable = function (s) { return s.kind === 'gen' ? !!(s.gen && s.gen.ops && s.gen.ops.length) : !!(s.items && s.items.length); };
+  // 第 73 版：只算這一版程式認得的題型。網頁開著沒關、題庫卻已經從雲端更新成新版時，會有不認得的題型；原本一律變成除法（大班題組出現 40 ÷ 5）
+  function knownOps(s) { return ((s.gen && s.gen.ops) || []).filter(function (op) { return /^(add|sub|mul|div|clock)$/.test(op) || !!EXTRA[op]; }); }
+  QF.usable = function (s) { return s.kind === 'gen' ? knownOps(s).length > 0 : !!(s.items && s.items.length); };
   // 這位玩家勾選的題組；一個都沒勾（或都空了）就退回全部可用題組，避免開不了場
   QF.playerSets = function (p) {
     var mine = QF.state.sets.filter(function (s) { return p.sets.indexOf(s.id) >= 0 && QF.usable(s); });
@@ -2892,8 +2895,15 @@ window.QF = {};
   //       家長調過的熟悉度、作答時間、勾選狀況都保留，已經刪掉的也不會跑回來。
   // 「先關掉」的包（off: true，例如孩子還沒背過的三字經）：題組留在題庫裡，但每一位玩家都取消勾選，所以不會出題。
   //       只關一次（記號 'off:'＋題組代號，和 seeded 一起同步到每一台）：家長之後在家長設定勾回來，不會又被關掉。
+  var VER = +(/\((\d+)\)/.exec(QF.VERSION) || [0, 0])[1];
+  function topVer(s) { return (s.seeded || []).reduce(function (m, x) { var r = /^v(\d+)$/.exec(x); return r ? Math.max(m, +r[1]) : m; }, 0); }
+  QF.oldPage = function () { return topVer(QF.state) > VER; };
   QF.seedPacks = function (s) {
     s.seeded = s.seeded || [];
+    // 雲端的題庫被哪一版程式整理過（記號 'v73'，和 seeded 一起同步）：比這一頁新＝這個網頁是舊的，主選單會請他重新打開（cloud.js）。
+    // 舊版程式不認得這個記號、會原樣留著，所以新舊兩台不會互相改來改去
+    var top = topVer(s);
+    if (top < VER) { s.seeded = s.seeded.filter(function (x) { return !/^v\d+$/.test(x); }); s.seeded.push('v' + VER); }
     QF.packs().forEach(function (p) {
       if (p.off && s.seeded.indexOf('off:' + p.set.id) < 0) {
         s.seeded.push('off:' + p.set.id);
@@ -3263,6 +3273,7 @@ window.QF = {};
       '<text x="60" y="' + (latin ? 90 : 88) + '" font-size="' + (String(ch).length > 1 ? 64 : 80) + '" font-weight="800" text-anchor="middle" fill="#15132e"' +
       (latin ? ' font-family="\'Comic Sans MS\', \'Chalkboard SE\', \'Comic Neue\', sans-serif"' : '') + '>' + ch + '</text></svg>';
   }
+  function rowCards(list) { return '<svg viewBox="0 0 ' + list.length * 120 + ' 120" xmlns="http://www.w3.org/2000/svg">' + list.map(function (c, i) { return glyph(c).replace('<svg ', '<svg x="' + i * 120 + '" y="0" width="120" height="120" '); }).join('') + '</svg>'; }      // 一排字卡：4、5、6、❓
   function cards(opts) { var arts = {}; opts.forEach(function (o) { arts[o] = glyph(o); }); return arts; }
   var KG = {
     knum: function (max) {
@@ -3270,7 +3281,7 @@ window.QF = {};
       while (opts.length < K_OPTS && guard++ < 60) { w = QF.rand(Math.max(0, n - 3), Math.min(top, n + 3)); if (opts.indexOf(w) < 0) opts.push(w); }
       opts = QF.shuffle(opts).map(String);
       if (Math.random() < 0.5) return { type: 'choice', prompt: '聽一聽，按出這個數字', answer: String(n), options: opts, optionArt: cards(opts), label: '認識數字：聽到 ' + n + ' 按出來', say: '哪一個是' + K_NUM[n] + '？' };
-      return { type: 'choice', pre: new Array(n + 1).join(QF.pick(THINGS)), prompt: '數一數，有幾個？', answer: String(n), options: opts, optionArt: cards(opts), label: '認識數字：數一數 ' + n + ' 個', say: '數一數，有幾個？' };
+      return { type: 'choice', art: scatter([[QF.pick(THINGS), n]]), artWide: true, prompt: '數一數，有幾個？', answer: String(n), options: opts, optionArt: cards(opts), label: '認識數字：數一數 ' + n + ' 個', say: '數一數，有幾個？' };
     },
     kshape: function () {
       var names = QF.shuffle(Object.keys(SHAPES)).slice(0, K_OPTS), ans = names[0], arts = {}, cols = QF.shuffle(['#ff8a5c', '#5cc8ff', '#8ce99a', '#ffd43b', '#d0a2ff']);
@@ -3280,7 +3291,7 @@ window.QF = {};
     kzy: function () {
       var z = QF.pick(K_ZY), opts = QF.shuffle([z[0]].concat(QF.shuffle(Array.from(z[3])).slice(0, K_OPTS - 1)));
       if (Math.random() < 0.4) return { type: 'choice', art: glyph(z[0]), prompt: '找出一樣的注音', answer: z[0], options: opts, optionArt: cards(opts), label: '注音：找出一樣的 ' + z[0], say: '找出一樣的注音' };
-      return { type: 'choice', pre: z[1], prompt: '「' + z[2] + '」的第一個聲音是哪一個？', answer: z[0], options: opts, optionArt: cards(opts), label: '注音：「' + z[2] + '」的第一個聲音是 ' + z[0],
+      return { type: 'choice', art: pic(z[1]), prompt: '「' + z[2] + '」的第一個聲音是哪一個？', answer: z[0], options: opts, optionArt: cards(opts), label: '注音：「' + z[2] + '」的第一個聲音是 ' + z[0],
         say: z[2] + '。' + z[2] + '的第一個聲音，是哪一個？' };
     },
     kabc: function () {
@@ -3337,18 +3348,19 @@ window.QF = {};
       var top = Math.max(5, Math.min(max, 10)), a = QF.rand(1, top - 3), n = a + 3, opts = [n], w, guard = 0;
       while (opts.length < K_OPTS && guard++ < 60) { w = QF.rand(Math.max(1, n - 4), Math.min(10, n + 2)); if (opts.indexOf(w) < 0) opts.push(w); }
       opts = QF.shuffle(opts).map(String);
-      return { type: 'choice', pre: [a, a + 1, a + 2, '❓'].join('　'), prompt: '接下來是哪一個數字？', answer: String(n), options: opts, optionArt: cards(opts), label: '接著數：' + a + '、' + (a + 1) + '、' + (a + 2) + '，接下來是 ' + n,
+      return { type: 'choice', art: rowCards([a, a + 1, a + 2, '❓']), artWide: true, prompt: '接下來是哪一個數字？', answer: String(n), options: opts, optionArt: cards(opts), label: '接著數：' + a + '、' + (a + 1) + '、' + (a + 2) + '，接下來是 ' + n,
         say: K_NUM[a] + '、' + K_NUM[a + 1] + '、' + K_NUM[a + 2] + '，接下來是哪一個數字？' };
     },
     // 10 以內加減法（家長 2026-12-27：「加減法題可以出10位數內」「這種能給動畫嗎? 1隻魚，然後游來3隻?」）：
     // 用圖算，題目念成一句話，數字按鈕作答。加法＝先有 a 個，b 個再一個一個進來；減法＝先有 n 個，b 個再離開
+    // 一半的題目只到 5（家長 2026-12-27：「十位數就已經很厲害了」——10 以內是上限，不要每一題都到頂）
     kadd: function (max) {
-      var top = Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), a = QF.rand(1, n - 1), b = n - a, k = QF.pick(K_COUNT), go = K_MOVE[k[3]][0], opts = nearNums(n, []);
+      var top = Math.random() < 0.5 ? 5 : Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), a = QF.rand(1, n - 1), b = n - a, k = QF.pick(K_COUNT), go = K_MOVE[k[3]][0], opts = nearNums(n, []);
       return { type: 'choice', art: scene(k, a, b, false), artWide: true, prompt: a + ' ' + k[2] + k[1] + '，' + go + ' ' + b + ' ' + k[2] + '，一共有幾' + k[2] + '？', answer: String(n), options: opts, optionArt: cards(opts),
         label: '10 以內加法：' + a + ' + ' + b + ' = ' + n, say: many(a) + k[2] + k[1] + '，' + go + many(b) + k[2] + '，一共有幾' + k[2] + '？' };
     },
     ksub: function (max) {
-      var top = Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), b = QF.rand(1, n - 1), k = QF.pick(K_COUNT), go = K_MOVE[k[3]][1], opts = nearNums(n - b, []);
+      var top = Math.random() < 0.5 ? 5 : Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), b = QF.rand(1, n - 1), k = QF.pick(K_COUNT), go = K_MOVE[k[3]][1], opts = nearNums(n - b, []);
       return { type: 'choice', art: scene(k, b, n - b, true), artWide: true, prompt: n + ' ' + k[2] + k[1] + '，' + go + ' ' + b + ' ' + k[2] + '，還剩幾' + k[2] + '？', answer: String(n - b), options: opts, optionArt: cards(opts),
         label: '10 以內減法：' + n + ' − ' + b + ' = ' + (n - b), say: many(n) + k[2] + k[1] + '，' + go + many(b) + k[2] + '，還剩幾' + k[2] + '？' };
     },
@@ -3498,7 +3510,7 @@ window.QF = {};
   function itemPart(set, it) { return set.kind === 'spell' ? it.answer : it.prompt; }
   // 扣掉「還沒學到」之後，這個題組還能出的題目／運算
   function openItems(set, st) { return (set.items || []).filter(function (it) { return !notYet(st, set.id + '|⏳' + itemPart(set, it)); }); }
-  function openOps(set, st) { return ((set.gen && set.gen.ops) || []).filter(function (op) { return !notYet(st, set.id + '|⏳#' + op); }); }
+  function openOps(set, st) { return knownOps(set).filter(function (op) { return !notYet(st, set.id + '|⏳#' + op); }); }
   function openCount(set, st) { return set.kind === 'gen' ? openOps(set, st).length : openItems(set, st).length; }
   // 一道題目按下「還沒學到」時要記哪幾筆：自動出題的數學記「這一類運算」，口說題兩個單字都記，其他記這一題
   QF.notYetParts = function (q) {
@@ -3898,7 +3910,7 @@ window.QF = {};
   function build(set, item, seen, ops) {
     var q = { setId: set.id, subject: set.subject, level: set.level, timeLimit: set.timeLimit || 15, speak: false };
     if (set.kind === 'gen') {
-      var g = genMath(set.gen || {}, ops);
+      var g = genMath(set.gen || {}, ops && ops.length ? ops : knownOps(set));
       q.op = g.op;
       q.type = g.type || 'number'; q.prompt = g.prompt; q.answers = [String(g.answer)]; q.key = set.id + '|' + (g.label || g.prompt);
       // 圖（art）、選項圖（optionArt）、題目上方那一行（pre）、答案格後面的字（suffix）都是選配
@@ -8447,7 +8459,7 @@ window.QF = {};
     'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
     'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
+    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -9566,6 +9578,7 @@ window.QF = {};
         });
         // 聽音題：題目左邊放一顆大喇叭，按了再聽一次（要念的英文不顯示在畫面上）
         var ear = q.listen ? h('button.spk.big', { text: '🔊', title: '再聽一次', onclick: function () { if (!locked) hear(2, false); } }) : null;      // 第 43 版：重聽也是正常速度一次、放慢一次（原本只念慢的）
+        if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));      // 第 73 版：選擇題也要畫這一行（漏掉的話「數一數」沒有東西可以數）
         body.appendChild(h('div.mathrow', ear, q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('div.prompt' + (String(q.prompt).length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
         body.appendChild(grid);
         onKey = function (e) { var k = '1234'.indexOf(e.key); if (e.key.length === 1 && k >= 0 && k < btns.length) { btns[k].click(); e.preventDefault(); } };
@@ -11571,6 +11584,7 @@ window.QF = {};
         var pics = q.listen && q.options.length && q.options.every(function (op) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(op); });
         var grid = h('div.choices' + (ltr ? '.ltr' + (ltr === 'long' ? '.long' : '') : pics ? '.pics' : wordy ? '.wordy' : ''));
         q.options.forEach(function (op, k) { var b = h('button.choice', { disabled: 'disabled' }, h('small', { text: String(k + 1) }), h('span', QF.rich(op))); btns.push(b); grid.appendChild(b); });
+        if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));
         body.appendChild(h('div.mathrow', q.listen ? h('span.spk.big', { text: '🔊' }) : null, h('div.prompt' + (q.prompt.length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
         body.appendChild(grid);
       }
@@ -13890,6 +13904,8 @@ window.QF = {};
     title();
     at = 'title';
     badge = h('div.cloud');
+    // 第 73 版：別台已經用過更新的版本，這個網頁還是舊的 → 請他重新打開（舊程式看不懂新題型）
+    if (QF.oldPage()) document.querySelector('#app .screen').appendChild(h('button.btn.sm.newver', { text: '🔄 遊戲有新版本！請把這個網頁關掉再打開', onclick: function () { if (!run) location.reload(); } }));
     document.querySelector('#app .screen').appendChild(badge);
     setState(state);
     if (QF.net) QF.net.paint();      // 主選單是這裡重畫的（另一台改了設定）時，「連線對戰」按鈕也要補回去
