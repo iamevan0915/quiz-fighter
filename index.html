@@ -302,6 +302,18 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .morphring.down { border-color: #8d88b8; box-shadow: none; animation-duration: .45s; }
 @keyframes morph { from { transform: scale(.3); opacity: 1; } to { transform: scale(5.5); opacity: 0; } }
 .announce b.trans { color: #fff; font-size: clamp(34px, 7vw, 86px); text-shadow: 0 0 30px var(--yellow); }
+/* 第 54 版：血腥狼王的陰沉版變身（battle.js 的 kingMorph，進化型態表標 dark） */
+.announce b.trans.dark { color: #d81e28; text-shadow: 0 0 5px #000, 0 3px 0 #000, 0 0 28px #5a0008; }
+.morphring.dark { border-color: #3a0508; box-shadow: 0 0 46px 18px var(--pc, #8a0f1a), inset 0 0 34px #000; animation-duration: 1.05s; }
+.afx.fxmorph.dark { animation-duration: 1.1s; }
+.afx.fxmorph.dark img { filter: grayscale(1) brightness(.36) sepia(1) saturate(6) hue-rotate(-40deg) contrast(1.25); }
+.fighter.king.kdark .fsvg { filter: drop-shadow(0 0 13px #a30f18) drop-shadow(0 0 5px #2a0004); }
+.bloodveil { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 62%, rgba(60, 0, 6, 0) 20%, rgba(60, 0, 6, .55) 60%, rgba(8, 0, 2, .93) 100%); animation: bloodveil 1.65s ease-in-out forwards; }
+@keyframes bloodveil { 0% { opacity: 0; } 25% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+.night.blood { background: linear-gradient(180deg, rgba(10, 2, 6, .97) 0%, rgba(40, 4, 10, .93) 60%, rgba(40, 4, 10, .72) 100%); }
+.night.blood .moon { background: radial-gradient(circle at 36% 34%, #d2564a 0%, #981a1a 55%, #470808 100%); box-shadow: 0 0 60px 18px rgba(150, 10, 10, .55), inset -14px -10px 0 rgba(40, 0, 0, .3); }
+.night.blood .moon::before, .night.blood .moon::after { background: rgba(50, 0, 0, .38); }
+.night.blood .moon::after { box-shadow: 0 0 0 0 transparent, -8px 44px 0 -2px rgba(50, 0, 0, .38); }
 .num.miss { font-size: 30px; color: #ddd; }
 .num.missed { font-size: 58px; font-style: italic; color: #dfe6ee; letter-spacing: 2px; }   /* 更新12：這一招沒打中 */
 @keyframes rise { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 18% { transform: translate(-50%, -10px) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -70px) scale(1); opacity: 0; } }
@@ -448,6 +460,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .qart svg, .optart svg { display: block; width: 100%; height: auto; }
 .prompt.pre { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 3px; line-height: 1.1; }
 .choices.arts { grid-template-columns: repeat(3, 1fr); width: min(520px, 100%); }
+.choices.arts.two .choice:last-child { grid-column: 3; }      /* 第 54 版：只有兩顆圖案按鈕時一顆靠最左、一顆靠最右，中間空著（認識左右邊的「離左手／右手比較近」） */
 .choice.art { flex-direction: column; gap: 4px; padding: 8px 8px 10px; }
 .optart { width: clamp(84px, 14vh, 118px); }
 .spk.sm { width: 30px; height: 30px; font-size: 14px; border-width: 2px; }
@@ -948,7 +961,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(53)';
+  QF.VERSION = '2026.12.27(54)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2070,7 +2083,7 @@ window.QF = {};
   // move 這個型態專用的攻擊招式（battle.js）｜special 必殺技喊的名字｜tall 圖會超出上緣（鹿角），結算畫面要多留空間
   QF.KING_AT = 6;
   var KINGS = {
-    wolf: { name: '血腥狼王', icon: '👑', grow: 1.12, glow: '#ff2d2d', keep: ['weapon', 'shield'], special: '月圓狼嚎' },
+    wolf: { name: '血腥狼王', icon: '👑', grow: 1.12, glow: '#ff2d2d', dark: true, enter: '血腥狼王降臨！', keep: ['weapon', 'shield'], special: '月圓狼嚎' },
     tiger: { name: '肌肉虎', icon: '💪', at: QF.KING_AT, grow: 1.5, glow: '#ff8a1e', keep: ['hat', 'weapon', 'shield', 'deco'], move: 'slam', special: '泰山虎掌' },
     deer: { name: '大角鹿', icon: '🦌', at: QF.KING_AT, grow: 1, glow: '#ffd23f', move: 'toss', special: '沖天鹿角', tall: true },
     // cls＝加在角色圖上的 class（睡夢貓的打瞌睡動作用）；頭上是睡帽，所以帽子先不畫
@@ -2804,8 +2817,39 @@ window.QF = {};
         if (longest ? L[i] > L[best] : L[i] < L[best]) best = i;
       });
       return { type: 'choice', prompt: '哪一條最' + (longest ? '長' : '短') + '？', answer: names[best], options: names, optionArt: arts, label: '比長短：選出最' + (longest ? '長' : '短') + '的', say: '哪一條最' + (longest ? '長' : '短') + '？' };
+    },
+    // 認識左右邊（第 54 版，家長 2026-12-27：道虎「近期可以多一些(不用過多)"認識左右邊(不是認字，是真的讓他認識他的左右)"的題目」）
+    // 題目用念的、答案全部是圖，不用認「左」「右」這兩個字。五種問法（前兩種出得多，是直接用自己的手去分左右）：
+    //   press＝三顆圖案按鈕排一排，「按最左邊／最右邊的那一個」（按鈕的位置就是答案，所以選項不洗牌）
+    //   hand ＝兩顆按鈕，「舉起你的左手／右手，按離那隻手比較近的那一個」（把螢幕上的左右接到自己身上）
+    //   row  ＝上面一排三個圖案，問最左邊／最右邊是哪一個；next＝問中間那個的左邊／右邊是哪一個；arrow＝選指向左邊／右邊的箭頭
+    // 紀錄用的名稱（label）只分問法和左右，不分圖案，同一種問法的對錯才會累計在一起
+    lr: function () {
+      var pics = QF.shuffle(LR_PICS.slice()).slice(0, 3), left = Math.random() < 0.5, side = left ? '左' : '右';
+      var kind = QF.pick(['press', 'press', 'hand', 'hand', 'row', 'next', 'arrow']), arts = {}, names, ask, ans, out;
+      function one(e) { return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><text x="60" y="90" font-size="84" text-anchor="middle">' + e + '</text></svg>'; }
+      function rowArt() {
+        return '<svg viewBox="0 0 330 110" xmlns="http://www.w3.org/2000/svg">' + pics.map(function (p, i) { return '<text x="' + (55 + i * 110) + '" y="84" font-size="76" text-anchor="middle">' + p[0] + '</text>'; }).join('') + '</svg>';
+      }
+      if (kind === 'arrow') {
+        names = ['往左邊', '往上面', '往右邊'];
+        [180, -90, 0].forEach(function (deg, i) { arts[names[i]] = BOX + ' fill="#ffd43b"><g transform="rotate(' + deg + ' 60 60)"><polygon points="14,44 66,44 66,20 108,60 66,100 66,76 14,76"/></g></svg>'; });
+        ask = '哪一個箭頭指向' + side + '邊？';
+        return { type: 'choice', prompt: ask, answer: '往' + side + '邊', options: QF.shuffle(names.slice()), optionArt: arts, label: '認識左右：選出指向' + side + '邊的箭頭', say: ask };
+      }
+      if (kind === 'hand') pics = pics.slice(0, 2);
+      names = pics.map(function (p) { arts[p[1]] = one(p[0]); return p[1]; });
+      if (kind === 'press') { ask = '按最' + side + '邊的那一個'; ans = names[left ? 0 : 2]; out = { label: '認識左右：按最' + side + '邊的按鈕' }; }
+      else if (kind === 'hand') { ask = '舉起你的' + side + '手。按離' + side + '手比較近的那一個'; ans = names[left ? 0 : 1]; out = { label: '認識左右：按離自己' + side + '手比較近的按鈕' }; }
+      else if (kind === 'row') { ask = '哪一個在最' + side + '邊？'; ans = names[left ? 0 : 2]; out = { art: rowArt(), artWide: true, label: '認識左右：一排裡面最' + side + '邊的是哪一個' }; }
+      else { ask = names[1] + '的' + side + '邊是哪一個？'; ans = names[left ? 0 : 2]; out = { art: rowArt(), artWide: true, label: '認識左右：中間那一個的' + side + '邊是哪一個' }; }
+      out.type = 'choice'; out.prompt = ask; out.say = ask; out.answer = ans; out.optionArt = arts;
+      out.options = out.art ? QF.shuffle(names.slice()) : names;      // 上面有圖的兩種問法：按鈕洗牌（答案看的是圖，不是按鈕的位置）
+      return out;
     }
   };
+  var LR_PICS = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '小熊'], ['🐸', '青蛙'], ['🐷', '小豬'], ['🐟', '小魚'], ['🍎', '蘋果'], ['🍌', '香蕉'], ['🍇', '葡萄'],
+    ['🚗', '車子'], ['⚽', '足球'], ['🌟', '星星'], ['🎈', '氣球'], ['🌸', '小花']];
   Object.keys(G1).forEach(function (k) { EXTRA[k] = G1[k]; });
 
   // ---------- 把題庫裡的一筆資料變成一道可以作答的題目 ----------
@@ -4357,6 +4401,9 @@ window.QF = {};
       { owner: 'tiger', set: math('g1a-zero', '翰林數學一上 6、7：0 的加法和減法', ['zero'], 'practice', 20, 10, true) },
       { owner: 'tiger', set: math('g1a-num30', '翰林數學一上 8：30 以內的數', ['seq', 'cmp', 'tens'], 'new', 25, 30, true) },
       { owner: 'tiger', set: math('g1a-shape', '翰林數學一上 2、5：比長短、認識形狀', ['len', 'shape'], 'mastered', 20, 10, true) },
+      // 第 54 版（家長 2026-12-27：道虎「近期可以多一些(不用過多)"認識左右邊(不是認字，是真的讓他認識他的左右)"的題目」）：
+      //   熟悉度先設「練習中」＝大約每 8 題出 1 題；之後答得又快又對，弱點比重會自己降下來。出題的寫法在 questions.js 的 G1.lr
+      { owner: 'tiger', set: math('g1a-leftright', '一年級補充：認識左右邊（看圖、動手按）', ['lr'], 'practice', 30, 10, true) },
       { owner: 'tiger', set: { id: 'g1a-abc', rev: 4, name: '英語 Hooray 1：字母 Aa～Oo 和單字', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: choice(abc) } },
       { owner: 'tiger', set: { id: 'g1a-en-talk', name: '英語 Hooray 1：聽英文選意思（日常用語、數字 1～10）', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: hooTalk } },
       // 英文聽音選擇題。道虎的兩組 speak＝出題時先用中文把問句念一次
@@ -5809,6 +5856,35 @@ window.QF = {};
     } } },
     { id: 'deco-schoolbag', cat: 'deco', name: '書包', art: { back: function () {
       return P('M64,148 C64,142 144,142 144,148 L148,206 L60,206 Z', '#d5303a') + P('M64,148 L144,148 L146,176 L62,176 Z', '#e5484d') + P('M98,170 L110,170 L110,184 L98,184 Z', '#ffd23f');
+    } } },
+    // ── 第 54 版：額外道具第六批（下面程式畫的圖只在沒有貼圖時用）
+    { id: 'wp-twinaxe', cat: 'weapon', type: 'axe', name: '雙刃巨斧', art: { weapon: function () {
+      return L('M0,16 L0,-70', '#8a5a34', 5) + P('M-3,-72 C-28,-80 -32,-46 -3,-40 Z', '#cfd8e3') + P('M3,-72 C28,-80 32,-46 3,-40 Z', '#cfd8e3') + P('M-3,-76 L3,-76 L3,-36 L-3,-36 Z', '#ffd23f');
+    } } },
+    { id: 'wp-rod', cat: 'weapon', type: 'staff', name: '釣竿', art: { weapon: function () {
+      return L('M0,16 L0,-80', '#d9b27a', 3.5) + L('M0,16 L0,-2', '#7a4a2a', 5.5) + C(5, -8, 4, '#8a8f98') + L('M0,-80 L14,-66', '#ffffff', 1.2) + C(14, -62, 4, '#e5484d') + P('M10,-54 C16,-58 22,-54 16,-48 Z', '#ff9f1c');
+    } } },
+    { id: 'wp-pan', cat: 'weapon', type: 'hammer', name: '平底鍋', art: { weapon: function () {
+      return L('M0,16 L0,-36', '#d5303a', 6) + C(0, -58, 22, '#3a3340') + C(0, -58, 17, '#5a5460') + C(-6, -64, 4, '#8a8f98', true);
+    } } },
+    { id: 'wp-umbrella', cat: 'weapon', type: 'sword', name: '雨傘劍', art: { weapon: function () {
+      return P('M-7,-8 L7,-8 L2,-78 L-2,-78 Z', '#e5484d') + P('M-2,-8 L2,-8 L1,-78 L-1,-78 Z', '#ffffff') + L('M0,-78 L0,-88', '#b9c2d0', 2.5) + L('M0,-8 L0,10', '#a9744a', 4) + L('M0,10 C0,18 9,18 9,10', '#a9744a', 4);
+    } } },
+    { id: 'sh-tower', cat: 'shield', name: '鉚釘塔盾', art: { shield: function () {
+      var s = P('M40,152 L76,152 L76,198 C76,203 40,203 40,198 Z', '#7d8591') + P('M55,152 L61,152 L61,201 L55,201 Z', '#ffd23f'), i;
+      for (i = 0; i < 4; i++) s += C(44, 158 + i * 13, 1.8, '#c98f4e', true) + C(72, 158 + i * 13, 1.8, '#c98f4e', true);
+      return s;
+    } } },
+    { id: 'sh-maple', cat: 'shield', name: '楓葉盾', art: { shield: function () {
+      return P('M58,152 L64,164 L76,160 L72,172 L82,178 L70,184 L72,196 L60,192 L58,202 L56,192 L44,196 L46,184 L34,178 L44,172 L40,160 L52,164 Z', '#f0622a') + L('M58,160 L58,198', '#ffd23f', 1.8) + L('M58,178 L46,168', '#ffd23f', 1.5) + L('M58,178 L70,168', '#ffd23f', 1.5);
+    } } },
+    { id: 'sh-paw', cat: 'shield', name: '貓掌盾', art: { shield: function () {
+      return C(58, 176, 23, '#8a5a34') + C(58, 176, 19.5, '#fbeed6') + C(58, 182, 8, '#ff9ecf', true) + C(47, 170, 3.6, '#ff9ecf', true) + C(54, 164, 3.6, '#ff9ecf', true) + C(62, 164, 3.6, '#ff9ecf', true) + C(69, 170, 3.6, '#ff9ecf', true);
+    } } },
+    { id: 'sh-waffle', cat: 'shield', name: '鬆餅盾', art: { shield: function () {
+      var s = C(58, 176, 23, '#d99a3a') + C(58, 176, 20, '#f2c261'), i;
+      for (i = -2; i <= 2; i++) s += L('M' + (58 + i * 8) + ',158 L' + (58 + i * 8) + ',194', '#d99a3a', 1.6) + L('M40,' + (176 + i * 8) + ' L76,' + (176 + i * 8), '#d99a3a', 1.6);
+      return s + P('M52,170 L64,170 L64,180 L52,180 Z', '#fff3b0');
     } } }
   ];
   QF.findItem = function (id) { return QF.ITEMS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -7291,7 +7367,16 @@ window.QF = {};
     'deco-rainbowcape': { f: 'item-deco-rainbowcape', a: 1.035, w: 3.1, out: 0.2, ax: 0.50, ay: 0.20, back: true },
     'deco-beewing': { f: 'item-deco-beewing', a: 1.455, w: 4.4, down: 0.12, out: 0.45, ax: 0.5, ay: 0.60, back: true },
     'deco-flower': { f: 'item-deco-flower', a: 0.984, w: 1.5, down: 0.02, ax: 0.50, ay: 0.10 },
-    'deco-schoolbag': { f: 'item-deco-schoolbag', a: 0.984, w: 2.5, down: 0.18, out: 0.5, ax: 0.5, ay: 0.50, back: true }
+    'deco-schoolbag': { f: 'item-deco-schoolbag', a: 0.984, w: 2.5, down: 0.18, out: 0.5, ax: 0.5, ay: 0.50, back: true },
+    // 第 54 版：額外道具第六批（4 把武器、4 面盾；4 件裝飾品的圖還沒畫）
+    'wp-twinaxe': { f: 'item-wp-twinaxe', a: 0.504, len: 0.74, heavy: true, ax: 0.50, ay: 0.82, fx: { c: '#dfe8ff', g: [0.50, 0.20, 0.26], s: [[0.03, 0.20, 0.04], [0.97, 0.20, 0.04], [0.50, 0.01, 0.035]] } },
+    'wp-rod': { f: 'item-wp-rod', a: 0.199, len: 0.86, ax: 0.24, ay: 0.87, fx: { c: '#8fdcff', g: [0.72, 0.28, 0.20], s: [[0.55, 0.10, 0.03], [0.95, 0.24, 0.03], [0.62, 0.40, 0.03]] } },
+    'wp-pan': { f: 'item-wp-pan', a: 0.516, len: 0.66, ax: 0.50, ay: 0.80, fx: { c: '#ffd23f', g: [0.50, 0.25, 0.26], s: [[0.05, 0.10, 0.04, 'star'], [0.95, 0.32, 0.04, 'star'], [0.50, 0.00, 0.035, 'star']] } },
+    'wp-umbrella': { f: 'item-wp-umbrella', a: 0.219, len: 0.76, ax: 0.55, ay: 0.84, fx: { c: '#ff9db0', g: [0.52, 0.06, 0.14], s: [[0.52, 0.00, 0.04], [0.10, 0.30, 0.03], [0.92, 0.46, 0.03]] } },
+    'sh-tower': { f: 'item-sh-tower', a: 0.754, sz: 0.42, ax: 0.5, ay: 0.45 },
+    'sh-maple': { f: 'item-sh-maple', a: 0.892, sz: 0.39, ax: 0.5, ay: 0.5 },
+    'sh-paw': { f: 'item-sh-paw', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
+    'sh-waffle': { f: 'item-sh-waffle', a: 0.995, sz: 0.36, ax: 0.5, ay: 0.5 }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -8036,13 +8121,14 @@ window.QF = {};
         setTimeout(fin, (opt.duration || 0) + 80);
       });
     }
-    function setState(i, st) { F[i].className = 'fighter f' + i + ' st-' + st + (S[i].beast ? ' beast' : '') + (S[i].king ? ' king' : '') + (S[i].hell ? ' hell' : '') + (S[i].charging ? ' charging' : '') + (asking === i ? ' asking' : ''); }
+    function setState(i, st) { F[i].className = 'fighter f' + i + ' st-' + st + (S[i].beast ? ' beast' : '') + (S[i].king ? ' king' + (kdark(i) ? ' kdark' : '') : '') + (S[i].hell ? ' hell' : '') + (S[i].charging ? ' charging' : '') + (asking === i ? ' asking' : ''); }
     // 蓄力：集氣條滿了、這一題答對就能發必殺技 → 作答期間角色全身發光、微微震動，腳下有一圈光（樣式在 style.css 的 .charging）
     function setCharge(i, on) {
       if (S[i].charging === on) return;
       S[i].charging = on; F[i].classList.toggle('charging', on);
       if (on) { QF.sfx('sp'); floatNum(i, '蓄力中…', 'block'); }
     }
+    function kdark(i) { var ki = QF.kingInfo(S[i].meta.id); return !!(ki && ki.dark); }      // 陰沉版的進化型態（血腥狼王）：身上那圈光用暗紅色（.kdark）
     // 箭頭指著現在要作答的角色；i = -1 表示沒有人在作答
     function setAsking(i) { asking = i; F.forEach(function (f, k) { f.classList.toggle('asking', k === i); }); }
     // 換型態：把角色與頭像的 SVG 整個換掉（姿勢的 class 掛在外層，所以換圖不影響目前的動作）
@@ -8057,7 +8143,7 @@ window.QF = {};
       wrap.innerHTML = QF.fighterSVG(S[i].meta.id, { human: !beast && !king, king: king });
       S[i].el.port.innerHTML = QF.fighterSVG(S[i].meta.id, { portrait: true, human: !beast && !king, king: king });
       wrap.style.setProperty('--sc', sc); F[i].style.setProperty('--sc', sc);
-      F[i].classList.toggle('beast', beast); F[i].classList.toggle('king', king);
+      F[i].classList.toggle('beast', beast); F[i].classList.toggle('king', king); F[i].classList.toggle('kdark', king && kdark(i));
     }
     // 變身特效：整個人亮成白色剪影 → 中間那一瞬間換圖 → 亮度退回來，外加一圈往外擴的光環
     async function morph(i, beast) {
@@ -8076,14 +8162,21 @@ window.QF = {};
     async function kingMorph(i, beast) {
       var ki = QF.kingInfo(S[i].meta.id);
       if (!ki) return;
-      var c = center(i, 0.55), ringEl = h('div.morphring', { style: 'left:' + c.x + 'px;top:' + c.y + 'px;--pc:' + ki.glow });
-      fx.appendChild(ringEl); setTimeout(function () { ringEl.remove(); }, 800);
-      if (!ringEl.classList.contains('down')) picAt('morph', c.x, c.y, 'fxmorph', 900);      // 變身：光圈外面再加一張特效圖（有圖才有）
-      QF.sfx('sp'); restart(flash, 'on');
-      play(F[i], [{ filter: 'brightness(1)' }, { filter: 'brightness(9) saturate(0)' }, { filter: 'brightness(1)' }], { duration: 600, easing: 'ease-in-out' });
-      await wait(300);
+      // 第 54 版（家長 2026-12-27：「血腥狼王變身動畫色調太過光明，要更陰沉一點的色調」）：進化型態表裡標 dark 的走陰沉版——
+      //   不閃白光，改成畫面四周壓暗、透出暗紅（.bloodveil）；月亮變成血月（.night.blood）；人先暗成黑色剪影再換圖；光環、螺旋光柱、「變身」的字都是暗紅色，整段放慢一點
+      var dark = !!ki.dark, c = center(i, 0.55), ringEl = h('div.morphring' + (dark ? '.dark' : ''), { style: 'left:' + c.x + 'px;top:' + c.y + 'px;--pc:' + (dark ? '#8a0f1a' : ki.glow) });
+      fx.appendChild(ringEl); setTimeout(function () { ringEl.remove(); }, dark ? 1100 : 800);
+      picAt('morph', c.x, c.y, 'fxmorph' + (dark ? '.dark' : ''), dark ? 1150 : 900);      // 變身：光圈外面再加一張特效圖（有圖才有）
+      QF.sfx('sp');
+      if (dark) {
+        var nt = arena.querySelector('.night'), veil = h('div.bloodveil');
+        if (nt) nt.classList.add('blood');
+        arena.insertBefore(veil, fx); setTimeout(function () { veil.remove(); }, 1700);
+      } else restart(flash, 'on');
+      play(F[i], [{ filter: 'brightness(1)' }, { filter: dark ? 'brightness(0)' : 'brightness(9) saturate(0)' }, { filter: 'brightness(1)' }], { duration: dark ? 900 : 600, easing: 'ease-in-out' });
+      await wait(dark ? 450 : 300);
       setForm(i, S[i].beast || !!beast, true);
-      await announce('變身！' + ki.name, 'trans', 900);
+      await announce(ki.enter || '變身！' + ki.name, 'trans' + (dark ? '.dark' : ''), dark ? 1150 : 900);      // enter＝變身那一刻畫面中央的字（沒寫就是「變身！＋名字」）
       updateHud();
     }
     // 這一題答對之後，是不是剛好連對滿 QF.KING_AT 題、該變成肌肉虎／大角鹿了（灰狼不看連對，放完必殺技才變）
@@ -8289,7 +8382,7 @@ window.QF = {};
         var ltr = !!q.listen && q.options.every(function (op) { return /^-?[A-Za-z]{1,10}$/.test(op); });
         if (ltr && q.options.some(function (op) { return String(op).length > 5; })) ltr = 'long';      // 字比較長（seventeen）：字小一號才放得下
         var pics = !!q.listen && q.options.every(function (op) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(op); });
-        var btns = [], chosen = -1, grid = h('div.choices' + (q.optionArt ? '.arts' : ltr ? '.ltr' + (ltr === 'long' ? '.long' : '') : pics ? '.pics' : wordy ? '.wordy' : ''));
+        var btns = [], chosen = -1, grid = h('div.choices' + (q.optionArt ? '.arts' + (q.options.length === 2 ? '.two' : '') : ltr ? '.ltr' + (ltr === 'long' ? '.long' : '') : pics ? '.pics' : wordy ? '.wordy' : ''));
         q.options.forEach(function (op, k) {
           var b = h('button.choice' + (q.optionArt ? '.art' : ''), { onclick: function () { if (!locked) { chosen = k; submit(op); } } },
             h('small', { text: String(k + 1) }), q.optionArt ? h('span.optart', { html: q.optionArt[op] }) : h('span', QF.rich(op)));
@@ -10561,7 +10654,7 @@ window.QF = {};
   };
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
-    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'],
+    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'],
     ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
