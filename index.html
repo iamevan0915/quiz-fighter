@@ -946,6 +946,14 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
     } catch (e) { return false; }
   }
 
+  // 第 63 版 訪客網址（家長 2026-12-27：「幫我創造一個訪客網址(不能進入"家長設定")，不能影響到我的主控權，不能動到一家四口的主要設置。」）：
+  //   網址後面加 ?guest=1 就是訪客版：不讀也不寫這台裝置記的同步網址（所以連不到家裡那份雲端紀錄）、不收 #sync 連結、
+  //   存檔用另一格（core.js 的 qf_guest_v1），沒有家長設定、沒有測試角色和 GM 設置。訪客玩的紀錄只留在訪客自己的裝置
+  if (/[?&]guest(=|&|$)/.test(location.search || '')) {
+    window.QF_GUEST = true;
+    window.QF_SITE = { linked: false, guest: true, clash: false, link: function () { return false; }, unlink: function () {} };
+    return;
+  }
   var saved = get(), given = null, m = /[#&]sync=([^&]+)/.exec(location.hash || '');
   if (m) {
     given = pick(m[1]);
@@ -1034,7 +1042,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(62)';
+  QF.VERSION = '2026.12.27(63)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1075,7 +1083,7 @@ window.QF = {};
   };
 
   // ---------- 存檔（存在這台裝置的瀏覽器裡） ----------
-  var KEY = 'qf_save_v1';
+  var KEY = window.QF_GUEST ? 'qf_guest_v1' : 'qf_save_v1';      // 訪客版（網址帶 ?guest=1，見 site-boot.js）存在另一格，同一台裝置上也不會動到家裡的存檔
   QF.load = function () {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
@@ -6064,7 +6072,7 @@ window.QF = {};
       return P('M82,176 C60,160 40,130 30,104 C22,130 24,150 34,166 C24,164 18,168 14,176 C36,190 62,190 82,176 Z', '#f0642a') + L('M78,174 C58,158 42,134 32,110', '#ffd23f', 3) +
         P('M126,176 C148,160 168,130 178,104 C186,130 184,150 174,166 C184,164 190,168 194,176 C172,190 146,190 126,176 Z', '#f0642a') + L('M130,174 C150,158 166,134 176,110', '#ffd23f', 3);
     } } },
-    { id: 'deco-herocape', cat: 'deco', name: '英雄短披肩', art: {
+    { id: 'deco-herocape', cat: 'deco', name: '英雄短披風', art: {
       back: function () { return P('M72,144 L136,144 C152,164 158,188 154,206 L54,206 C50,188 56,164 72,144 Z', '#d5303a'); },
       neck: function () { return P('M104,138 L107,145 L114,145 L108,150 L110,157 L104,153 L98,157 L100,150 L94,145 L101,145 Z', '#ffd23f'); } } },
     { id: 'deco-stetho', cat: 'deco', name: '聽診器', art: { neck: function () {
@@ -6413,6 +6421,15 @@ window.QF = {};
       if (!has(player, k + '✔') && (has(player, k) || perfectIn(player, w)) && bonusItems(player, w).length) n++;
     });
     return n;
+  };
+  // 第 63 版（家長 2026-12-27：「說明為何會一直出現可以挑兩件道具」）：主選單對話框上的數字改成「現在真的挑得到幾件」。
+  //   同一週每一類只能挑一件，所以兌換券能用的張數＝min(券數, 現在挑得到的道具有幾類)；now 再加上活動日、全對福利那種不用券的機會。
+  //   later＝這一週用不掉、要留到下一週的券
+  QF.pickNow = function (player) {
+    var t = QF.ticketsOf(player), cats = [];
+    QF.pickChoices(player).forEach(function (it) { if (cats.indexOf(it.cat) < 0) cats.push(it.cat); });
+    var use = Math.min(t, cats.length);
+    return { now: use + (QF.picksFor(player) - t), later: t - use };
   };
   // ---------- 第十版 更新6：全對福利（QF.PERFECT_WEEKS） ----------
   function weekDate(w) { var p = w.week.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
@@ -6764,8 +6781,8 @@ window.QF = {};
       var rule = '同一週每一類（帽子、衣服、褲子、武器、盾牌、裝飾品）只能挑一件。' + limit;
       // 可以挑道具的時候：最上面一張醒目的卡片
       var ticket = s.tickets ? h('div.card.pickcard',
-        h('b', { html: QF.ticketIcon + (s.choices.length ? '可以挑 ' + s.tickets + ' 件道具！' : '有 ' + s.tickets + ' 張兌換券') }),
-        h('span.gtext', { text: s.choices.length ? '點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' + rule
+        h('b', { html: QF.ticketIcon + (s.choices.length ? '可以挑 ' + Math.min(s.tickets, s.choices.map(function (c) { return c.cat; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).length) + ' 件道具！' : '有 ' + s.tickets + ' 張兌換券') }),
+        h('span.gtext', { text: s.choices.length ? '點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' + (s.choices.some(function (c) { return QF.loanIds(p).indexOf(c.id) >= 0; }) ? '標著「🏰 本週限定」的也可以挑，挑了就變成永久的。' : '') + rule
           : '這一週能挑的都挑過了' + (limit ? '（' + limit.replace('。', '') + '）' : '') + '，剩下的機會留到下一週。' })) : null;
       // 全對福利：拿到了還沒用＝一張醒目的卡片；福利週還沒拿到＝今天的卡片裡多一條進度
       var bonusCard = s.bonus.length ? h('div.card.pickcard',
@@ -6866,21 +6883,23 @@ window.QF = {};
         var list = live.filter(function (it) { return it.cat === c[0]; }), used = s.usedCats.indexOf(c[0]) >= 0;
         return h('div.shelf', h('div.shelfname', { text: c[1] + '　' + list.filter(function (it) { return s.owned.indexOf(it.id) >= 0; }).length + '／' + list.length + (used ? '　（這一週挑過了）' : '') }),
           h('div.shelfrow', list.map(function (it) {
-            var lent = loan.indexOf(it.id) >= 0, have = lent || s.owned.indexOf(it.id) >= 0, on = have && wear[it.cat] === it.id;
-            var open = !have && ((canPick && s.choices.indexOf(it) >= 0) || s.bonusChoices.indexOf(it) >= 0), armed = open && arm === it.id;
+            var lent = loan.indexOf(it.id) >= 0, own = s.owned.indexOf(it.id) >= 0, have = lent || own, on = have && wear[it.cat] === it.id;
+            // 第 63 版（家長 2026-12-27：「本週闖關所以他已經拿到了暫時性的本週限定聖誕套裝，所以現在點擊聖誕套裝時沒辦法購買，只能穿脫，導致這個兌換券一直無法使用」）：
+            //   原本「闖關借的本週限定」也算成已經有，所以不能挑；可是算兌換券的那一邊只認永久的，兩邊不一致，券就卡住。改成只有「永久擁有」才不能挑，本週限定的照樣可以用券換成永久的
+            var open = !own && ((canPick && s.choices.indexOf(it) >= 0) || s.bonusChoices.indexOf(it) >= 0), armed = open && arm === it.id;
             var lastWk = QF.V7 && have && s.last.indexOf(it.id) >= 0, pow = QF.itemPower(it, p), lvUp = have ? QF.itemLevel(p, it.id) : 0, fresh = !!it.set && newIds.indexOf(it.set) >= 0;
             var tried = !on && tryOn[it.cat] === it.id;      // 這一件正在試穿（左邊的角色穿著它）
             // 點一下：已經有的＝穿上／脫掉；可以挑的＝挑（要點兩次）；還沒拿到的＝試穿／脫掉試穿
             return h('button.itembtn' + (on ? '.on' : '') + (have ? '' : '.nohave') + (lent ? '.lent' : '') + (open ? '.canpick' : '') + (armed ? '.armed' : '') + (lastWk ? '.fresh' : '') + (tried ? '.trying' : ''),
-              { title: (have ? (on ? '脫掉' : '穿上') : open ? '挑這一件：' : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : '') + (lent ? '・闖關本週限定，這一週結束就會消失' : '') + (noArt(it) ? '・造型還在畫，穿上去外觀先不變' : ''),
-                onclick: function () { if (have) toggle(it); else if (open) choose(it); else tryIt(it); } },
+              { title: (open ? (lent ? '用兌換券把這一件換成永久的：' : '挑這一件：') : have ? (on ? '脫掉' : '穿上') : tried ? '脫掉試穿的：' : '還沒拿到，點一下試穿看看：') + it.name + (it.set ? '（' + nameOf(QF.SETS, it.set) + '）' : '') + (lastWk ? '・上週拿到的，這一週特別強' : '') + (lent ? '・闖關本週限定，這一週結束就會消失' : '') + (noArt(it) ? '・造型還在畫，穿上去外觀先不變' : ''),
+                onclick: function () { if (open) choose(it); else if (have) toggle(it); else tryIt(it); } },
               h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: (have || open ? '' : '🔒 ') + (fresh ? '🆕 ' : '') + it.name }),
               pow ? h('span.itempow', { text: pow + (lastWk && it.cat === 'weapon' ? '+' + G.freshAtk : '') }) : null,
               lastWk ? h('span.itemstar', { text: '⭐上週' }) : null,
               lvUp ? h('span.itemup', { text: '⬆' + lvUp, title: '擲骰子升了 ' + lvUp + ' 級' }) : null,
               lent ? h('span.itemloan', { text: '🏰 本週限定' }) : null,
               noArt(it) ? h('span.itemnoart', { text: '🎨 造型繪製中' }) : null,
-              on ? h('span.itemtag', { text: '穿著' }) : armed ? h('span.itemtag', { text: '再點一次！' }) : tried ? h('span.itemtag.trytag', { text: '試穿中' }) : open ? h('span.itemtag.nexttag', { text: '可以挑' }) : null);
+              armed ? h('span.itemtag', { text: '再點一次！' }) : open && lent ? h('span.itemtag.nexttag', { text: '可換永久' }) : on ? h('span.itemtag', { text: '穿著' }) : tried ? h('span.itemtag.trytag', { text: '試穿中' }) : open ? h('span.itemtag.nexttag', { text: '可以挑' }) : null);
           })));
       });
       QF.show(h('div.screen.wardrobe' + (tryBar ? '.hastry' : ''),
@@ -7195,6 +7214,11 @@ window.QF = {};
       return skirt ? '' : L('M70,224 L98,224', '#ffd23f', 3) + L('M110,224 L138,224', '#ffd23f', 3);
     }) },
 
+    // 第 63 版（家長 2026-12-27：「孫悟空的筋斗雲也可以放到裝飾品提供兌換」）：筋斗雲＝踩在腳下的金色祥雲（原創造型）。不屬於任何套裝，用兌換券就能挑
+    { id: 'deco-cloud', cat: 'deco', name: '筋斗雲', art: { back: function () {
+      return E(104, 250, 48, 12, '#ffd766') + C(72, 243, 12, '#ffe58a') + C(94, 238, 14, '#fff0b0') + C(118, 239, 13, '#ffe58a') + C(140, 245, 10, '#ffd766') +
+        P('M56,240 Q34,228 18,240 Q34,244 52,254 Z', '#ffe58a') + L('M68,248 q6,-8 12,0 q-3,5 -7,2', '#c98a1a', 2) + L('M108,246 q6,-8 12,0 q-3,5 -7,2', '#c98a1a', 2);
+    } } },
     // ── 國王套裝（家長 2026-12-27：「套裝多一套國王套裝」，原創造型，一做好就上架）：
     //    鑲紅藍寶石的金皇冠；白毛領（有小黑點）的紅色國王長袍、前襟一道金邊；金邊的深藍國王褲
     { id: 'hat-royal', cat: 'hat', set: 'royal', name: '國王皇冠', art: { head: function () {
@@ -7734,7 +7758,7 @@ window.QF = {};
     // 第 16 版：裝飾品，都掛在脖子附近（算法看 gearOn 的 decoAt）。w＝寬是幾個 U；down＝往下移幾成身體高度；out＝往背後移幾個 U；
     //   back: true＝畫在角色後面（披風、翅膀），只會從身體兩側露出來。(ax, ay)：圍巾＝那一圈的中心、披風＝金色圓扣、獎牌＝緞帶頂端、翅膀＝兩片翅膀中間
     'deco-scarf': { f: 'item-deco-scarf', a: 1.099, w: 1.35, ax: 0.60, ay: 0.10 },
-    'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true },
+    'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true, cape: true },
     'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.60, neck: true, top: 0.20, ax: 0.5, ay: 0.0, lean: 0.5 },      // 第 60 版（家長 2026-12-27：「獎牌應該是掛在脖子上，不是飄在胸前」）：見 decoAt 的 neck
     'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 7.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true },
     // 第 49 版：額外道具第一批（武器、盾牌、裝飾品各四件，一張圖四件）。龜殼盾畫成棕色加琥珀色（底是綠幕，不能用綠色）
@@ -7747,7 +7771,7 @@ window.QF = {};
     'sh-starry': { f: 'item-sh-starry', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'sh-pizza': { f: 'item-sh-pizza', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     //   星空披風＝金色圓扣對準脖子、蝴蝶翅膀＝兩翅中間、鈴鐺項圈＝那一圈的中心、火箭背包＝筒身中心（背在背後，從身體兩側露出推進器）
-    'deco-starcape': { f: 'item-deco-starcape', a: 1.008, w: 3.2, out: 0.35, ax: 0.56, ay: 0.18, back: true },
+    'deco-starcape': { f: 'item-deco-starcape', a: 1.008, w: 3.2, out: 0.35, ax: 0.56, ay: 0.18, back: true, cape: true },
     'deco-butterfly': { f: 'item-deco-butterfly', a: 1.169, w: 4.8, down: 0.16, out: 0.45, ax: 0.5, ay: 0.51, back: true },
     'deco-bell': { f: 'item-deco-bell', a: 1.147, w: 1.15, down: 0.03, ax: 0.49, ay: 0.12 },      // 對準項圈的上緣（對準圈的中心會蓋到嘴巴），鈴鐺垂在胸口
     'deco-rocket': { f: 'item-deco-rocket', a: 0.949, w: 3.4, down: 0.16, out: 0.5, ax: 0.5, ay: 0.42, back: true },
@@ -7760,7 +7784,9 @@ window.QF = {};
     'sh-dragon': { f: 'item-sh-dragon', a: 0.801, sz: 0.39, ax: 0.5, ay: 0.48 },
     'sh-donut': { f: 'item-sh-donut', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'sh-shell': { f: 'item-sh-shell', a: 1.000, sz: 0.34, ax: 0.5, ay: 0.5 },
-    'deco-flamecape': { f: 'item-deco-flamecape', a: 0.926, w: 3.2, out: 0.2, ax: 0.50, ay: 0.17, back: true },
+    // 第 63 版（家長 2026-12-27：「披風不是披肩，如果是披肩的話會往前罩到身體前緣，請把所有的披風再檢查過一遍。」）：這五件的圖是「正面敞開」畫的，
+    //   放在身體正後方時兩邊都繞到身體前面，看起來像披肩。cape＝只留背後那一側（脖子往前 0.12 個單位以外的全部裁掉），並且再往背後移（out 0.2 → 0.55）
+    'deco-flamecape': { f: 'item-deco-flamecape', a: 0.926, w: 3.3, out: 0.3, ax: 0.50, ay: 0.17, back: true, cape: true },
     'deco-dragonwing': { f: 'item-deco-dragonwing', a: 1.916, w: 5.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true },
     'deco-bowtie': { f: 'item-deco-bowtie', a: 1.190, w: 1.05, down: 0.03, ax: 0.50, ay: 0.14 },
     'deco-backpack': { f: 'item-deco-backpack', a: 0.960, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.55, back: true },
@@ -7773,7 +7799,7 @@ window.QF = {};
     'sh-sunflower': { f: 'item-sh-sunflower', a: 1.000, sz: 0.38, ax: 0.5, ay: 0.5 },
     'sh-clock': { f: 'item-sh-clock', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'sh-cookie': { f: 'item-sh-cookie', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
-    'deco-icecape': { f: 'item-deco-icecape', a: 0.941, w: 3.0, out: 0.2, ax: 0.50, ay: 0.25, back: true },
+    'deco-icecape': { f: 'item-deco-icecape', a: 0.941, w: 3.2, out: 0.3, ax: 0.50, ay: 0.25, back: true, cape: true },
     'deco-jetwing': { f: 'item-deco-jetwing', a: 1.309, w: 4.6, down: 0.06, out: 0.12, ax: 0.5, ay: 0.38, back: true },      // 第 60 版（家長 2026-12-27：「機械噴射翼要校正致中角色」）：往背後移的量 0.45 → 0.12，兩邊翅膀露出來一樣多
     'deco-shellneck': { f: 'item-deco-shellneck', a: 0.907, w: 0.80, neck: true, top: 0.02, ax: 0.50, ay: 0.0, lean: 0.5 },      // 第 60 版（家長 2026-12-27：「項鍊也是飄在前面，請將所有掛在脖子上的裝飾品都檢查一遍」）：項鍊、聽診器、花圈、領帶、相機都和獎牌一樣改成 neck（上半圈藏在頭後面、真的掛在脖子上）；圍巾、項圈、蝴蝶結本來就是貼著脖子繞一圈，不用改
     'deco-quiver': { f: 'item-deco-quiver2', a: 0.676, w: 2.2, down: 0.04, out: 0.5, ax: 0.60, ay: 0.62, back: true },      // 第 59 版（家長 2026-12-27：「箭桶的角度鏡像才正確」）：原圖左右翻面，箭羽朝後上方、從肩膀後面露出來
@@ -7787,7 +7813,7 @@ window.QF = {};
     'sh-pumpkin': { f: 'item-sh-pumpkin', a: 0.934, sz: 0.39, ax: 0.5, ay: 0.55 },
     'sh-cake': { f: 'item-sh-cake', a: 1.008, sz: 0.36, ax: 0.5, ay: 0.5 },
     'deco-phoenix': { f: 'item-deco-phoenix', a: 1.430, w: 5.0, down: 0.16, out: 0.45, ax: 0.5, ay: 0.70, back: true },
-    'deco-herocape': { f: 'item-deco-herocape', a: 0.984, w: 2.8, out: 0.2, ax: 0.49, ay: 0.19, back: true },
+    'deco-herocape': { f: 'item-deco-herocape', a: 0.984, w: 2.9, out: 0.3, ax: 0.49, ay: 0.19, back: true, cape: true },
     'deco-stetho': { f: 'item-deco-stetho', a: 0.468, w: 0.55, neck: true, top: 0.02, ax: 0.50, ay: 0.0, lean: 0.5 },
     'deco-bearpack': { f: 'item-deco-bearpack', a: 0.905, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.50, back: true },
     // 第 53 版：額外道具第五批。蜜蜂翅膀沒有去綠（-NoSpill，去了會變粉紅），外框帶一點青綠
@@ -7799,7 +7825,7 @@ window.QF = {};
     'sh-book': { f: 'item-sh-book', a: 0.875, sz: 0.38, ax: 0.5, ay: 0.5 },
     'sh-gear': { f: 'item-sh-gear', a: 0.992, sz: 0.37, ax: 0.5, ay: 0.5 },
     'sh-owl': { f: 'item-sh-owl', a: 0.992, sz: 0.36, ax: 0.5, ay: 0.5 },
-    'deco-rainbowcape': { f: 'item-deco-rainbowcape', a: 1.035, w: 3.1, out: 0.2, ax: 0.50, ay: 0.20, back: true },
+    'deco-rainbowcape': { f: 'item-deco-rainbowcape', a: 1.035, w: 3.3, out: 0.3, ax: 0.50, ay: 0.20, back: true, cape: true },
     'deco-beewing': { f: 'item-deco-beewing', a: 1.455, w: 4.4, down: 0.12, out: 0.45, ax: 0.5, ay: 0.60, back: true },
     'deco-flower': { f: 'item-deco-flower', a: 0.984, w: 0.95, neck: true, top: -0.04, ax: 0.50, ay: 0.0, lean: 0.5 },
     'deco-schoolbag': { f: 'item-deco-schoolbag', a: 0.984, w: 2.5, down: 0.18, out: 0.5, ax: 0.5, ay: 0.50, back: true },
@@ -7816,7 +7842,8 @@ window.QF = {};
     'sh-paw': { f: 'item-sh-paw', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'sh-waffle': { f: 'item-sh-waffle', a: 0.995, sz: 0.36, ax: 0.5, ay: 0.5 },
     // 第 56 版：第六批的 4 件裝飾品
-    'deco-kingcape': { f: 'item-deco-kingcape', a: 1.027, w: 3.1, out: 0.2, ax: 0.49, ay: 0.18, back: true },
+    'deco-cloud': { cloud: true },      // 筋斗雲：程式畫的，沒有圖檔
+    'deco-kingcape': { f: 'item-deco-kingcape', a: 1.027, w: 3.3, out: 0.3, ax: 0.49, ay: 0.18, back: true, cape: true },
     'deco-devilwing': { f: 'item-deco-devilwing', a: 2.215, w: 5.4, down: 0.16, out: 0.45, ax: 0.5, ay: 0.65, back: true },
     'deco-tie': { f: 'item-deco-tie', a: 0.419, w: 0.34, neck: true, top: 0.42, ax: 0.45, ay: 0.0, lean: 0.5 },
     'deco-camera': { f: 'item-deco-camera', a: 0.936, w: 0.78, neck: true, top: 0.06, ax: 0.60, ay: 0.0, lean: 0.5 }
@@ -8143,8 +8170,25 @@ window.QF = {};
         '<g>' + rays + '<animateTransform attributeName="transform" type="rotate" from="0 ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + '" to="360 ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + '" dur="16s" repeatCount="indefinite"/></g>' +
         '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '" fill="url(#' + id + ')"/>';
     }
-    if (back) return holy() + (deco && deco.back && an.hd ? decoAt(deco) : '');
-    if (deco && !deco.back && an.hd) s += decoAt(deco);
+    // 第 63 版（家長 2026-12-27：「孫悟空的筋斗雲也可以放到裝飾品提供兌換」）：筋斗雲＝踩在腳下的金色祥雲，用程式直接畫（不用圖）。
+    //   分兩層：後面那一層是整朵雲和往背後飄的雲尾；前面那一層是一排矮矮的雲，蓋住腳底，看起來腳是「陷」在雲裡站著
+    function cloud(front) {
+      if (!an.hd) return '';
+      var k = h / 240, cx = x + (0.5 + (an.hd[0] - 0.5) * 0.35) * w, fy = y + h, dr = p.flip ? 1 : -1, id = 'qf-cl' + (++seq);
+      function X(v) { return (cx + v * k).toFixed(1); }
+      function Y(v) { return (fy + v * k).toFixed(1); }
+      function el(a, b, rx, ry) { return '<ellipse cx="' + X(a) + '" cy="' + Y(b) + '" rx="' + (rx * k).toFixed(1) + '" ry="' + (ry * k).toFixed(1) + '"/>'; }
+      function swirl(a, b) { return '<path d="M' + X(a) + ',' + Y(b) + ' q' + (6 * k).toFixed(1) + ',' + (-8 * k).toFixed(1) + ' ' + (12 * k).toFixed(1) + ',0 q' + (-3 * k).toFixed(1) + ',' + (5 * k).toFixed(1) + ' ' + (-7 * k).toFixed(1) + ',' + (2 * k).toFixed(1) + '"/>'; }
+      var sh = front ? el(0, 8, 56, 10) + el(-32, 4, 12, 10) + el(-2, 5, 14, 11) + el(30, 4, 12, 10)
+        : el(0, -1, 62, 16) + el(-40, -10, 15, 15) + el(-14, -15, 17, 17) + el(15, -14, 16, 16) + el(42, -8, 13, 13) +
+          '<path d="M' + X(dr * 44) + ',' + Y(-14) + ' Q' + X(dr * 76) + ',' + Y(-28) + ' ' + X(dr * 100) + ',' + Y(-12) + ' Q' + X(dr * 78) + ',' + Y(-9) + ' ' + X(dr * 50) + ',' + Y(8) + ' Z"/>';
+      return '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + Y(-32) + '" x2="0" y2="' + Y(18) + '"><stop offset="0" stop-color="#fffbe6"/><stop offset=".55" stop-color="#ffe58a"/><stop offset="1" stop-color="#ffc93c"/></linearGradient>' +
+        '<g fill="#b9781a" stroke="#b9781a" stroke-width="' + (5 * k).toFixed(1) + '" stroke-linejoin="round">' + sh + '</g><g fill="url(#' + id + ')">' + sh + '</g>' +
+        '<g fill="none" stroke="#d99a1c" stroke-width="' + (2.2 * k).toFixed(1) + '" stroke-linecap="round">' + (front ? swirl(-22, 9) + swirl(14, 10) : swirl(-46, -8) + swirl(8, -12)) + '</g>';
+    }
+    if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '');
+    if (deco && deco.cloud) s += cloud(true);
+    if (deco && !deco.back && !deco.cloud && an.hd) s += decoAt(deco);
     // 盾牌拿在「另一隻手」：沒有另外量的話，用拿武器那隻手對著身體中線鏡射過去（往身體靠一點），高度比那隻手低一點
     if (shd && an.hn) {
       var sp = an.sd || [0.5 - (an.hn[0] - 0.5) * 0.72, an.hn[1] + 0.06, 0];
@@ -8169,7 +8213,15 @@ window.QF = {};
       var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * 0.46 * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * 0.46 * d;
       // 背後的東西（披風、翅膀）在大人比例的角色身上用 0.8 個頭寬會太小，放寬到 1.05 個頭寬
       var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body), dn = (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
-      return put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U, an.hd[3] * (g.lean == null ? 1 : g.lean));
+      var pic = put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U, an.hd[3] * (g.lean == null ? 1 : g.lean));
+      if (!g.cape) return pic;
+      // cape＝披風只掛在背後（家長 2026-12-27 看過第一次的修法後：「這些披風都有問題」——圖上的領子和金扣還披在肩膀上，一樣像披肩）：
+      //   圖本身是「披在肩上、正面敞開」的畫法，所以只留「肩膀線以下、身體前緣以後」的布：領子、金扣、蓋在肩膀上的那一圈全部裁掉，
+      //   上緣從肩膀後面斜斜往外放寬（布是從背後垂下來才散開），身體前緣以外也不留
+      var cid = 'qf-cp' + (++seq), fr = p.flip ? -1 : 1, top = ny + (g.cut == null ? 0.1 : g.cut) * U;
+      function pt(q, b) { return (nx + q * U).toFixed(1) + ',' + (top + b * U).toFixed(1); }
+      return '<clipPath id="' + cid + '"><polygon points="' + pt(fr * 0.4, 0) + ' ' + pt(-fr * 0.5, 0) + ' ' + pt(-fr * 1.7, 1.2) + ' ' + pt(-fr * 5, 1.2) + ' ' + pt(-fr * 5, 14) + ' ' + pt(fr * 0.4, 14) +
+        '"/></clipPath><g clip-path="url(#' + cid + ')">' + pic + '</g>';
     }
   }
   function img(cls, p, set, wear) {
@@ -11315,7 +11367,7 @@ window.QF = {};
     document.querySelector('#app .screen').appendChild(shade);
   }
   // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
-  QF.TESTER = 'monkey';      // 第 59 版：家長的本命角色從灰狼換成猴子
+  QF.TESTER = window.QF_GUEST ? 'none' : 'monkey';      // 訪客版沒有測試角色（道具不會全部開放、也沒有 GM 設置）      // 第 59 版：家長的本命角色從灰狼換成猴子
   QF.testerOf = function (kids) {
     return QF.state.players.filter(function (p) { return p.fighter === QF.TESTER && kids.indexOf(p) < 0; })[0] || null;
   };
@@ -11390,7 +11442,7 @@ window.QF = {};
         var box = fighterBox('lineup-f', id, i >= 2), owner = ownerOf(id), n = pickN(owner);
         // 可以挑道具的那位：角色頭上冒出對話框（家長 2026-12-25：「可以挑1件」應該顯示在角色上方，才知道是誰的）。點對話框直接進他的道具庫
         cycle(box, id);
-        if (n) box.appendChild(h('button.pickbubble', { html: (QF.ticketIcon || '') + (QF.pickChoices(owner).length || n > QF.ticketsOf(owner) ? '可以挑 ' + n + ' 件道具！' : n + ' 張兌換券・下週可挑'), title: '到道具庫挑',      /* 第 59 版：這一週能挑的都挑完了（例如活動週只能挑活動套裝、而且已經都有了）就改說「下週可挑」，不要讓孩子進去找不到東西 */ onclick: function (e) { e.stopPropagation(); QF.showWardrobe(owner.id); } }));
+        if (n) box.appendChild(h('button.pickbubble', { html: (QF.ticketIcon || '') + (function (k) { return k.now ? '可以挑 ' + k.now + ' 件道具！' : k.later + ' 張兌換券・下週可挑'; })(QF.pickNow(owner)), title: '到道具庫挑',      /* 第 59 版：這一週能挑的都挑完了（例如活動週只能挑活動套裝、而且已經都有了）就改說「下週可挑」，不要讓孩子進去找不到東西 */ onclick: function (e) { e.stopPropagation(); QF.showWardrobe(owner.id); } }));
         return h('div.lineup-col.tap', { title: '看最近七天的紀錄', onclick: function () { showWeek(id); } },
           box, h('div.lineup-name', { text: QF.fighterName(id) }));
       })),
@@ -11403,8 +11455,8 @@ window.QF = {};
         h('button.btn.big.cyan', { text: '👥 雙人對戰', onclick: function () { QF.showSetup('pvp'); } }),
         // 有人可以挑道具的時候，「道具庫」按鈕亮黃框；「可以挑幾件」寫在那位玩家的角色頭上（見上面的對話框）
         h('button.btn' + (picks ? '.haspick' : ''), { text: '🎒 道具庫', onclick: function () { QF.showWardrobe(); } }),
-        h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),
-      h('div.ver', { text: '目前版本：' + QF.VERSION }),
+        window.QF_GUEST ? null : h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),      /* 訪客版沒有家長設定 */
+      h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') }),
       QF.cloudWarn()));
   };
 
@@ -11412,7 +11464,7 @@ window.QF = {};
   // 2026-12-26 家長 在自己電腦的公開網址看到「套裝被收回、時數歸零」，其實是那台瀏覽器沒連到雲端、看到的是它自己的一小份紀錄；原本的小字提示太不顯眼。
   QF.cloudWarn = function () {
     var site = window.QF_SITE;
-    if (!site || site.linked) return null;
+    if (!site || site.linked || site.guest) return null;
     return h('div.cloudwarn',
       h('b', { text: '⚠ 這台裝置還沒有連到雲端紀錄' }),
       h('span', { text: '這裡看到的練習時間、達標次數和道具，只是這台裝置自己的，和其他平板、電腦上的不一樣（不是被收回或歸零）。' }),
@@ -11752,7 +11804,7 @@ window.QF = {};
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
 
-  QF.showSettings = function (tab) {
+  QF.showSettings = function (tab) { if (window.QF_GUEST) { QF.toast('訪客版沒有家長設定。'); return; }
     tab = tab || 'players';
     var body = h('div.setbody');
     var tabs = [['players', '👤 玩家與規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '💾 備份']];
@@ -13075,7 +13127,7 @@ window.QF = {};
   };
 
   var settings = QF.showSettings;
-  QF.showSettings = function (tab) { settings(tab); at = 'settings'; tabNow = tab || 'players'; };
+  QF.showSettings = function (tab) { if (window.QF_GUEST) { settings(tab); return; } settings(tab); at = 'settings'; tabNow = tab || 'players'; };
 
   // ---------- 通關密語、啟動 ----------
   function logo() { return h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' })); }
