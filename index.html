@@ -1267,7 +1267,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(78)';
+  QF.VERSION = '2026.12.27(79)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1603,15 +1603,24 @@ window.QF = {};
   // 攻擊題答對一題集多少氣；滿 100 之後，下一題攻擊題答對就是必殺技（＝每答對 3 題，第 4 題放必殺技）。
   // 原本答得快（用掉不到四成時間）會集 50：高手兩題就集滿，每三題一次必殺技，回合太短，所以拿掉。
   QF.GAUGE_HIT = 34;
-  // 第十版 更新9（家長 2026-12-25：「兇悍跟地獄級的攻擊力都要現有的傷害分別增加1.2倍跟1.5倍」）：
-  // 電腦對手是「強悍」時，電腦每一擊的傷害乘 1.2；「地獄級」乘 1.5。溫柔、普通不變；孩子自己的攻擊力不變。
-  // 乘在電腦算好的傷害上（含爆擊），之後才扣孩子防具擋掉的滴數、才算防禦題擋下多少。
-  // 家長 2026-12-26：「地獄級的1.5倍修改為1.4倍」
-  QF.CPU_POW = { hard: 1.2, hell: 1.4, night: 1.4 };      // night＝挑戰電腦的夢魘級（第 74 版）：倍數和地獄級一樣，另外有隨機裝備的加成
+  // 挑戰電腦的五個級別：pow＝每一擊的倍率、hit＝答對的機率（答錯那一擊就落空）。
+  // 第 79 版（家長 2026-12-27：「攻擊力就以溫柔級別最為基礎值吧(不含裝備)」，倍率和答對率都是他給的）：
+  //   五級的基礎攻擊力都用溫柔的那一組（速度分數 lo～hi＝大約 8～12 滴），再乘 pow。原本每一級的出手速度不一樣，級別越高基礎值也越高，等於加了兩次。
+  //   之前的數字：倍率 溫柔 1、普通 1、強悍 1.2、地獄 1.4、夢魘 1.4；答對率 65%、80%、95%、99%、99%。
+  // 乘在電腦算好的傷害上（含爆擊），之後才扣孩子防具擋掉的滴數、才算防禦題擋下多少。孩子自己的攻擊力不變。
+  // 闖關的敵人不用這張表（js\adventure.js 的 QF.ADV）。夢魘級另外隨機帶武器、盾牌、裝飾品（QF.nightWear）。
+  QF.CPU_LV = {
+    easy: { name: '溫柔', pow: 1, hit: 0.75 },
+    normal: { name: '普通', pow: 1.2, hit: 0.85 },
+    hard: { name: '強悍', pow: 1.3, hit: 0.9 },
+    hell: { name: '地獄級', pow: 1.4, hit: 0.95 },
+    night: { name: '夢魘級', pow: 1.5, hit: 0.87 }      // 同一天先給 75%，再改成 87%
+  };
+  QF.CPU_BASE = { lo: 0.2, hi: 0.8 };
   // 家長 2026-12-26：「玩家只要處於變身的第三型態，攻擊力都會是現在第三型態的1.1倍(電腦則依照現在標準)」
   // 玩家（不含電腦）在王者型態時，每一擊再乘這個倍率（疊在動物型態的爆擊上面）。剛好這一題變身成王者的，這一擊就算。
   QF.KING_BONUS = 1.1;
-  QF.cpuPow = function (cpu) { return QF.CPU_POW[cpu] || 1; };
+  QF.cpuPow = function (cpu) { return (QF.CPU_LV[cpu] || QF.CPU_LV.normal).pow; };
   // 自己連續答錯幾題之後，對手打過來時會多一題「防禦題」（多一次練習的機會）
   QF.DEFEND_AT = 2;
 
@@ -9740,14 +9749,9 @@ window.QF = {};
   'use strict';
   var h = QF.h;
   var ABORT = { abort: true };                 // 中途離開對戰時，用它讓還在等待的流程安靜結束
-  // 電腦的實力：hit＝答對的機率；lo～hi＝答對時的速度分數範圍（0 最慢＝6 滴血，1 最快＝14 滴血）
-  // 2026-12-25 全部上調一級：溫柔＝原本的普通、普通＝原本的強悍、強悍＝原本的地獄級。
-  // 地獄級：幾乎不會錯、每次都是最快，所以它幾乎一直維持在動物型態（爆擊）
-  var CPU = { easy: { hit: 0.65, lo: 0.2, hi: 0.8 }, normal: { hit: 0.8, lo: 0.5, hi: 1 }, hard: { hit: 0.95, lo: 0.85, hi: 1 }, hell: { hit: 0.99, lo: 0.95, hi: 1 } };
-  // 第 74 版 夢魘級（家長 2026-12-27：「電腦對戰也可以出現夢魘級對手」）：答對率、速度、傷害倍數都和地獄級一樣，多了隨機帶的武器、盾牌、裝飾品（QF.nightWear，每一場重抽）。
+  // 電腦的實力（答對率、倍率、基礎攻擊力）在 js\damage.js 的 QF.CPU_LV、QF.CPU_BASE（第 79 版起集中在那裡）
+  // 第 74 版 夢魘級（家長 2026-12-27：「電腦對戰也可以出現夢魘級對手」）：多了隨機帶的武器、盾牌、裝飾品（QF.nightWear，每一場重抽）。
   //   挑戰電腦的夢魘級不發兌換券——平常拿道具只有骰子、闖關的夢魘級、每週時數三種。
-  CPU.night = CPU.hell;
-  var CPU_NAME = { hard: '強悍', hell: '地獄級', night: '夢魘級' };
   // 答完跳出來的卡片（見 answerPop）：英文題答對停幾秒自動繼續；答錯要按「我會了」，按鈕等幾秒才能按
   QF.LEARN_TRIES = 3;    // 按了「還沒學到」之後當場學：幾次之內答對就算答對（照常出招）
   QF.VOICE_REDO = 2;    // 口說題答錯後最多用口說重考幾次；還是沒過就改成拼同一個單字（可能是麥克風沒聽清楚）
@@ -12692,7 +12696,7 @@ window.QF = {};
     // 電腦的回合：電腦自己「作答」，不用等。答題框鎖住，只顯示電腦這一題和結果。
     // 題目從孩子的題庫裡拿一題來顯示（順便多看一次題目和答案），不算進孩子的紀錄。
     async function cpuTurn(i) {
-      var me = S[i], kid = S[1 - i], lv = (adv && adv.lv) || CPU[cfg.cpu] || CPU.normal;      // 闖關的敵人自己帶答對率和速度（js\adventure.js 的 QF.ADV.kinds）
+      var me = S[i], kid = S[1 - i], C = QF.CPU_LV[cfg.cpu] || QF.CPU_LV.normal, lv = (adv && adv.lv) || { hit: C.hit, lo: QF.CPU_BASE.lo, hi: QF.CPU_BASE.hi };      // 闖關的敵人自己帶答對率和速度（js\adventure.js 的 QF.ADV.kinds）
       setActive(i); setClock(1, '');
       var ok = Math.random() < lv.hit;
       var q = QF.nextQuestion(kid.player, QF.newSession(), { show: true });      // show：只是顯示，不挑弱點題，也不會剛好是孩子剛答過的（第 74 版）
@@ -12705,9 +12709,9 @@ window.QF = {};
       if (ok) {
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT, crit = me.beast || morphNow;
         var d = QF.calcDamage({ score: lv.lo + Math.random() * (lv.hi - lv.lo), beast: crit });
-        var pow = adv ? 1 : QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.4（QF.CPU_POW）。電腦變成王者型態也不乘 QF.KING_BONUS
+        var pow = adv ? 1 : C.pow, hitDmg = Math.max(1, Math.round(d.damage * pow));   // 各級別的倍率（QF.CPU_LV）。電腦變成王者型態也不乘 QF.KING_BONUS
         verdict.className = 'verdict ok';
-        verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + CPU_NAME[cfg.cpu] + ' ×' + pow : '') + gearNote(i, crit);
+        verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + C.name + ' ×' + pow : '') + gearNote(i, crit);
         updateHud();
         await wait(450);
         if (kingDue(me)) await kingMorph(i, true);
@@ -13352,7 +13356,7 @@ window.QF = {};
     // 第十版 更新9：電腦選「強悍」「地獄級」時，在電腦那一邊提醒它每一擊的傷害變大
     function powNote(left, player) {
       var x = mode === 'cpu' && !left && !player ? QF.cpuPow(st.options.cpu) : 1;
-      return x > 1 ? h('div.msg.sm.lockmsg', { text: '💥 ' + { hard: '強悍', hell: '地獄級', night: '夢魘級' }[st.options.cpu] + '：電腦每一擊的傷害 ×' + x + (st.options.cpu === 'night' ? '，還會隨機帶武器、盾牌、裝飾品，每一場都不一樣。兌換券要到闖關打敗夢魘級才有，這裡是練習。' : '') }) : null;
+      return x > 1 ? h('div.msg.sm.lockmsg', { text: '💥 ' + (QF.CPU_LV[st.options.cpu] || QF.CPU_LV.normal).name + '：電腦每一擊的傷害 ×' + x + (st.options.cpu === 'night' ? '，還會隨機帶武器、盾牌、裝飾品，每一場都不一樣。兌換券要到闖關打敗夢魘級才有，這裡是練習。' : '') }) : null;
     }
     function go(mic) {
       st.options.last = st.options.last || {};
@@ -13528,7 +13532,7 @@ window.QF = {};
         check('依弱點自動配題（答錯多、答得慢的題組多出一些；又快又對的少出一些）', o.adapt !== false, function (on) { o.adapt = on; QF.save(); })),
       accentBox(o),
       h('div.sub2', { text: '每一回合雙方的血量是 ' + QF.HP + ' 滴；連對 ' + QF.MORPH_AT + ' 題變身成動物型態之後，每一擊爆擊多 ' + Math.round((QF.BEAST_BONUS - 1) * 100) + '%；每答對 3 題攻擊題，下一題答對就是必殺技。這樣配是為了讓孩子每一回合大約答 10 題（正確率高的大約 8 題，正確率低的會多幾題）。' }),
-      h('div.sub2', { text: '電腦對手選「強悍」時，電腦每一擊的傷害是原本的 ' + QF.CPU_POW.hard + ' 倍；選「地獄級」或「夢魘級」是 ' + QF.CPU_POW.hell + ' 倍（溫柔、普通不變），「夢魘級」還會隨機帶武器、盾牌、裝飾品。孩子自己的攻擊力不變，所以對上這幾級，回合會比較快分出勝負。' }),
+      h('div.sub2', { text: '挑戰電腦時，電腦每一擊的傷害以「溫柔」為基準（大約 8～12 滴），其他級別再乘倍率；答錯那一擊就落空。' + Object.keys(QF.CPU_LV).map(function (k) { var c = QF.CPU_LV[k]; return c.name + ' ×' + c.pow + '（答對率 ' + Math.round(c.hit * 100) + '%）'; }).join('、') + '。「夢魘級」還會隨機帶武器、盾牌、裝飾品。孩子自己的攻擊力不變。' }),
       h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各一半。' }),
       h('div.sub2', { text: '時間到了題目不會收走：孩子還是可以繼續作答，只是答對的攻擊力降到最低的 ' + QF.DMG_MIN + ' 滴（必殺技也只乘最低的 ' + QF.SKILL_MIN + ' 倍）。學習紀錄的作答時間最多記到時限為止，超過時限還沒作答的那一段也不算進練習時間（把畫面放著不會累積分鐘數）。口說題時間到之後還可以再按住念一次，那一次沒念對才算答錯。' }),
       h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。在時間內拖到最後一刻才答對時的攻擊力：' }),
