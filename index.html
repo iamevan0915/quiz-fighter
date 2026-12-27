@@ -782,6 +782,9 @@ input.passin { font: inherit; font-size: 24px; font-weight: 900; text-align: cen
 .netcard h3 { font-size: 22px; }
 .netcard > b { font-size: 16px; }
 .roomcode { font-size: clamp(54px, 13vw, 104px); font-weight: 900; line-height: 1.1; letter-spacing: .16em; padding-left: .16em; color: var(--yellow); -webkit-text-stroke: 8px var(--ol); paint-order: stroke fill; -webkit-user-select: text; user-select: text; }
+.roomcode.sm { font-size: 44px; -webkit-text-stroke-width: 6px; }
+.netcard .btn.big:disabled { background: #d9d4f5; color: #8d88b8; }
+.netcard .btn.big.set:disabled { background: var(--green); color: #15132e; }
 input.codein { max-width: 280px; letter-spacing: .3em; }
 .netlink { display: flex; gap: 8px; width: 100%; align-items: center; }
 .netlink input { flex: 1; min-width: 0; font-size: 13px; }
@@ -1143,7 +1146,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '64', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '65', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1284,7 +1287,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(83)';
+  QF.VERSION = '2026.12.27(84)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -15744,44 +15747,34 @@ window.QF = {};
       h('div.dim', { text: '連線對戰只出學校進度的題目，沒有防禦題、道具加成和麥克風題目。' })));
   }
 
-  // 開房間：先選是誰要上場（有設角色密碼的要先輸入）
+  // 開房間：先給邀請連結，再選是誰要上場（第 84 版，家長 2026-12-27：「開房間：先給固定連結，再選角色」）
   function showHost() {
-    var kids = kidsOf(), pick = kids[0], busy = false;
-    var who = h('div.fname', { text: QF.fighterName(pick.fighter) }), note = h('div.msg');
+    var kids = kidsOf(), busy = false, note = h('div.msg');
     // 家長 2026-12-26：「開啟房間者，可以選擇開啟固定邀請連結與觀賽者，或是本次開啟房間使用隨機連結，給不熟悉的朋友。」
     // 第 82 版（家長 2026-12-27：「點固定連結或隨機，剪貼簿會直接複製好連結」）：點哪一種就直接開房間，連結同時放進剪貼簿，不用再按「開房間」和「複製」
     var kindA = h('button.btn.big.cyan', { text: '🔗 固定連結（可以觀賽）', onclick: function () { go(true); } });
     var kindB = h('button.btn.big', { text: '🎲 這次用隨機連結', onclick: function () { go(false); } });
     function go(fixed) {
       if (busy) return;
-      if (!hostSets(pick).length) { note.textContent = '這位玩家沒有學校進度的題組可以出，請先到「家長設定 → 題庫」看一下。'; return; }
-      QF.needPin([pick], function () {
-        busy = true; note.textContent = '開房間中…';
-        var fix = fixed ? roomKey(pick) : '', give, copied;
-        // 剪貼簿只認「手指剛點下去」的那一刻（iPad 尤其嚴格），所以現在就先跟它要，連結晚一點再給：固定連結馬上就有，隨機連結要等房號
-        if (ownExec() && QF.cloudKey && QF.cloudKey()) copied = copySoon(fix ? Promise.resolve(inviteLink('f' + fix)) : new Promise(function (ok, no) { give = function (code) { if (code) ok(inviteLink(code)); else no(new Error('no room')); }; }));
-        rpc(null, { act: 'new', key: QF.cloudKey ? QF.cloudKey() : '', fix: fix, cfg: { v: 1, host: me, watch: fixed } }).then(function (res) {
-          busy = false;
-          var good = res && res.ok && /^\d{5}$/.test(String(res.code));
-          if (give) give(good && res.locked ? String(res.code) : '');
-          if (good) { showRoom(pick, String(res.code), !!res.locked, fix, copied); return; }
-          note.textContent = res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
-        }, function () { busy = false; if (give) give(''); note.textContent = '連不上雲端，請檢查網路後再試。'; });
-      });
+      busy = true; note.textContent = '開房間中…';
+      var fix = fixed ? houseKey(kids) : '', give, copied;
+      // 剪貼簿只認「手指剛點下去」的那一刻（iPad 尤其嚴格），所以現在就先跟它要，連結晚一點再給：固定連結馬上就有，隨機連結要等房號
+      if (ownExec() && QF.cloudKey && QF.cloudKey()) copied = copySoon(fix ? Promise.resolve(inviteLink('f' + fix)) : new Promise(function (ok, no) { give = function (code) { if (code) ok(inviteLink(code)); else no(new Error('no room')); }; }));
+      rpc(null, { act: 'new', key: QF.cloudKey ? QF.cloudKey() : '', fix: fix, more: fixed ? kids.map(function (p) { return p.room || ''; }).filter(Boolean) : [], cfg: { v: 1, host: me, watch: fixed } }).then(function (res) {
+        busy = false;
+        var good = res && res.ok && /^\d{5}$/.test(String(res.code));
+        if (give) give(good && res.locked ? String(res.code) : '');
+        if (good) { showRoom(kids, String(res.code), !!res.locked, fix, copied); return; }
+        note.textContent = res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
+      }, function () { busy = false; if (give) give(''); note.textContent = '連不上雲端，請檢查網路後再試。'; });
     }
     QF.show(h('div.screen.netlobby',
       topbar('🏠 開房間', showLobby),
       h('div.card.netcard',
-        h('b', { text: '誰要上場？' }),
-        faces(kids.map(function (p) { return p.fighter; }), pick.fighter, function (id) {
-          pick = kids.filter(function (p) { return p.fighter === id; })[0];
-          who.textContent = QF.fighterName(id); note.textContent = '';
-        }, true),
-        who,
-        h('div.dim', { text: '題目出這位玩家勾選的學校題組，作答照常記進他的學習紀錄。' }),
-        h('b', { text: '點一種邀請連結，就會開房間並複製好連結' }),
+        h('b', { text: '① 先選一種邀請連結' }),
+        h('div.dim', { text: '點一下就會開好房間、複製好連結，馬上可以貼給對方。角色等一下再選。' }),
         h('div.netkinds', kindA, kindB), note,
-        h('div.dim', { text: '🔗 固定連結：這位玩家每次開房間都是同一條，給熟的同學存起來就好。第二個進來的人是挑戰者，之後進來的人都是觀賽者。' }),
+        h('div.dim', { text: '🔗 固定連結：每次開房間都是同一條，給熟的同學存起來就好。第二個進來的人是挑戰者，之後進來的人都是觀賽者。' }),
         h('div.dim', { text: '🎲 隨機連結：只有這一次能用，適合給不熟的朋友。只能一個人加入，不能觀賽。' }))));
   }
   // 給同學的邀請連結：tok＝'f'＋固定代號，或這一次的房號
@@ -15807,7 +15800,7 @@ window.QF = {};
     } catch (e) { /* 舊的瀏覽器：等拿到文字再複製 */ }
     return later();
   }
-  // 固定邀請連結用的代號：每位玩家一個，第一次用到的時候產生，跟著玩家設定一起存（各台裝置同步之後是同一個）
+  // 固定邀請連結用的代號：第一次用到的時候產生，跟著玩家設定一起存（各台裝置同步之後是同一個）
   function roomKey(p) {
     if (!/^[a-z0-9]{12}$/.test(String(p.room || ''))) {
       var a = new Uint8Array(12), s = '';
@@ -15819,39 +15812,56 @@ window.QF = {};
     return p.room;
   }
 
-  // 房間開好了：秀出房號，等人加入。locked＝後端回報「有設通關密語」，這時才給邀請連結
+  // 固定邀請連結：全家共用一條（第 84 版起，連結要在選角色之前就給得出去）。以前是每位玩家各一條，
+  // 已經給出去的舊連結也要繼續能用，所以開房間時把大家的代號都登記到這一間（後端 roomNew_ 的 more）。
+  function houseKey(kids) { return roomKey(kids.filter(function (p) { return /^[a-z0-9]{12}$/.test(String(p.room || '')); })[0] || kids[0]); }
+
+  // 房間開好了：連結已經給出去，一邊等人加入、一邊選角色；兩邊都好了就自動開打。
+  // locked＝後端回報「有設通關密語」，這時才給邀請連結
   // fix＝固定邀請連結的代號（有的話連結用它，沒有就用這一次的房號）
   // done＝開房間時已經先複製了（Promise，有沒有成功）
-  function showRoom(player, code, locked, fix, done) {
-    var conn = open(code, null, true), handed = false, joins = [], left = {};
+  function showRoom(kids, code, locked, fix, done) {
+    var conn = open(code, null, true), handed = false, joins = [], left = {}, player = null, set = false, met = '';
     var exec = ownExec();
-    var status = h('div.msg', { text: '⏳ 等同學加入…' }), share;
+    var status = h('div.msg'), share;
     if (locked && exec) {
       var link = inviteLink(fix ? 'f' + fix : code), copied = h('div.msg');
       var box = h('input', { type: 'text', readonly: 'readonly', value: link, onclick: function () { box.select(); } });
-      share = [h('b', { text: fix ? '給同學的固定邀請連結（每次開房間都是這一條）' : '給同學的邀請連結（只有這一次能用）' }),
+      share = [h('b', { text: '① ' + (fix ? '給同學的固定邀請連結（每次開房間都是這一條）' : '給同學的邀請連結（只有這一次能用）') }),
         h('div.netlink', box, h('button.btn', { text: '複製', onclick: function () {
           copyNow(link).then(function (ok) { copied.textContent = ok ? '✔ 已經複製了，貼給同學就可以。' : '這台裝置不能自動複製：請長按上面的連結，自己複製。'; });
         } })),
-        copied,
-        h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' +
-          (fix ? '第二個進來的人是挑戰者，之後進來的人都是觀賽者；房間沒開的時候，連結進不來。' : '') })];
+        copied];
       if (done) done.then(function (ok) { copied.textContent = ok ? '✔ 連結已經複製好了，直接貼給同學就可以。' : '這台裝置沒辦法自動複製，請按「複製」。'; });
     } else if (locked) {
-      share = h('div.dim', { text: '這個版本的遊戲不知道自己的雲端網址，沒辦法產生給同學的連結；家裡的另一台裝置可以直接輸入房號加入。' });
+      share = h('div.dim', { text: '這個版本的遊戲不知道自己的雲端網址，沒辦法產生給同學的連結。' });
     } else {
-      share = h('div.dim', { text: '還沒設定通關密語，為了保護家裡的學習紀錄，暫時不能產生給同學的連結；家裡的另一台裝置可以直接輸入房號加入。' });
+      share = h('div.dim', { text: '還沒設定通關密語，為了保護家裡的學習紀錄，暫時不能產生給同學的連結。' });
     }
-    conn.onEvent = function (from, d) {
-      if (d.t === 'join') joins.push({ from: from, d: d });
-      else if (d.t === 'bye') left[from] = true;
-    };
-    // 收完一批再決定：第一個加入、而且沒有馬上又離開的人就是對手，之後的不理
-    conn.onBatch = function () {
-      if (handed) return;
-      var j = joins.filter(function (x) { return !left[x.from]; })[0];
-      joins = [];
-      if (!j) return;
+
+    // ② 選角色：點頭像＝選，按下面的按鈕＝準備好了（有設角色密碼的這時候才輸入）
+    var who = h('div.fname', { text: '還沒選角色' }), ready = h('button.btn.big.pink', { text: '先選一個角色', disabled: true, onclick: function () {
+      if (!player || set || handed) return;
+      if (!hostSets(player).length) { status.textContent = '這位玩家沒有學校進度的題組可以出，請先到「家長設定 → 題庫」看一下。'; return; }
+      var p = player;
+      QF.needPin([p], function () { if (handed || player !== p) return; set = true; paint(); check(); });
+    } });
+    // 第一個加入、而且還沒離開的人就是對手。他重新整理過會用新的身分再加入一次（舊的那個來不及說再見），所以同一個暱稱要認最後那一個
+    function rival() {
+      var on = joins.filter(function (x) { return !left[x.from]; }), a = on[0];
+      return a ? on.filter(function (x) { return cleanName(x.d.name) === cleanName(a.d.name); }).pop() : null;
+    }
+    function paint() {
+      var j = rival(), name = j ? cleanName(j.d.name) || '同學' : '';
+      if (name && name !== met) QF.sfx('ok');
+      met = name;
+      status.textContent = j ? (set ? '🎉 「' + name + '」進來了，準備開打！' : '🎉 「' + name + '」已經進來了，選好角色就開打！') : set ? '⏳ 你準備好了，等同學加入就會自動開打…' : '⏳ 等同學加入…這時候可以先選角色。';
+      ready.disabled = !player || set; ready.classList.toggle('set', set);
+      ready.textContent = set ? '✔ 準備好了' : player ? '用「' + QF.fighterName(player.fighter) + '」上場' : '先選一個角色';
+    }
+    function check() {
+      var j = rival();
+      if (handed || !set || !j) return;
       handed = true;
       var sets = hostSets(player);
       var st = { t: 'start', to: j.from, a: { name: QF.fighterName(player.fighter), f: player.fighter }, b: side(j.d, '同學'),
@@ -15861,17 +15871,29 @@ window.QF = {};
       conn.api.send(st);
       if (j.d.ver !== QF.VERSION) QF.toast('兩邊的遊戲版本不一樣，畫面可能會對不起來。打完這一場之後，請兩邊都重新整理網頁。');
       begin(conn, 0, { player: player, sets: sets }, st);
+    }
+    conn.onEvent = function (from, d) {
+      if (d.t === 'join') joins.push({ from: from, d: d });
+      else if (d.t === 'bye') left[from] = true;
     };
+    conn.onBatch = function () { if (handed) return; paint(); check(); };      // 收完一批再決定（同一批裡可能加入之後馬上又離開）
     conn.api.onGone = function () { if (!handed) status.textContent = '這個房間已經關了，請回上一頁重新開一間。'; };
     QF.show(h('div.screen.netlobby',
       topbar('🏠 房間開好了', showLobby),
+      h('div.card.netcard.wide', share, h('div.dim', { text: '家裡的另一台裝置：按「加入房間」，輸入這個房號' }), h('div.roomcode.sm', { text: code })),
       h('div.card.netcard.wide',
-        h('div.dim', { text: '房號' }),
-        h('div.roomcode', { text: code }),
-        status,
-        h('div.dim', { text: QF.fighterName(player.fighter) + ' 已經準備好了。同學加入之後會自動開打。' })),
-      h('div.card.netcard.wide', share)),
+        h('b', { text: (locked && exec ? '② ' : '') + '誰要上場？' }), status,
+        faces(kids.map(function (p) { return p.fighter; }), null, function (id) {
+          if (handed) return;
+          player = kids.filter(function (p) { return p.fighter === id; })[0]; set = false;
+          who.textContent = QF.fighterName(id); paint();
+        }, true),
+        who, ready,
+        h('div.dim', { text: '題目出這位玩家勾選的學校題組，作答照常記進他的學習紀錄。' })),
+      locked && exec ? h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' +
+        (fix ? '第二個進來的人是挑戰者，之後進來的人都是觀賽者；房間沒開的時候，連結進不來。' : '') }) : null),
       function () { if (!handed) conn.api.close(); });
+    paint();
     conn.start();
   }
 
