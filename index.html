@@ -113,7 +113,7 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .whose { display: flex; gap: 8px; margin-left: auto; }
 .wardcols { display: flex; flex-wrap: wrap; gap: 16px; width: 100%; max-width: 1000px; align-items: flex-start; justify-content: center; }
 .wardleft { flex: 0 0 300px; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 3px solid var(--ol); border-radius: 20px; padding: 14px; }
-.wardprev { height: clamp(180px, 34vh, 290px); aspect-ratio: 240 / 290; }
+.wardprev { position: relative; isolation: isolate; height: clamp(180px, 34vh, 290px); aspect-ratio: 240 / 290; }
 .wardright { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .todaygift { width: 100%; gap: 8px; }
 .giftrow { display: flex; gap: 10px; align-items: center; }
@@ -1017,10 +1017,11 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .place { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; padding: 3px 14px; border-radius: 999px; background: rgba(21, 19, 46, .72); color: #fff; font-weight: 800; font-size: clamp(13px, 1.7vw, 18px); white-space: nowrap; pointer-events: none; animation: placeout .8s 6s forwards; }
 @keyframes placeout { to { opacity: 0; } }
 .guesttag { align-self: center; padding: 5px 16px; border-radius: 999px; border: 2px solid var(--yellow); color: var(--yellow); font-weight: 800; font-size: 15px; text-align: center; }      /* 第 75 版：訪客版標示放在角色上面 */
-/* 第 76 版：特殊功能道具（史詩級紫、傳說級金）。pwbox＝情緒貼圖那一排後面的小圖（按一下開關、按住看說明）；pwsat＝開啟後繞著角色飛的衛星；pwinfo＝說明；pwsay＝一句提示 */
+/* 第 76 版：特殊功能道具（史詩級紫、傳說級金）。pwbox＝憤怒貼圖下面的小圖（按一下開關、按住看說明）；pwsat＝開啟後繞著角色飛的衛星；pwinfo＝說明；pwsay＝一句提示 */
 .emobar.haspw { z-index: 6; }
 .emobar.e1.haspw { flex-direction: row-reverse; }
-.emobar .pwbox { --rc: #b06cff; position: relative; width: 50px; height: 50px; margin: -4px 10px 0; }
+.emobar .pwbox { --rc: #b06cff; position: absolute; top: 48px; left: 0; width: 50px; height: 50px; }      /* 第 78 版（家長 2026-12-27：「會擋到角色，放在憤怒表情下面」）：貼著畫面最外側，兩邊對稱；說明排在小圖旁邊 */
+.emobar .pwbox.p1 { left: auto; right: 0; }
 .emobar .pwbox.legend { --rc: #ffb52e; }
 .emobar .pwicon { width: 50px; height: 50px; padding: 4px; border-radius: 14px; border: 3px solid var(--rc); background: radial-gradient(circle at 50% 38%, #4a4390, #1c1a44); box-shadow: 0 0 0 2px var(--ol); display: grid; place-items: center; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; animation: pwidle 1.2s ease-in-out infinite alternate; }
 .emobar .pwbox.on .pwicon { background: radial-gradient(circle at 50% 45%, #fff, var(--rc) 78%); box-shadow: 0 0 0 2px var(--ol), 0 0 0 5px #fff, 0 0 18px 7px var(--rc); animation: none; }
@@ -1031,27 +1032,24 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .pwbox.empty .pwimg, .pwbox.empty .pwemoji { filter: grayscale(1); opacity: .5; }
 .pwcount { position: absolute; right: -9px; bottom: -7px; padding: 0 6px; border-radius: 999px; background: var(--rc); color: #15132e; border: 2px solid var(--ol); font-size: 14px; line-height: 1.3; font-weight: 900; pointer-events: none; }
 .pwbox.empty .pwcount { background: #8d88b8; font-size: 11px; }
-.pwsay, .pwinfo { position: absolute; left: 0; top: 62px; border: 2px solid var(--rc); border-radius: 12px; background: rgba(20, 18, 46, .94); color: #fff; font-weight: 800; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s; }
-.pwbox.p1 .pwsay, .pwbox.p1 .pwinfo { left: auto; right: 0; }
+.pwsay, .pwinfo { position: absolute; left: 66px; top: 2px; border: 2px solid var(--rc); border-radius: 12px; background: rgba(20, 18, 46, .94); color: #fff; font-weight: 800; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s; }
+.pwbox.p1 .pwsay, .pwbox.p1 .pwinfo { left: auto; right: 66px; }
 .pwsay { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
 .pwinfo { width: min(260px, 74vw); padding: 8px 12px; font-size: 14px; line-height: 1.45; }
 .pwsay.show, .pwinfo.show { opacity: 1; visibility: visible; }
 .pwinfo b { font-size: 16px; color: var(--rc); margin-right: 6px; }
 .pwinfo .pwleft { margin-top: 3px; color: var(--yellow); }
-@media (max-width: 700px) {      /* 手機直拿：那一排放不下，小圖移到表情符號的下一排，說明排在小圖旁邊 */
-  .emobar .pwbox { position: absolute; top: 42px; left: 0; margin: 0; }
-  .emobar .pwbox.p1 { left: auto; right: 0; }
-  .pwsay, .pwinfo { left: 66px; top: 2px; }
+@media (max-width: 700px) {      /* 手機直拿：表情符號比較小，小圖跟著往上一點；提示太長就換行 */
+  .emobar .pwbox { top: 42px; }
   .pwsay { width: max-content; max-width: calc(50vw - 84px); white-space: normal; line-height: 1.3; }
-  .pwbox.p1 .pwsay, .pwbox.p1 .pwinfo { left: auto; right: 66px; }
 }
 /* 衛星：整個元素和角色的框一樣大，所以位移的百分比＝角色的大小；--sc＝角色的身高倍數（變身長大時軌道跟著變大）。前半圈在角色前面、後半圈在角色後面 */
-.pwsat { --ox: calc(var(--sc, 1) * 47%); --oy: calc(var(--sc, 1) * 13%); --rc: #b06cff; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: 50% calc((1 - var(--sc, 1) * .5) * 100%); animation: pworbit 3.4s linear infinite, pworbitz 3.4s linear infinite; }
+.pwsat { --ox: calc(var(--sc, 1) * 47%); --oy: calc(var(--sc, 1) * 13%); --rc: #b06cff; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: 50% calc((1 - var(--sc, 1) * .5) * 100%); animation: pworbit 2.615s linear infinite, pworbitz 2.615s linear infinite; animation-delay: var(--t0, 0s); }      /* 第 78 版：家長「飛行速度可以再快1.3倍」，一圈 3.4 秒 → 2.615 秒。--t0＝從一圈的哪裡開始飛（道具庫重畫時接著飛，不會跳回起點） */
 .pwsat.legend { --rc: #ffb52e; }
 .pwsat b, .pwsat i { position: absolute; left: 50%; top: calc((1 - var(--sc, 1) * .5) * 100%); transform: translate(-50%, -50%); display: grid; place-items: center; }
 .pwsat b { width: clamp(38px, 27%, 76px); aspect-ratio: 1; filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 11px var(--rc)); }
 .pwsat i { width: 15%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, var(--rc) 40%, transparent 70%); opacity: .8; }
-.pwsat.t1 { animation-delay: -3.22s; } .pwsat.t2 { animation-delay: -3.08s; }
+.pwsat.t1 { animation-delay: calc(var(--t0, 0s) - 2.477s); } .pwsat.t2 { animation-delay: calc(var(--t0, 0s) - 2.369s); }
 .pwsat.t2 i { width: 10%; opacity: .55; }
 @keyframes pworbit { 0% { transform: translate(calc(var(--ox) * 1), calc(var(--oy) * -0.42)) scale(1); filter: brightness(0.86); } 4.17% { transform: translate(calc(var(--ox) * 0.966), calc(var(--oy) * -0.147)) scale(1.052); filter: brightness(0.9); } 8.33% { transform: translate(calc(var(--ox) * 0.866), calc(var(--oy) * 0.136)) scale(1.1); filter: brightness(0.93); } 12.5% { transform: translate(calc(var(--ox) * 0.707), calc(var(--oy) * 0.41)) scale(1.141); filter: brightness(0.96); } 16.67% { transform: translate(calc(var(--ox) * 0.5), calc(var(--oy) * 0.656)) scale(1.173); filter: brightness(0.98); } 20.83% { transform: translate(calc(var(--ox) * 0.259), calc(var(--oy) * 0.857)) scale(1.193); filter: brightness(1); } 25% { transform: translate(calc(var(--ox) * 0), calc(var(--oy) * 1)) scale(1.2); filter: brightness(1); } 29.17% { transform: translate(calc(var(--ox) * -0.259), calc(var(--oy) * 1.075)) scale(1.193); filter: brightness(1); } 33.33% { transform: translate(calc(var(--ox) * -0.5), calc(var(--oy) * 1.076)) scale(1.173); filter: brightness(0.98); } 37.5% { transform: translate(calc(var(--ox) * -0.707), calc(var(--oy) * 1.004)) scale(1.141); filter: brightness(0.96); } 41.67% { transform: translate(calc(var(--ox) * -0.866), calc(var(--oy) * 0.864)) scale(1.1); filter: brightness(0.93); } 45.83% { transform: translate(calc(var(--ox) * -0.966), calc(var(--oy) * 0.665)) scale(1.052); filter: brightness(0.9); } 50% { transform: translate(calc(var(--ox) * -1), calc(var(--oy) * 0.42)) scale(1); filter: brightness(0.86); } 54.17% { transform: translate(calc(var(--ox) * -0.966), calc(var(--oy) * 0.147)) scale(0.948); filter: brightness(0.82); } 58.33% { transform: translate(calc(var(--ox) * -0.866), calc(var(--oy) * -0.136)) scale(0.9); filter: brightness(0.79); } 62.5% { transform: translate(calc(var(--ox) * -0.707), calc(var(--oy) * -0.41)) scale(0.859); filter: brightness(0.76); } 66.67% { transform: translate(calc(var(--ox) * -0.5), calc(var(--oy) * -0.656)) scale(0.827); filter: brightness(0.74); } 70.83% { transform: translate(calc(var(--ox) * -0.259), calc(var(--oy) * -0.857)) scale(0.807); filter: brightness(0.72); } 75% { transform: translate(calc(var(--ox) * 0), calc(var(--oy) * -1)) scale(0.8); filter: brightness(0.72); } 79.17% { transform: translate(calc(var(--ox) * 0.259), calc(var(--oy) * -1.075)) scale(0.807); filter: brightness(0.72); } 83.33% { transform: translate(calc(var(--ox) * 0.5), calc(var(--oy) * -1.076)) scale(0.827); filter: brightness(0.74); } 87.5% { transform: translate(calc(var(--ox) * 0.707), calc(var(--oy) * -1.004)) scale(0.859); filter: brightness(0.76); } 91.67% { transform: translate(calc(var(--ox) * 0.866), calc(var(--oy) * -0.864)) scale(0.9); filter: brightness(0.79); } 95.83% { transform: translate(calc(var(--ox) * 0.966), calc(var(--oy) * -0.665)) scale(0.948); filter: brightness(0.82); } 100% { transform: translate(calc(var(--ox) * 1), calc(var(--oy) * -0.42)) scale(1); filter: brightness(0.86); } }
 @keyframes pworbitz { 0%, 50% { z-index: 3; } 50.01%, 100% { z-index: -1; } }.pwrare { display: inline-block; padding: 0 7px; border-radius: 999px; background: var(--rc, #b06cff); color: #15132e; font-size: 11px; font-weight: 900; line-height: 1.5; }
@@ -1269,7 +1267,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(77)';
+  QF.VERSION = '2026.12.27(78)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7457,7 +7455,7 @@ window.QF = {};
       (QF.itemEarning() ? QF.EVENTS.map(function (e) { return e.name + '（' + md(e.from) + '～' + md(e.to) + '）：當天達標可以挑一件' + nameOf(QF.SETS, e.set) + '。「達標」＝' + ruleText() + '。'; }).join('') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') : '') +
       (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
       '以前拿到、還沒用掉的粉紅色兌換券照樣可以用（' + QF.pickRule() + '）。還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。每週一會上架一套新套裝。' +
-      '⚡ 特殊功能道具（史詩級、傳說級）：' + QF.POWERS.map(function (it) { return it.name + '（' + QF.RARES[it.rare] + '）＝' + QF.powerText(it); }).join('') + '在道具庫裝備，一次只能帶一個，開打後不能換；對戰時小圖在表情符號旁邊，按一下開啟或關閉（開啟時道具會繞著角色飛），按住看說明。發動了才會用掉，用完就消失。連線對戰和陪玩的那一邊不能帶。怎麼拿：' + QF.powerRule();
+      '⚡ 特殊功能道具（史詩級、傳說級）：' + QF.POWERS.map(function (it) { return it.name + '（' + QF.RARES[it.rare] + '）＝' + QF.powerText(it); }).join('') + '在道具庫裝備，一次只能帶一個，開打後不能換；對戰時小圖在憤怒表情下面，按一下開啟或關閉（開啟時道具會繞著角色飛），按住看說明。發動了才會用掉，用完就消失。連線對戰和陪玩的那一邊不能帶。怎麼拿：' + QF.powerRule();
   };
   // ---------- 特殊功能道具（史詩級、傳說級；第 76 版） ----------
   // 家長 2026-12-27：「這兩個等級的道具不需要有穿戴的紙娃娃畫面，但是戰鬥中側邊有小圖顯示目前使用的是哪一個道具即可。長按小圖要能有出現功能說明，小圖旁要註記剩餘次數。
@@ -7468,7 +7466,7 @@ window.QF = {};
   // 紀錄：'🎁⚡<道具代號>' 的答對欄＝拿到幾次、答錯欄＝用掉幾次，兩欄相減＝還剩幾次；用完就從道具庫消失。玩家的 power＝現在裝備哪一個（和 wear 一樣跟著玩家設定同步）。
   QF.RARES = { epic: '史詩級', legend: '傳說級' };
   QF.POWERS = [
-    { id: 'pw-reflect', name: '反射盾', rare: 'epic', act: 'reflect', rate: 0.05, n: 3, refill: true, emoji: '🪞' },
+    { id: 'pw-reflect', name: '反射盾', rare: 'epic', act: 'reflect', rate: 0.2, n: 3, refill: true, emoji: '🪞' },      // 第 78 版：家長「反彈盾調整反彈20%」（原本 5%）
     { id: 'pw-block', name: '堅固防禦盾', rare: 'epic', act: 'block', rate: 0.25, n: 1, emoji: '🛡️' },
     { id: 'pw-amulet', name: '免死金牌', rare: 'legend', act: 'save', n: 1, emoji: '🏅' },
     { id: 'pw-iron', name: '鐵壁防禦盾', rare: 'legend', act: 'block', rate: 0.5, n: 1, emoji: '🏰' }
@@ -7477,7 +7475,7 @@ window.QF = {};
   QF.findPower = function (id) { return QF.POWERS.filter(function (x) { return x.id === id; })[0] || null; };
   // 說明文字從上面的數字算出來：數字改了，道具庫和戰鬥中長按看到的說明會一起變
   QF.powerText = function (it) {
-    if (it.act === 'reflect') return '被打中的時候，把這一擊的 ' + pct(it.rate) + ' 彈回去給對方（最少 1 滴），自己也少扣這麼多。拿到一個可以彈 ' + it.n + ' 下，沒用完的下一場接著用。';
+    if (it.act === 'reflect') return '被打中的時候，把這一擊的 ' + pct(it.rate) + ' 反彈給對方（最少 1 滴），自己照正常扣血。拿到一個可以彈 ' + it.n + ' 下，沒用完的下一場接著用。';
     if (it.act === 'block') return '被打的時候，有 ' + pct(it.rate) + ' 的機會把這一擊整個擋下來，一滴血都不扣。沒擋到不會用掉，擋到一次就用掉了。';
     return '會讓你倒下的那一擊，改成剩下 1 滴血、繼續打。救你 1 次。';
   };
@@ -7584,6 +7582,10 @@ window.QF = {};
       return box;
     }).concat(h('div.giftline', { text: '⚡ 特殊道具：100% 累積 ' + Math.min(g.total, E.total) + '／' + E.total + ' 次、連續 ' + g.streak + '／' + E.streak + ' 次，哪一個先滿就隨機送一個。' }));
   };
+  // 繞著角色飛的衛星（道具本身＋後面兩點光），放進和角色一樣大的框裡；對戰（battle.js 的 powerBox）和道具庫共用
+  QF.powerSat = function (it, t0) {
+    return ['', '.t1', '.t2'].map(function (c) { return h('div.pwsat.' + it.rare + c, { style: t0 ? '--t0:' + t0 : '', html: c ? '<i></i>' : '<b>' + QF.powerIcon(it) + '</b>' }); });
+  };
   // ---------- 「道具庫」畫面 ----------
   QF.showWardrobe = function (pid) {
     QF.lockGear(false);      // 道具庫裡看的是真正穿著的（選角畫面的「對手普通以下先收起來」不帶進來）
@@ -7591,13 +7593,13 @@ window.QF = {};
     if (!kids.length) kids = st.players.slice(0, 2);
     var tester = QF.testerOf ? QF.testerOf(kids) : null;      // 家長的測試角色也可以看自己的道具庫（紀錄和孩子分開）
     if (tester) kids = kids.concat(tester);
-    var p = kids.filter(function (x) { return x.id === pid; })[0] || kids[0], human = false, note = '', arm = null, armAt = 0;
+    var p = kids.filter(function (x) { return x.id === pid; })[0] || kids[0], human = false, note = '', arm = null, armAt = 0, demo = '';      // demo＝還沒有、先看看飛起來樣子的特殊道具
     // 第十版 試穿（家長 2026-12-25：「道具庫第10版可以試穿。」）：還沒拿到的道具點一下，左邊的角色就穿給你看；再點一次脫掉。
     // tryOn＝試穿中的道具（部位 → 道具代號）。只是這個畫面上的預覽：不寫進紀錄、不同步、不能穿去對戰、也沒有攻防加成；
     // 換一位玩家或離開道具庫就清掉。每個部位各試穿一件，所以可以湊一整套來看（「試穿整套」的按鈕就是一次放三件）。
     var tryOn = {};
     function pick(next) {
-      p = next; arm = null; tryOn = {};
+      p = next; arm = null; tryOn = {}; demo = '';
       var g = QF.claimItems(p);
       note = g ? '🎟 多了 ' + g + ' 次挑道具的機會！' : '';
       render();
@@ -7806,6 +7808,8 @@ window.QF = {};
           })));
       });
       // 第 76 版：特殊功能道具（史詩級、傳說級）。不穿在身上；一次只能裝備一個，再點一次就收起來
+      // 第 78 版（家長：「道具庫也要模擬衛星飛行」）：裝備中的（或點了還沒有的那一個）繞著左邊的角色飛
+      var sat = QF.findPower(demo) || (QF.powerLeft(p, p.power) > 0 ? QF.findPower(p.power) : null);
       var pg = QF.powerGoal(p), PE = QF.POWER_EARN;
       var powerShelf = h('div.shelf.pwshelf', h('div.shelfname', { text: '⚡ 特殊功能道具　一次只能帶一個上場' }),
         h('div.goals', bar('💯 正確率 100% 累積 ' + PE.total + ' 次・隨機一個', pg.total / PE.total * 100, false, Math.min(pg.total, PE.total) + '／' + PE.total + ' 次'),
@@ -7814,16 +7818,16 @@ window.QF = {};
         h('div.pwrow', QF.POWERS.map(function (it) {
           var left = QF.powerLeft(p, it.id), on = left > 0 && p.power === it.id;
           return h('button.pwbtn.' + it.rare + (on ? '.on' : '') + (left ? '' : '.nohave'), { title: left ? (on ? '收起來' : '裝備') + it.name : '還沒有' + it.name, onclick: function () {
-            if (!left) { note = '⚡ 還沒有「' + it.name + '」。' + QF.powerRule(); render(); return; }
-            p.power = on ? null : it.id;
-            note = on ? '⚡ 「' + it.name + '」收起來了。' : '⚡ 裝備了「' + it.name + '」！對戰時按一下表情符號旁邊的小圖，它就會繞著你飛、保護你。';
+            if (!left) { demo = demo === it.id ? '' : it.id; note = '⚡ 還沒有「' + it.name + '」' + (demo ? '，先飛給你看看' : '') + '。' + QF.powerRule(); render(); return; }
+            p.power = on ? null : it.id; demo = '';
+            note = on ? '⚡ 「' + it.name + '」收起來了。' : '⚡ 裝備了「' + it.name + '」！對戰時按一下憤怒表情下面的小圖，它就會繞著你飛、保護你。';
             QF.save(); render();
           } },
             h('div.pwpic', { html: QF.powerIcon(it) }),
             h('div.pwtext', h('span.pwrare', { text: QF.RARES[it.rare] }), h('b', { text: (left ? '' : '🔒 ') + it.name }), h('span.pwdesc', { text: QF.powerText(it) }),
               h('span.pwstate', { text: free ? (on ? '✔ 裝備中' : '點一下裝備') + '・測試角色用不完' : left ? (on ? '✔ 裝備中' : '點一下裝備') + '・剩 ' + left + ' 次' : '還沒有' })));
         })),
-        h('div.dim', { text: '在這裡裝備，開打之後就不能換。對戰時按一下表情符號旁邊的小圖才會開啟。沒發動就不會用掉；發動過的就算中途離開也算用掉，用完就會消失。連線對戰為了公平，不能帶。' }));
+        h('div.dim', { text: '在這裡裝備，開打之後就不能換。對戰時按一下憤怒表情下面的小圖才會開啟。沒發動就不會用掉；發動過的就算中途離開也算用掉，用完就會消失。連線對戰為了公平，不能帶。' }));
       QF.show(h('div.screen.wardrobe' + (tryBar ? '.hastry' : ''),
         h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { QF.showTitle(); } }), h('h2', { text: '🎒 道具庫' }),
           kids.length > 1 ? h('div.whose', kids.map(function (k) {
@@ -7833,7 +7837,7 @@ window.QF = {};
         QF.cloudWarn ? QF.cloudWarn() : null,
         h('div.wardcols',
           h('div.wardleft',
-            h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) })),
+            h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) }), sat ? QF.powerSat(sat, -(Date.now() % 2615) + 'ms') : null),
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center' }, h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }), wearingAny() ? h('button.btn.sm', { html: STRIP_ICON + '全部脫掉', title: '一鍵脫掉身上所有裝備（道具都還在）', onclick: stripAll }) : null),
             tryCard,
@@ -9943,7 +9947,7 @@ window.QF = {};
     // ---------- 特殊功能道具的小圖（第 76 版） ----------
     // 家長 2026-12-27：「戰鬥中側邊有小圖顯示目前使用的是哪一個道具即可。長按小圖要能有出現功能說明，小圖旁要註記剩餘次數。可於戰鬥中開啟或關閉。」
     //   接著：「史詩/傳說級道具可以像表情符號的位置一樣顯示（短案是開啟，長按會說明），但要有點區別，開啟後該道具會像衛星一樣在角色周圍環繞飛行保護角色」
-    //   所以接在情緒貼圖那一排的後面（手機太窄，放在下一排）；方框、稀有度的顏色、次數和表情符號區別。開打時是關的，按一下才開。
+    //   所以跟情緒貼圖放在一起。第 78 版（家長：「會擋到角色，放在憤怒表情下面」）：放在最外側那一顆（憤怒）的下面；方框、稀有度的顏色、次數和表情符號區別。開打時是關的，按一下才開。
     function powerBox(s) {
       var P = s.pw, it = P.it, timer = 0, hide = 0, noteT = 0, held = false, sat = null;
       var cnt = h('span.pwcount'), say = h('div.pwsay'), info = h('div.pwinfo');
@@ -9961,7 +9965,7 @@ window.QF = {};
         cnt.textContent = P.left ? '×' + P.left : '用完'; cnt.title = '還可以用 ' + P.left + ' 次';
         pic.setAttribute('aria-pressed', String(on)); pic.setAttribute('aria-label', it.name + (on ? '，開啟中' : '，沒有開') + '，還可以用 ' + P.left + ' 次');
         // 衛星：放在角色那一層裡面，出招衝出去、被打退、變身長大都跟著走（樣式在 style.css 的 .pwsat；三個＝道具本身和後面兩點光）
-        if (on && !sat) { sat = ['', '.t1', '.t2'].map(function (c) { return h('div.pwsat.' + it.rare + c, { html: c ? '<i></i>' : '<b>' + QF.powerIcon(it) + '</b>' }); }); sat.forEach(function (e) { F[s.i].appendChild(e); }); }
+        if (on && !sat) { sat = QF.powerSat(it); sat.forEach(function (e) { F[s.i].appendChild(e); }); }
         else if (!on && sat) { sat.forEach(function (e) { e.remove(); }); sat = null; }
       };
       function open() {
@@ -12340,9 +12344,9 @@ window.QF = {};
         if (Math.random() >= it.rate) { P.say('這次沒擋到'); return g; }
         out.dmg = 0; out.kind = 'perfect'; out.pw.word = it.name + '擋下來了！';
       } else if (it.act === 'reflect') {
-        var back = Math.min(Math.max(1, Math.round(g.dmg * it.rate)), S[1 - di].hp - 1, g.dmg - 1);
+        var back = Math.min(Math.max(1, Math.round(g.dmg * it.rate)), S[1 - di].hp - 1);      // 第 78 版（家長：「自己扣的血正常扣，只會多反彈」）：自己不會少扣
         if (g.kind || g.dmg >= d.hp || back < 1) return g;
-        out.dmg = g.dmg - back; out.pw.back = back; out.pw.word = '反彈！';
+        out.pw.back = back; out.pw.word = '反彈！';
       } else if (it.act === 'save') {
         if (g.dmg < d.hp) return g;
         out.dmg = d.hp - 1; out.pw.word = it.name + '！保住 1 滴血';
