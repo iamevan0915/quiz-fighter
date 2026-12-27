@@ -347,7 +347,17 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.drop.steam { width: 26px; height: 26px; border-color: rgba(21, 19, 46, .25); background: radial-gradient(circle at 40% 35%, #ffffff, #e3f6ff 75%); }
 /* 第 56 版：丟出去的躲避球（battle.js 的 throwBall）。plain＝沒有道具圖時用程式畫的紅球 */
 .afx.ballshot { width: 74px; height: 74px; filter: drop-shadow(0 6px 0 rgba(14, 12, 34, .3)); }
-.afx.ballshot img { width: 100%; height: 100%; display: block; }
+.afx.ballshot img { width: 100%; height: 100%; display: block; object-fit: contain; }
+/* 第 81 版：會射東西的道具（battle.js 的 SHOTS）——泡泡、彈弓的石頭、各種球；肩膀上飄著的小夥伴（art.js 的 perch float） */
+.afx.drop.bubble { width: 30px; height: 30px; border: 2px solid rgba(255, 255, 255, .85); background: radial-gradient(circle at 32% 28%, #ffffff 0 12%, rgba(191, 239, 255, .55) 30%, rgba(255, 193, 220, .45) 75%); }
+.afx.pellet { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ol); }
+.afx.pellet.stone { width: 30px; height: 28px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 35% 30%, #d8cbb8, #8c7f6a 70%); }
+.afx.pellet.tennis { background: radial-gradient(circle at -10% 50%, transparent 0 46%, #fff 47% 54%, transparent 55%), radial-gradient(circle at 110% 50%, transparent 0 46%, #fff 47% 54%, transparent 55%), #c9e23a; }
+.afx.pellet.pingpong { width: 28px; height: 28px; background: radial-gradient(circle at 35% 30%, #ffffff, #ffcf8a 75%); }
+.afx.pellet.golf { width: 28px; height: 28px; background: radial-gradient(circle, #d9dde6 22%, transparent 24%) 0 0 / 8px 8px, #ffffff; }
+.afx.pellet.puck { width: 42px; height: 20px; border-radius: 10px; background: linear-gradient(#5a5f70, #2b2e3a); }
+.fsvg .g-float { animation: gfloat 2.4s ease-in-out infinite; }
+@keyframes gfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 /* 第 58 版：猴王的伸長棍（紅棍金頭）、吸血鬼蝙蝠的小蝙蝠、分次扣血的小數字 */
 /* 第 59 版（家長 2026-12-27：「放大招的金箍棒不夠精緻不夠帥」）：紅漆棍身（上亮下暗）＋兩端各一段刻了三道箍的金頭、整根帶金光、一道反光來回掃過；
    huge＝大絕招變大的那一根：金光更強、棍身多一層金色菱格紋 */
@@ -1267,7 +1277,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(80)';
+  QF.VERSION = '2026.12.27(81)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7476,15 +7486,15 @@ window.QF = {};
   // 家長 2026-12-27：「這兩個等級的道具不需要有穿戴的紙娃娃畫面，但是戰鬥中側邊有小圖顯示目前使用的是哪一個道具即可。長按小圖要能有出現功能說明，小圖旁要註記剩餘次數。
   //   可於戰鬥中開啟或關閉。請製作開關鈕。可於道具庫裝備，戰鬥開始後不可更換。只能同時使用一個史詩級或傳說級道具。戰鬥中沒使用到就不會消耗。若已使用中途離開，也算消耗。
   //   每個史詩級道具非永久，只要消耗就會消失。」
-  //   act＝效果：reflect 把這一擊的 rate 彈回去｜block 有 rate 的機率把這一擊整個擋下｜save 會倒下的那一擊改成剩 1 滴（效果在 battle.js 的 pwGuard）
+  //   act＝效果：reflect 把這一擊的 rate 彈回去｜block 有 rate 的機率把這一擊整個擋下｜half 一定擋下這一擊的 rate（不看機率）｜save 會倒下的那一擊改成剩 1 滴（效果在 battle.js 的 pwGuard）
   //   n＝拿到一次有幾次可以用、refill＝還有剩的時候可不可以再拿來補充次數（false＝不可重複取得）
   // 紀錄：'🎁⚡<道具代號>' 的答對欄＝拿到幾次、答錯欄＝用掉幾次，兩欄相減＝還剩幾次；用完就從道具庫消失。玩家的 power＝現在裝備哪一個（和 wear 一樣跟著玩家設定同步）。
   QF.RARES = { epic: '史詩級', legend: '傳說級' };
   QF.POWERS = [
     { id: 'pw-reflect', name: '反射盾', rare: 'epic', act: 'reflect', rate: 0.2, n: 3, refill: true, emoji: '🪞' },      // 第 78 版：家長「反彈盾調整反彈20%」（原本 5%）
-    { id: 'pw-block', name: '堅固防禦盾', rare: 'epic', act: 'block', rate: 0.25, n: 1, emoji: '🛡️' },
+    { id: 'pw-block', name: '堅固防禦盾', rare: 'epic', act: 'block', rate: 0.3, n: 1, emoji: '🛡️' },      // 第 81 版：家長「堅固可以把機率從25%提升到30%」
     { id: 'pw-amulet', name: '免死金牌', rare: 'legend', act: 'save', n: 1, emoji: '🏅' },
-    { id: 'pw-iron', name: '鐵壁防禦盾', rare: 'legend', act: 'block', rate: 0.5, n: 1, emoji: '🏰' }
+    { id: 'pw-iron', name: '鐵壁防禦盾', rare: 'legend', act: 'half', rate: 0.5, n: 1, emoji: '🏰' }      // 第 81 版：家長「鐵壁則不是機率50%，是必然能擋下50%的傷害值」
   ];
   var PWK = '🎁⚡';
   QF.findPower = function (id) { return QF.POWERS.filter(function (x) { return x.id === id; })[0] || null; };
@@ -7492,6 +7502,7 @@ window.QF = {};
   QF.powerText = function (it) {
     if (it.act === 'reflect') return '被打中的時候，把這一擊的 ' + pct(it.rate) + ' 反彈給對方（最少 1 滴），自己照正常扣血。拿到一個可以彈 ' + it.n + ' 下，沒用完的下一場接著用。';
     if (it.act === 'block') return '被打的時候，有 ' + pct(it.rate) + ' 的機會把這一擊整個擋下來，一滴血都不扣。沒擋到不會用掉，擋到一次就用掉了。';
+    if (it.act === 'half') return '被打的時候，一定會擋下這一擊 ' + pct(it.rate) + ' 的傷害值，不用看運氣。擋一次就用掉了，可以等對手放大招之前再開。';
     return '會讓你倒下的那一擊，改成剩下 1 滴血、繼續打。救你 1 次。';
   };
   QF.powerIcon = function (it) {
@@ -9225,7 +9236,8 @@ window.QF = {};
       }
       if (f.g) {
         var c = at(f.g);
-        o += '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + f.c + '" stop-opacity=".85"/><stop offset=".5" stop-color="' + f.c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + f.c + '" stop-opacity="0"/></radialGradient>' +
+        o += '<circle class="a-mz" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="3" fill="none"/>' +      // 第 81 版：杖頭、槍口的位置放一個看不見的圓，battle.js 射出去的東西從這裡飛出去
+          '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + f.c + '" stop-opacity=".85"/><stop offset=".5" stop-color="' + f.c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + f.c + '" stop-opacity="0"/></radialGradient>' +
           '<circle class="wfx-glow" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (f.g[2] * gh).toFixed(1) + '" fill="url(#' + id + ')"/>';
       }
       var n = f.s.length, parts = f.s.map(function (q, i) {
@@ -9355,6 +9367,11 @@ window.QF = {};
           put(g, hx - Math.sin(r) * tp * d - 0.04 * d * (p.flip ? -1 : 1), hy + Math.cos(r) * tp * d, g.w * d * ad, an.hd[3] * (g.lean == null ? 1 : g.lean)) + '</g>';
       }
       var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * (an.nl || 0.46) * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * (an.nl || 0.46) * d;
+      // perch＝坐在肩膀上的小夥伴（第 81 版，js\items-more.js）：背後那一側的肩膀，畫在身體和頭的前面，臉不會被擋到。g.w＝寬是幾個 U、g.out＝離脖子幾個 U、g.down＝往下幾個 U；float＝飄著的，慢慢上下浮
+      if (g.perch) {
+        var pu = Math.min(0.8 * d, 0.33 * (y + h - ny)), side = p.flip ? 1 : -1, sx = nx + side * Math.max((g.out || 1) * pu, 0.42 * d), sy = ny + (g.down == null ? 0.22 : g.down) * pu;
+        return '<g' + (g.float ? ' class="g-float"' : '') + '>' + put(g, sx, sy, g.w * pu, 0) + '</g>';
+      }
       // 背後的東西（披風、翅膀）在大人比例的角色身上用 0.8 個頭寬會太小，放寬到 1.05 個頭寬
       var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body) * (!g.back && an.nw || 1), dn = g.cape ? 0.6 * U : (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
       var fit = g.cape ? Math.min(1, (0.93 * body - dn) / ((1 - g.ay) * g.w * U / g.a)) : 1;      // 披風的下襬最低到腳踝，不拖到地板下面；縮小的時候多往背後移一點，外緣才不會整個躲到身體後面
@@ -9474,6 +9491,129 @@ window.QF = {};
   var st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — items-more.js：額外道具第 7～12 批（每批 4 把武器、4 面盾牌、4 件裝飾品；排在 art.js 之後載入）
+   前六批分散在 items.js（道具）、art.js 的 GEAR（圖和握點）、battle.js 的 ELEM（打中的特效）三個地方；這六批全部寫在這一個檔，一件一行：
+     代號、名稱、招式（type）、打中時噴什麼（elem，battle.js 的 ELFX）、飛出去的東西（shot，battle.js 的 SHOTS）、圖怎麼貼（和 GEAR 一樣的寫法）。
+   a（圖寬÷圖高）是 0 的＝圖還沒畫好，這一件先不登記，道具庫和抽獎都不會出現。
+   全部是原創造型。背包類的裝飾品照 家長 的要求不做：龜殼背包 → 精靈葉翼、降落傘包 → 彩色氣球束、氧氣瓶 → 黃銅齒輪光環。 */
+(function (QF) {
+  'use strict';
+  if (!QF.ART || !QF.ART.gear || QF.findItem('wp-bamboo')) return;      // 同一頁不小心載入兩次也不會重複加
+  var D = QF.draw, P = D.P, L = D.L, C = D.C, G = QF.ART.gear;
+
+  // ---------- 圖載不到時的備用畫法（平常看不到：穿在身上和道具庫都用圖） ----------
+  var WEAPON = {
+    sword: function (c) { return P('M-7,-14 L-9,-78 L0,-92 L9,-78 L7,-14 Z', c) + P('M-16,-16 L16,-16 L16,-8 L-16,-8 Z', '#ffd23f') + P('M-4,-8 L4,-8 L4,12 L-4,12 Z', '#8a5a2b'); },
+    staff: function (c) { return L('M0,12 L0,-62', '#2b2230', 11) + L('M0,12 L0,-62', '#a8703a', 5) + C(0, -74, 13, c); },
+    spear: function (c) { return L('M0,20 L0,-66', '#2b2230', 11) + L('M0,20 L0,-66', '#a8703a', 5) + P('M-12,-62 L0,-96 L12,-62 Z', c); },
+    hammer: function (c) { return L('M0,12 L0,-52', '#2b2230', 11) + L('M0,12 L0,-52', '#a8703a', 5) + P('M-24,-84 L24,-84 L24,-52 L-24,-52 Z', c); }
+  };
+  WEAPON.blade = WEAPON.sword; WEAPON.axe = WEAPON.hammer; WEAPON.ball = WEAPON.bow = WEAPON.staff;
+  function shieldArt(c) { return function () { return C(58, 180, 27, c) + C(58, 180, 15, '#fff6d8'); }; }
+  function backArt(c) { return function () { return P('M92,146 L116,146 L160,236 L48,236 Z', c); }; }
+  function neckArt(c) { return function () { return L('M86,140 Q104,176 122,140', c, 5) + C(104, 168, 9, c); }; }
+  function petArt(c) { return function () { return C(64, 132, 15, c) + C(69, 128, 2.6, '#2b2230', true); }; }
+
+  // ---------- 登記一件 ----------
+  function add(id, cat, name, g, art, extra) {
+    if (!g.a) return;
+    g.f = 'item-' + id; g.icon = true;
+    G[id] = g;
+    var it = { id: id, cat: cat, name: name, art: art }, k;
+    for (k in extra) it[k] = extra[k];
+    QF.ITEMS.push(it);
+  }
+  // 武器：type＝招式、elem＝打中的特效；g.fx.c 同時是備用圖的顏色
+  function W(id, name, type, elem, g, shot) { add('wp-' + id, 'weapon', name, g, { weapon: function () { return WEAPON[type](g.fx.c); } }, shot ? { type: type, elem: elem, shot: shot } : { type: type, elem: elem }); }
+  function H(id, name, col, g) { if (g.ax == null) { g.ax = 0.5; g.ay = 0.5; } add('sh-' + id, 'shield', name, g, { shield: shieldArt(col) }); }
+  // 裝飾品四種掛法：披風、翅膀（或背後的大圓環）、掛在脖子上、坐在肩膀上（perch，art.js 的 decoAt）
+  function cape(id, name, col, g) { g.back = g.cape = true; if (!g.w) g.w = 3.2; if (g.out == null) g.out = 0.08; add('deco-' + id, 'deco', name, g, { back: backArt(col) }); }
+  function wing(id, name, col, g) { g.back = true; if (g.down == null) g.down = 0.16; if (g.out == null) g.out = 0.45; if (g.ax == null) g.ax = 0.5; add('deco-' + id, 'deco', name, g, { back: backArt(col) }); }
+  function neck(id, name, col, g) { g.neck = true; if (g.ax == null) g.ax = 0.5; if (g.ay == null) g.ay = 0; g.lean = 0.5; add('deco-' + id, 'deco', name, g, { neck: neckArt(col) }); }
+  function pet(id, name, col, g) { g.perch = true; if (!g.w) g.w = 1.15; add('deco-' + id, 'deco', name, g, { neck: petArt(col) }); }
+
+  // ── 第 7 批（綠色系）
+  W('bamboo', '竹葉劍', 'sword', 'leaf', { a: 0.427, len: 0.70, ax: 0.50, ay: 0.83, fx: { c: '#c4f08a', g: [0.50, 0.30, 0.22], s: [[0.50, 0.03, 0.045], [0.24, 0.30, 0.035], [0.78, 0.44, 0.03]] } });
+  W('root', '樹根木杖', 'staff', 'amber', { a: 0.338, len: 0.78, ax: 0.51, ay: 0.79, fx: { c: '#ffb347', k: '#ffe9a8', g: [0.50, 0.18, 0.20], orbit: 0.16, s: [[0.50, 0.18, 0.04, 'star'], [0.50, 0.18, 0.03, 'star'], [0.50, 0.18, 0.035, 'star']] } });
+  W('watergun', '超級大水槍', 'staff', 'water', { a: 0.471, len: 0.64, ax: 0.42, ay: 0.80, fx: { c: '#7fd6ff', g: [0.32, 0.02, 0.14], s: [[0.32, -0.02, 0.022, 'ember'], [0.44, 0.02, 0.018, 'ember'], [0.20, 0.36, 0.035]] } }, 'water');
+  W('blowpipe', '羽毛吹箭筒', 'staff', 'wind', { a: 0.285, len: 0.80, ax: 0.20, ay: 0.82, fx: { c: '#ffe9a8', g: [0.20, 0.03, 0.12], s: [[0.20, 0.00, 0.04], [0.90, 0.30, 0.03], [0.70, 0.46, 0.03]] } }, 'dart');
+  H('leaf', '大葉子盾', '#6fbf4a', { a: 0.967, sz: 0.37 });
+  H('melon', '西瓜盾', '#ff6b6b', { a: 0.979, sz: 0.36 });
+  H('wreath', '聖誕花圈盾', '#3f9a4a', { a: 0.928, sz: 0.39, ax: 0.5, ay: 0.46 });
+  H('zongzi', '粽子盾', '#7aa84a', { a: 1.021, sz: 0.37, ax: 0.5, ay: 0.55 });
+  cape('leafcape', '樹葉斗篷', '#7a9a3a', { a: 0.934, ax: 0.50, ay: 0.18 });
+  wing('leafwing', '精靈葉翼', '#8fd6a0', { a: 1.155, w: 4.8, ay: 0.58 });
+  pet('babydragon', '肩上小龍', '#5fb36a', { a: 0.721, ax: 0.58, ay: 0.93 });
+  neck('jingle', '聖誕鈴鐺串', '#d23a3a', { a: 0.860, w: 1.00, top: -0.04 });
+  // ── 第 8 批
+  W('biscuit', '餅乾劍', 'sword', 'crumb', { a: 0.304, len: 0.70, ax: 0.50, ay: 0.82, fx: { c: '#ffd9a0', g: [0.50, 0.20, 0.20], s: [[0.50, 0.02, 0.04, 'star'], [0.10, 0.20, 0.03, 'star'], [0.92, 0.34, 0.03, 'star']] } });
+  W('bellhammer', '鈴鐺槌', 'hammer', 'bell', { a: 0.349, len: 0.74, heavy: true, ax: 0.50, ay: 0.80, fx: { c: '#ffd23f', g: [0.50, 0.17, 0.20], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.14, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
+  W('wrench', '齒輪扳手巨槌', 'hammer', 'clang', { a: 0.331, len: 0.78, heavy: true, ax: 0.44, ay: 0.77, fx: { c: '#ffc873', g: [0.62, 0.22, 0.20], s: [[0.20, 0.06, 0.04], [0.96, 0.14, 0.035], [0.70, 0.40, 0.03]] } });
+  W('crescent', '月牙鏟', 'spear', 'moon', { a: 0.348, len: 0.90, heavy: true, ax: 0.50, ay: 0.66, fx: { c: '#ffe9a8', g: [0.50, 0.14, 0.18], s: [[0.20, 0.02, 0.04], [0.80, 0.02, 0.04], [0.50, 0.20, 0.03, 'star']] } });
+  H('bark', '樹皮盾', '#a8703a', { a: 0.992, sz: 0.36 });
+  H('stone', '岩石板盾', '#9aa0a6', { a: 0.888, sz: 0.39, ay: 0.48, ax: 0.5 });
+  H('honey', '蜂巢盾', '#ffb52e', { a: 0.886, sz: 0.38 });
+  H('spike', '黑鐵鉚釘盾', '#4a4e57', { a: 1.000, sz: 0.36 });
+  wing('dragonfly', '蜻蜓翅膀', '#9fe0ff', { a: 1.953, w: 5.8, ay: 0.55 });
+  wing('paperwing', '紙飛機翼', '#ffffff', { a: 1.818, w: 5.4, ay: 0.70 });
+  wing('balloon', '彩色氣球束', '#ff8fc0', { a: 0.894, w: 3.0, down: 0.16, out: 0.95, ay: 0.90 });
+  wing('gearring', '黃銅齒輪光環', '#d9a441', { a: 1.000, w: 4.4, down: -0.02, out: 0.12, ay: 0.5, lean: 0.6, fx: { c: '#ffb347', k: '#fff3b0', s: [[0.27, 0.07, 0.07, 'star'], [0.93, 0.27, 0.07, 'star'], [0.07, 0.27, 0.07, 'star'], [0.73, 0.07, 0.07, 'star']] } });
+  // ── 第 9 批
+  W('sign', '木製路標牌', 'hammer', 'wood', { a: 0, len: 0.78, heavy: true, ax: 0.50, ay: 0.80, fx: { c: '#ffe08a', g: [0.50, 0.18, 0.22], s: [[0.06, 0.08, 0.035, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.03, 'star']] } });
+  W('flag', '星星旗槍', 'spear', 'star', { a: 0, len: 0.92, heavy: true, ax: 0.20, ay: 0.68, fx: { c: '#ffe066', g: [0.60, 0.18, 0.18], s: [[0.20, 0.01, 0.04], [0.60, 0.16, 0.035, 'star'], [0.95, 0.20, 0.03, 'star']] } });
+  W('book', '魔法書', 'staff', 'page', { a: 0, len: 0.62, ax: 0.50, ay: 0.86, fx: { c: '#b9a6ff', k: '#ffe066', g: [0.50, 0.34, 0.30], orbit: 0.28, s: [[0.50, 0.34, 0.04, 'star'], [0.50, 0.34, 0.03, 'star'], [0.50, 0.34, 0.035, 'star']] } });
+  W('baton', '指揮棒', 'staff', 'music', { a: 0, len: 0.72, ax: 0.50, ay: 0.84, fx: { c: '#ffd23f', k: '#fff6c8', g: [0.50, 0.10, 0.18], orbit: 0.13, s: [[0.50, 0.10, 0.035], [0.50, 0.10, 0.03], [0.50, 0.10, 0.03]] } });
+  H('firering', '火焰環盾', '#ff7a1a', { a: 0, sz: 0.39 });
+  H('water', '水波盾', '#4fb8f0', { a: 0, sz: 0.37 });
+  H('rune', '閃電符文盾', '#6a5acd', { a: 0, sz: 0.38 });
+  H('phase', '月相盾', '#cdbbff', { a: 0, sz: 0.37 });
+  neck('fang', '獠牙項鍊', '#f4ead2', { a: 0, w: 0.85, top: 0.02 });
+  neck('whistle', '哨子', '#4fb8f0', { a: 0, w: 0.62, top: 0.10 });
+  neck('compass', '指南針', '#d9a441', { a: 0, w: 0.62, top: 0.10 });
+  neck('watch', '懷錶', '#ffd23f', { a: 0, w: 0.62, top: 0.10 });
+  // ── 第 10 批
+  W('sling', '彈弓', 'staff', 'rock', { a: 0, len: 0.58, ax: 0.50, ay: 0.82, fx: { c: '#ffd9a0', g: [0.50, 0.16, 0.16], s: [[0.08, 0.06, 0.035], [0.92, 0.06, 0.035], [0.50, 0.24, 0.03]] } }, 'stone');
+  W('boomerang', '迴力鏢', 'ball', 'wind', { a: 0, len: 0.50, small: true, aim: true, thrown: true, ax: 0.50, ay: 0.85, fx: { c: '#9fe0ff', g: [0.50, 0.40, 0.30], s: [[0.10, 0.10, 0.04], [0.92, 0.16, 0.035], [0.50, 0.60, 0.03]] } });
+  W('crossbow', '玩具十字弓', 'staff', 'wind', { a: 0, len: 0.62, ax: 0.50, ay: 0.82, fx: { c: '#ffe9a8', g: [0.50, 0.04, 0.14], s: [[0.50, 0.00, 0.04], [0.06, 0.18, 0.03], [0.94, 0.18, 0.03]] } }, 'arrow');
+  W('bubble', '泡泡槍', 'staff', 'bubble', { a: 0, len: 0.58, ax: 0.50, ay: 0.80, fx: { c: '#ffc1dc', k: '#bfefff', g: [0.50, 0.06, 0.18], s: [[0.40, 0.00, 0.026, 'ember'], [0.66, 0.05, 0.02, 'ember'], [0.20, 0.10, 0.03]] } }, 'bubble');
+  H('circle', '魔法陣盾', '#7fd6ff', { a: 0, sz: 0.38 });
+  H('tiger', '虎紋盾', '#f7a035', { a: 0, sz: 0.38 });
+  H('wolf', '狼頭盾', '#8a97a8', { a: 0, sz: 0.39 });
+  H('antler', '鹿角盾', '#a8703a', { a: 0, sz: 0.42 });
+  neck('starbadge', '星星徽章', '#ffd23f', { a: 0, w: 0.62, top: 0.10 });
+  neck('sheriff', '警長徽章', '#d9a441', { a: 0, w: 0.62, top: 0.10 });
+  neck('heart', '愛心徽章', '#ff6b9d', { a: 0, w: 0.62, top: 0.10 });
+  neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0, w: 0.62, top: 0.10 });
+  // ── 第 11 批
+  W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0, len: 0.76, heavy: true, ax: 0.50, ay: 0.84, fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
+  W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0, len: 0.72, ax: 0.50, ay: 0.82, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
+  W('twinblade', '短雙刀', 'sword', 'metal', { a: 0, len: 0.62, ax: 0.50, ay: 0.80, fx: { c: '#cfe8ff', g: [0.50, 0.26, 0.24], s: [[0.10, 0.06, 0.045], [0.90, 0.06, 0.045], [0.50, 0.36, 0.035]] } });
+  W('toyhammer', '充氣玩具槌', 'hammer', 'squeak', { a: 0, len: 0.76, heavy: true, ax: 0.50, ay: 0.84, fx: { c: '#ffc1dc', k: '#ffe066', g: [0.50, 0.18, 0.24], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.22, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
+  H('shark', '鯊魚齒盾', '#5a9fd6', { a: 0, sz: 0.38 });
+  H('beetle', '獨角仙甲盾', '#6b3f1d', { a: 0, sz: 0.40 });
+  H('umbrella', '雨傘盾', '#ff6b6b', { a: 0, sz: 0.39 });
+  H('traffic', '交通號誌盾', '#3f7fe0', { a: 0, sz: 0.37 });
+  pet('bird', '肩上小鳥', '#7fd6ff', { a: 0, w: 0.95, ax: 0.5, ay: 0.96 });
+  pet('squirrel', '肩上小松鼠', '#c98f52', { a: 0, w: 1.15, ax: 0.5, ay: 0.95 });
+  pet('robot', '肩上小機器人', '#9fb4c8', { a: 0, w: 1.0, ax: 0.5, ay: 0.96 });
+  pet('sprite', '漂浮小精靈', '#ffe066', { a: 0, w: 1.15, ax: 0.5, ay: 0.80, float: true, down: -0.35, out: 1.25 });
+  // ── 第 12 批
+  W('racket', '網球拍', 'staff', 'sport', { a: 0, len: 0.74, ax: 0.50, ay: 0.86, fx: { c: '#e6ff7a', g: [0.50, 0.26, 0.24], s: [[0.08, 0.10, 0.035, 'star'], [0.92, 0.24, 0.035, 'star'], [0.50, 0.00, 0.03, 'star']] } }, 'tennis');
+  W('paddle', '桌球拍', 'staff', 'sport', { a: 0, len: 0.62, ax: 0.50, ay: 0.86, fx: { c: '#ffb3a0', g: [0.50, 0.32, 0.28], s: [[0.06, 0.12, 0.04, 'star'], [0.94, 0.28, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } }, 'pingpong');
+  W('golf', '高爾夫球桿', 'staff', 'sport', { a: 0, len: 0.88, heavy: true, ax: 0.30, ay: 0.86, fx: { c: '#c4f08a', g: [0.60, 0.06, 0.13], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.20, 0.025]] } }, 'golf');
+  W('hockey', '曲棍球桿', 'staff', 'sport', { a: 0, len: 0.88, heavy: true, ax: 0.40, ay: 0.80, fx: { c: '#9fd0ff', g: [0.60, 0.07, 0.14], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.22, 0.025]] } }, 'puck');
+  H('frisbee', '飛盤盾', '#ff8f4a', { a: 0, sz: 0.36 });
+  H('skate', '滑板盾', '#7ddc7a', { a: 0, sz: 0.46 });
+  H('redpack', '紅包盾', '#e5484d', { a: 0, sz: 0.40 });
+  H('mooncake', '月餅盾', '#e0a85a', { a: 0, sz: 0.36 });
+  neck('firecracker', '新年鞭炮串', '#e5484d', { a: 0, w: 1.0, top: -0.04 });
+  cape('batcape', '萬聖蝙蝠披風', '#4a2a6a', { a: 0, w: 3.3, ax: 0.50, ay: 0.18 });
+  neck('lantern', '中秋燈籠', '#ff8f4a', { a: 0, w: 0.70, top: 0.08 });
+  neck('ribbon', '生日彩帶', '#ff8fc0', { a: 0, w: 1.0, top: -0.04 });
 })(window.QF);
 
 </script>
@@ -10915,7 +11055,7 @@ window.QF = {};
       if (km === 'venom') return kingVenom(ai, onImpact, hold, special);
       if (km === 'drum' || km === 'maul') return kingBrute(ai, onImpact, hold, special, km === 'drum');      // 第 67 版：猩猩、熊的蠻力招式
       var wp = fancy && !special ? (wearNow(ai) || {}).weapon : null;      // 看「這一邊」現在手上有沒有武器（被打掉的、電腦借外型的都沒有）
-      if (wp && wp.type) { me.armed = true; me.elem = ELEM[wp.id] || (wp.type === 'bow' || wp.type === 'ball' ? '' : 'metal'); return armed(ai, wp.type, onImpact, hold); }
+      if (wp && wp.type) { me.armed = true; me.elem = wp.elem || ELEM[wp.id] || (wp.type === 'bow' || wp.type === 'ball' ? '' : 'metal'); return armed(ai, wp.type, onImpact, hold); }
       var kind = fancy && (me.beast || special) ? STYLE[id] : null;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
       var dist = Math.max(0, Math.abs(rd.left - ra.left) - ra.width * 0.6) * dir;
@@ -11030,12 +11170,14 @@ window.QF = {};
         var bow = type === 'bow', ball = type === 'ball', pull = 'translateX(' + ((ball ? -26 : -16) * dir) + 'px)';
         if (!bow) swing(ball ? -96 : -52, ball ? 34 : 0, 220, 'ease-out');               // 魔杖：舉起來往前一指；躲避球：手舉高往前甩
         await anim(A, [{ transform: 'translateX(0)' }, { transform: pull }], { duration: bow ? 260 : 220, easing: 'ease-out', fill: 'forwards' });   // 往後一拉（拉弓、集氣）
-        var from = bow ? spot(ai, 228, 166) : spot(ai, 262, 148), to = center(di, 0.5);
+        var from = bow ? spot(ai, 228, 166) : !ball && markAt(ai, '.a-mz') || spot(ai, 262, 148), to = center(di, 0.5);      // 第 81 版：法杖、水槍、吹箭筒從杖頭或槍口射出去（原本從手的前面冒出來）
         if (bow || ball) A.classList.add('shot');               // 箭離弦：弓上那一枝箭不見了，換成飛出去的箭（躲避球：手上那一顆不見了）
-        QF.sfx(bow ? 'twang' : ball ? 'whoosh' : 'sp');
-        if (ball) throwBall(ai, from, to, dir); else shot(bow, from, to, dir);
+        if (bow || ball || !SHOTS[((wearNow(ai) || {}).weapon || {}).shot]) QF.sfx(bow ? 'twang' : ball ? 'whoosh' : 'sp');
+        var wpn = (wearNow(ai) || {}).weapon, sh = wpn && SHOTS[wpn.shot], fly = FLY;      // 第 81 版：水槍噴水、泡泡槍吐泡泡、吹箭、彈弓、球拍……各射各的
+        if (sh) { fly = sh.fly || FLY; if (sh.sfx) QF.sfx(sh.sfx); }
+        if (ball) throwBall(ai, from, to, dir); else if (sh) sh.go(from, to, dir); else shot(bow, from, to, dir);
         play(A, [{ transform: pull }, { transform: 'translateX(' + (7 * dir) + 'px)', offset: 0.4 }, { transform: 'translateX(0)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
-        await wait(FLY);
+        await wait(fly);
         onImpact();
         hitFx('w-' + type, ai);
         await wait(ball ? Math.max(hold || 260, 560) : hold || 260);      // 躲避球：等球彈回手上
@@ -11121,10 +11263,28 @@ window.QF = {};
         { transform: at(dx * 0.5, dy - 150, 640, 1), opacity: 1, offset: hit + (1 - hit) * 0.55, easing: 'ease-in' }, { transform: at(0, 0, 860, 0.8), opacity: 1, offset: 0.97 }, { transform: at(0, 0, 860, 0.8), opacity: 0 }],
         { duration: FLY + 560, easing: 'linear', fill: 'both' });
     }
+    // 第 81 版：有些道具會「射」東西出去（js\items-more.js 的 shot）。go＝怎麼飛、fly＝飛多久才打中（沒寫＝FLY）、sfx＝聲音
+    var DART2 = '<svg viewBox="0 0 120 30"><path d="M22,15 L92,15" stroke="#2b2230" stroke-width="7" stroke-linecap="round"/><path d="M22,15 L92,15" stroke="#e8c98a" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="15" r="9" fill="#ff8a8a" stroke="#2b2230" stroke-width="3"/><path d="M28,15 L4,3 L12,15 L4,27 Z" fill="#4fb8f0" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/></svg>';      // 吹箭：前面是軟木塞圓頭，不是尖的
+    function stream(n, cls) { return function (from, to) { for (var k = 0; k < n; k++) splashDrop(from, to, k, n, false, cls); }; }
+    // 一顆轉著飛過去的球（彈弓的石頭、網球、乒乓球、高爾夫球、曲棍球的冰球）；lift＝中途飛多高
+    function pellet(cls, lift) {
+      return function (from, to, dir) {
+        var dx = to.x - from.x, dy = to.y - from.y, T = 'translate(-50%,-50%) ', el = afx('pellet.' + cls, from.x, from.y, '', FLY + 200);
+        function at(q, up, sc) { return T + 'translate(' + (dx * q).toFixed(0) + 'px,' + (dy * q - up).toFixed(0) + 'px) rotate(' + (q * 420 * dir).toFixed(0) + 'deg) scale(' + sc + ')'; }
+        play(el, [{ transform: at(0, 0, 0.7), opacity: 1 }, { transform: at(0.5, lift, 1), opacity: 1, offset: 0.45 }, { transform: at(1, 0, 1.2), opacity: 1, offset: 0.9 }, { transform: at(1, 0, 1.4), opacity: 0 }], { duration: FLY + 30, easing: 'linear', fill: 'both' });
+      };
+    }
+    var SHOTS = {
+      water: { fly: 540, sfx: 'whoosh', go: stream(10, '') }, bubble: { fly: 540, sfx: 'pop', go: stream(9, 'bubble') },
+      dart: { sfx: 'whoosh', go: function (from, to, dir) { shot(true, from, to, dir, DART2); } }, arrow: { sfx: 'twang', go: function (from, to, dir) { shot(true, from, to, dir); } },
+      stone: { sfx: 'twang', go: pellet('stone', 26) }, tennis: { sfx: 'pop', go: pellet('tennis', 34) }, pingpong: { sfx: 'pop', go: pellet('pingpong', 30) },
+      golf: { sfx: 'pop', go: pellet('golf', 70) }, puck: { sfx: 'whoosh', go: pellet('puck', 0) }
+    };
     // 飛過去的箭（bow）或魔杖發出的星星
-    function shot(bow, from, to, dir) {
+    function shot(bow, from, to, dir, pic) {
       var dx = to.x - from.x, dy = to.y - from.y, T = 'translate(-50%,-50%) ';
-      var el = afx(bow ? 'arrow' : 'bolt', from.x, from.y, bow ? DART : '', FLY + 200);
+      var el = afx(bow ? 'arrow' : 'bolt', from.x, from.y, bow ? pic || DART : '', FLY + 200);
       if (!bow) el.textContent = '★';
       var tilt = Math.atan2(dy, Math.abs(dx) || 1) * 180 / Math.PI;      // 箭頭對著飛的方向（右邊的角色整枝箭左右相反）
       function at(x, y, turn, sc) { return T + 'translate(' + x + 'px,' + y + 'px)' + (bow ? ' scaleX(' + dir + ') rotate(' + tilt.toFixed(1) + 'deg)' : ' rotate(' + turn + 'deg) scale(' + sc + ')'); }
@@ -12073,7 +12233,18 @@ window.QF = {};
       dust: { ch: ['●', '✦'], col: ['#e8dcc4', '#fff6d8'], n: 8, far: 80, size: 22, mode: 'side' },
       paint: { ch: ['●'], col: ['#ff6b9d', '#7fd6ff', '#ffe066', '#7ddc7a', '#b9a6ff'], n: 10, far: 90, size: 24, mode: 'out' },
       math: { ch: ['＋', '－', '×', '÷', '＝'], col: ['#fff0a8', '#ffffff'], n: 6, far: 92, size: 26, mode: 'up' },
-      lace: { ch: ['♥', '✿'], col: ['#ffffff', '#ffc1dc'], n: 7, far: 86, size: 22, mode: 'up' }
+      lace: { ch: ['♥', '✿'], col: ['#ffffff', '#ffc1dc'], n: 7, far: 86, size: 22, mode: 'up' },
+      // 第 81 版（道具第 7～12 批）：葉子、琥珀、餅乾屑、鈴聲、音符、書頁、泡泡、彈簧拳擊的「砰！」、充氣槌的「啾！」、球
+      leaf: { ch: ['♣', '◆', '✦'], col: ['#7ddc7a', '#c4ec7e', '#4fae5a'], n: 9, far: 92, size: 20, mode: 'fall' },
+      amber: { ch: ['◆', '★', '♣'], col: ['#ffb347', '#ffe9a8', '#9fd66a'], n: 8, far: 96, size: 22, mode: 'out' },
+      crumb: { ch: ['●', '◆', '▬'], col: ['#e0a85a', '#c98f52', '#6b3f1d', '#fff1cf'], n: 10, far: 86, size: 15, mode: 'fall' },
+      bell: { ch: ['♪', '✦', '♫'], col: ['#ffd23f', '#fff6c8', '#ff8a8a'], n: 8, far: 92, size: 26, mode: 'out', word: '噹！' },
+      music: { ch: ['♪', '♫', '♬'], col: ['#ffd23f', '#ff8fc0', '#7fd6ff', '#b9a6ff'], n: 9, far: 100, size: 30, mode: 'up' },
+      page: { ch: ['▬', '✦', '★'], col: ['#fff6d8', '#b9a6ff', '#ffe066'], n: 9, far: 96, size: 22, mode: 'up' },
+      bubble: { ch: ['○', '●'], col: ['#bfefff', '#ffc1dc', '#e3d6ff', '#ffffff'], n: 11, far: 92, size: 22, mode: 'up' },
+      pow: { ch: ['★', '✦'], col: ['#ffd23f', '#ff6b6b', '#ffffff'], n: 7, far: 88, size: 26, mode: 'out', word: '砰！' },
+      squeak: { ch: ['★', '●', '♥'], col: ['#ff8fc0', '#7fd6ff', '#ffe066'], n: 8, far: 84, size: 22, mode: 'out', word: '啾！' },
+      sport: { ch: ['✦', '●'], col: ['#ffffff', '#ffe066'], n: 6, far: 84, size: 20, mode: 'out', word: '啪！' }
     };
     function elemFx(c, name, dir) { bitsFx(c, ELFX[name], dir); }
     function bitsFx(c, o, dir, big) {
@@ -12386,6 +12557,9 @@ window.QF = {};
         if (g.kind) return g;
         if (Math.random() >= it.rate) { P.say('這次沒擋到'); return g; }
         out.dmg = 0; out.kind = 'perfect'; out.pw.word = it.name + '擋下來了！';
+      } else if (it.act === 'half') {      // 第 81 版 鐵壁防禦盾：不看機率，一定擋下一半（小數點算孩子的，15 滴只扣 7 滴）；只剩 1 滴傷害就不浪費
+        if (g.kind || g.dmg < 2) return g;
+        out.dmg = Math.max(1, Math.floor(g.dmg * (1 - it.rate))); out.kind = 'block'; out.pw.word = it.name + '！擋下 ' + (g.dmg - out.dmg) + ' 滴';
       } else if (it.act === 'reflect') {
         var back = Math.min(Math.max(1, Math.round(g.dmg * it.rate)), S[1 - di].hp - 1);      // 第 78 版（家長：「自己扣的血正常扣，只會多反彈」）：自己不會少扣
         if (g.kind || g.dmg >= d.hp || back < 1) return g;
