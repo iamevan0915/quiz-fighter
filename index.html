@@ -1081,6 +1081,16 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .vcard.echo .vword { font-size: clamp(34px, 6vw, 58px); line-height: 1.1; }
 .mathrow .vstatus { font-size: clamp(20px, 3vw, 28px); }
 @media (max-width: 480px) { .vcard.echo { gap: 12px; padding: 8px 14px; } .vcard.echo .vpic { font-size: 64px; } .vcard.echo .vword { font-size: 32px; } }
+/* 第 77 版：100% 換特殊道具，結算畫面抽到的那一塊 */
+.giftgot.pwgot { --rc: #b06cff; border: 3px solid var(--rc); background: linear-gradient(135deg, #2d2860, #1c1a44); color: #fff; }
+.giftgot.pwgot.legend { --rc: #ffb52e; }
+.giftgot.pwgot.spin { border-color: #6b66a0; }
+.giftgot.pwgot.got .pwpic { animation: pwgot .5s ease-out; filter: drop-shadow(0 0 8px var(--rc)); }
+@keyframes pwgot { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.pwshelf .goals { margin: 4px 0 6px; }
+/* 第 77 版：公開網站版的「存到這台裝置」 */
+.offbox { text-align: center; font-size: 13px; font-weight: 700; color: var(--dim); }
+.offask { max-width: 460px; }
 
 </style>
 </head>
@@ -1110,12 +1120,64 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
     } catch (e) { return false; }
   }
 
+  // 第 77 版 離線（家長 2026-12-27：「能不能做到離線戰鬥? 連線後再上傳紀錄更新?」）：
+  //   沒有網路也能打開遊戲。網頁本身由 sw.js 存；圖片和語音按了「存到這台裝置」才整包下載（清單＝offline.json，打包時產生，每個檔帶一個指紋）。
+  //   存過一次之後，每次有網路時會在背景把新增、改過的檔補齊，不用再按。按鈕畫在主選單（js\screens.js 的 offlineBox）。
+  //   作答紀錄本來就先存在這台裝置，連上網路後由 cloud.js 補傳。
+  //   state：off＝還沒存｜load＝正在存（n／all）｜fail＝存到一半斷了｜done＝存好了
+  var OFF = (function () {
+    if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
+    var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
+    var o = { state: 'off', n: 0, all: 0, mb: '55', onchange: null, start: function () { start(false); } }, busy = false;
+    function say(s) { o.state = s; if (o.onchange) o.onchange(); }
+    function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
+    function start(quiet) {
+      if (busy) return;
+      busy = true;
+      var cache, files, idx;
+      if (!quiet) { want(want() || 'part'); say('load'); }
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 不支援就算了 */ }
+      function keep() { return cache.put(IDX, new Response(JSON.stringify(idx), { headers: { 'Content-Type': 'application/json' } })); }
+      Promise.all([fetch(base + 'offline.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('list'); return r.json(); }), caches.open('qf-files')]).then(function (a) {
+        files = a[0].files; cache = a[1];
+        return cache.match(IDX).then(function (r) { return r ? r.json() : {}; });
+      }).then(function (old) {
+        idx = old;
+        var all = Object.keys(files), need = all.filter(function (p) { return idx[p] !== files[p]; }), i = 0, bad = 0, fresh = 0;
+        o.all = all.length; o.n = all.length - need.length;
+        if (need.length) say('load');
+        function one() {
+          if (i >= need.length || bad > 5) return Promise.resolve();
+          var p = need[i++];
+          return fetch(base + p + '?h=' + files[p]).then(function (r) {
+            if (r.status === 404) return null;                 // 清單上有、網站上沒有：跳過，不要一直卡著
+            if (!r.ok) throw new Error(String(r.status));
+            return cache.put(base + p, r);
+          }).then(function () {
+            idx[p] = files[p]; o.n++; say('load');
+            if (++fresh % 25 === 0) return keep();             // 邊存邊記，中途關掉下次接著存
+          }).catch(function () { bad++; }).then(one);
+        }
+        return Promise.all([one(), one(), one(), one(), one(), one()]).then(function () {
+          var gone = o.n < o.all ? [] : Object.keys(idx).filter(function (p) { return !files[p]; });      // 不再用到的舊圖順手清掉
+          gone.forEach(function (p) { delete idx[p]; });
+          return Promise.all(gone.map(function (p) { return cache.delete(base + p); })).then(keep);
+        }).then(function () { if (o.n < o.all) throw new Error('part'); want('done'); say('done'); });
+      }).catch(function () { say(want() === 'done' ? 'done' : 'fail'); }).then(function () { busy = false; });
+    }
+    if (want() === 'done') o.state = 'done';
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* 這個瀏覽器不行就照舊用網路玩 */ });
+      if (want()) setTimeout(function () { if (navigator.onLine !== false) start(want() === 'done'); }, 6000);
+    });
+    return o;
+  })();
   // 第 63 版 訪客網址（家長 2026-12-27：「幫我創造一個訪客網址(不能進入"家長設定")，不能影響到我的主控權，不能動到一家四口的主要設置。」）：
   //   網址後面加 ?guest=1 就是訪客版：不讀也不寫這台裝置記的同步網址（所以連不到家裡那份雲端紀錄）、不收 #sync 連結、
   //   存檔用另一格（core.js 的 qf_guest_v1），沒有家長設定、沒有測試角色和 GM 設置。訪客玩的紀錄只留在訪客自己的裝置
   if (/[?&]guest(=|&|$)/.test(location.search || '')) {
     window.QF_GUEST = true;
-    window.QF_SITE = { linked: false, guest: true, clash: false, link: function () { return false; }, unlink: function () {} };
+    window.QF_SITE = { linked: false, guest: true, clash: false, offline: OFF, link: function () { return false; }, unlink: function () {} };
     return;
   }
   var saved = get(), given = null, m = /[#&]sync=([^&]+)/.exec(location.hash || '');
@@ -1135,6 +1197,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   });
 
   window.QF_SITE = {
+    offline: OFF,
     linked: !!saved,
     clash: !!(given && saved && given !== saved),     // 連結裡的網址和這台已經記的不一樣 → 沒有套用
     link: function (text) { var url = pick(text); if (!url || !set(url)) return false; location.reload(); return true; },
@@ -1206,7 +1269,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(76)';
+  QF.VERSION = '2026.12.27(77)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7394,7 +7457,7 @@ window.QF = {};
       (QF.itemEarning() ? QF.EVENTS.map(function (e) { return e.name + '（' + md(e.from) + '～' + md(e.to) + '）：當天達標可以挑一件' + nameOf(QF.SETS, e.set) + '。「達標」＝' + ruleText() + '。'; }).join('') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') : '') +
       (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
       '以前拿到、還沒用掉的粉紅色兌換券照樣可以用（' + QF.pickRule() + '）。還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。每週一會上架一套新套裝。' +
-      '⚡ 特殊功能道具（史詩級、傳說級）：' + QF.POWERS.map(function (it) { return it.name + '（' + QF.RARES[it.rare] + '）＝' + QF.powerText(it); }).join('') + '在道具庫裝備，一次只能帶一個，開打後不能換；對戰時小圖在表情符號旁邊，按一下開啟或關閉（開啟時道具會繞著角色飛），按住看說明。發動了才會用掉，用完就消失。連線對戰和陪玩的那一邊不能帶。';
+      '⚡ 特殊功能道具（史詩級、傳說級）：' + QF.POWERS.map(function (it) { return it.name + '（' + QF.RARES[it.rare] + '）＝' + QF.powerText(it); }).join('') + '在道具庫裝備，一次只能帶一個，開打後不能換；對戰時小圖在表情符號旁邊，按一下開啟或關閉（開啟時道具會繞著角色飛），按住看說明。發動了才會用掉，用完就消失。連線對戰和陪玩的那一邊不能帶。怎麼拿：' + QF.powerRule();
   };
   // ---------- 特殊功能道具（史詩級、傳說級；第 76 版） ----------
   // 家長 2026-12-27：「這兩個等級的道具不需要有穿戴的紙娃娃畫面，但是戰鬥中側邊有小圖顯示目前使用的是哪一個道具即可。長按小圖要能有出現功能說明，小圖旁要註記剩餘次數。
@@ -7448,6 +7511,78 @@ window.QF = {};
     QF.addStat(p, PWK + id, it.n, 0, 0, powerLabel(it));
     QF.save();
     return true;
+  };
+  // ---------- 怎麼拿到特殊功能道具（第 77 版） ----------
+  // 家長 2026-12-27：「特殊道具取得方式是完成30次100%正確率。或是連續3次100%正確答題。」「隨機取得」
+  //   一次＝打完一場、結算畫面的正確率是 100%（挑戰電腦、雙人、連線、闖關的每一小關都算，輸贏不看），而且至少正式作答 least 題。
+  //   兩條各算各的：哪一條滿了就從現在還能拿的道具裡隨機送一個（機會一樣），那一條扣掉重新累積，可以一直拿。
+  //   連續：正式作答答錯一題就歸零（答錯的當下就記，所以答錯後中途離開也一樣）；沒答錯就離開的那一場不算、也不會中斷。
+  // 紀錄全部用相加的，兩台裝置各玩各的也不會互相蓋掉：
+  //   🎁⚡💯 答對欄＝100% 幾次、答錯欄＝換掉幾次｜🎁⚡🔥 答對欄減答錯欄＝現在連續幾次
+  //   POWER_FROM 那一天以前的 100% 直接從舊紀錄數（逐場紀錄、闖關小關），也算進累積的次數
+  QF.POWER_EARN = { total: 30, streak: 3, least: 5 };
+  QF.POWER_FROM = '2026-12-28';
+  function pastPerfect(p) {
+    var st = stats(p), n = 0, days = {};
+    Object.keys(st).forEach(function (k) {
+      var m = /^📅(\d{4}-\d\d-\d\d)\|(?:🎯#|🏰d(\d)(?:~\d+)?r(\w+)#\d)/.exec(k), x = st[k];
+      if (!m || m[1] >= QF.POWER_FROM || x.w || x.r < QF.POWER_EARN.least || m[3] === 'gm') return;
+      n++;
+      // 闖關第一輪三小關都全對的那一天，另外還有一筆「整天合計」的逐場紀錄，扣掉才不會多算一次
+      if (m[3] === 'a') { var d = m[1] + '|' + m[2]; days[d] = (days[d] || 0) + 1; if (days[d] === QF.ADV.stages) n--; }
+    });
+    return n;
+  }
+  function tally(p, k) { var x = stats(p)[PWK + k]; return x ? x.r - x.w : 0; }
+  function addTally(p, k, up, down) {
+    QF.addStat(p, PWK + k, up, down, 0, k === '💯' ? '⚡ 正確率 100% 的次數（「答對」欄＝幾次、「答錯」欄＝換特殊道具用掉幾次）' : '⚡ 連續 100%（「答對」欄減「答錯」欄＝現在連續幾次）');
+  }
+  QF.powerGoal = function (player) {
+    var p = QF.findPlayer(player.id) || player;
+    return { total: Math.max(0, pastPerfect(p) + tally(p, '💯')), streak: Math.max(0, tally(p, '🔥')) };
+  };
+  QF.powerBreak = function (player) {      // 正式作答答錯一題：連續次數歸零
+    var p = player && (QF.findPlayer(player.id) || player), n = p ? tally(p, '🔥') : 0;
+    if (n > 0) addTally(p, '🔥', 0, n);
+  };
+  function drawPower(p) {
+    var list = QF.POWERS.filter(function (it) { return QF.freeItems(p) || it.refill || QF.powerLeft(p, it.id) < 1; });
+    var it = list[Math.floor(Math.random() * list.length)];
+    QF.givePower(p, it.id);      // 測試角色本來就用不完，只示範抽到哪一個、不記錄
+    return it;
+  }
+  // 打完一場（或闖關的一小關）：n＝正式作答幾題、ok＝答對幾題。回傳現在的進度，和這一次抽到的道具
+  QF.notePower = function (player, n, ok) {
+    var p = player && (QF.findPlayer(player.id) || player), E = QF.POWER_EARN, gifts = [];
+    if (!p) return null;
+    if (n >= E.least && ok === n) {
+      if (QF.dayKey().slice(2) >= QF.POWER_FROM) addTally(p, '💯', 1, 0);
+      addTally(p, '🔥', 1 + Math.max(0, -tally(p, '🔥')), 0);
+      if (tally(p, '🔥') >= E.streak) { addTally(p, '🔥', 0, tally(p, '🔥')); gifts.push({ it: drawPower(p), why: '連續 ' + E.streak + ' 次 100%' }); }
+      if (QF.powerGoal(p).total >= E.total) { addTally(p, '💯', 0, E.total); gifts.push({ it: drawPower(p), why: '累積 ' + E.total + ' 次 100%' }); }
+      QF.save();
+    }
+    var g = QF.powerGoal(p);
+    return { total: g.total, streak: g.streak, gifts: gifts, free: QF.freeItems(p) };
+  };
+  QF.powerRule = function () {
+    var E = QF.POWER_EARN;
+    return '正確率 100% 累積 ' + E.total + ' 次，或連續 ' + E.streak + ' 次 100%，就隨機送一個特殊道具，拿到之後重新累積。每次打完、結算畫面的正確率是 100% 就算一次，闖關的每一小關也算（至少要答 ' + E.least + ' 題）。';
+  };
+  // 結算畫面用：抽到的道具（小圖先轉一轉再停下來）＋現在的進度
+  QF.powerNode = function (g) {
+    if (!g) return null;
+    var E = QF.POWER_EARN;
+    return g.gifts.map(function (x, j) {
+      var pic = h('div.pwpic', { html: QF.powerIcon(QF.POWERS[0]) }), txt = h('b', { text: '⚡ ' + x.why + '！抽一個特殊道具…' }), box = h('div.giftgot.pwgot.' + x.it.rare + '.spin', pic, txt), i = 0;
+      (function turn() {
+        if (++i < 16) { pic.innerHTML = QF.powerIcon(QF.POWERS[i % QF.POWERS.length]); setTimeout(turn, 60 + i * 12); return; }
+        pic.innerHTML = QF.powerIcon(x.it); box.classList.remove('spin'); box.classList.add('got');
+        txt.textContent = '⚡ ' + x.why + '！抽到' + QF.RARES[x.it.rare] + '「' + x.it.name + '」！' + (g.free ? '（測試角色本來就用不完，這裡只是示範。）' : '到主選單的「道具庫」裝備它。');
+        if (box.isConnected) QF.sfx('ok');
+      })();
+      return box;
+    }).concat(h('div.giftline', { text: '⚡ 特殊道具：100% 累積 ' + Math.min(g.total, E.total) + '／' + E.total + ' 次、連續 ' + g.streak + '／' + E.streak + ' 次，哪一個先滿就隨機送一個。' }));
   };
   // ---------- 「道具庫」畫面 ----------
   QF.showWardrobe = function (pid) {
@@ -7671,11 +7806,15 @@ window.QF = {};
           })));
       });
       // 第 76 版：特殊功能道具（史詩級、傳說級）。不穿在身上；一次只能裝備一個，再點一次就收起來
+      var pg = QF.powerGoal(p), PE = QF.POWER_EARN;
       var powerShelf = h('div.shelf.pwshelf', h('div.shelfname', { text: '⚡ 特殊功能道具　一次只能帶一個上場' }),
+        h('div.goals', bar('💯 正確率 100% 累積 ' + PE.total + ' 次・隨機一個', pg.total / PE.total * 100, false, Math.min(pg.total, PE.total) + '／' + PE.total + ' 次'),
+          bar('🔥 連續 ' + PE.streak + ' 次 100%・隨機一個', pg.streak / PE.streak * 100, false, pg.streak + '／' + PE.streak + ' 次')),
+        h('div.dim', { text: '每次打完、結算畫面的正確率是 100% 就算一次，闖關的每一小關也算（至少要答 ' + PE.least + ' 題）。拿到之後重新累積。' }),
         h('div.pwrow', QF.POWERS.map(function (it) {
           var left = QF.powerLeft(p, it.id), on = left > 0 && p.power === it.id;
           return h('button.pwbtn.' + it.rare + (on ? '.on' : '') + (left ? '' : '.nohave'), { title: left ? (on ? '收起來' : '裝備') + it.name : '還沒有' + it.name, onclick: function () {
-            if (!left) { note = '⚡ 還沒有「' + it.name + '」。'; render(); return; }
+            if (!left) { note = '⚡ 還沒有「' + it.name + '」。' + QF.powerRule(); render(); return; }
             p.power = on ? null : it.id;
             note = on ? '⚡ 「' + it.name + '」收起來了。' : '⚡ 裝備了「' + it.name + '」！對戰時按一下表情符號旁邊的小圖，它就會繞著你飛、保護你。';
             QF.save(); render();
@@ -9459,6 +9598,7 @@ window.QF = {};
       if (!SR) return '這個瀏覽器沒有語音辨識功能（請改用 Chrome、Edge 或 Safari）';
       // 直接雙擊檔案開的頁面：瀏覽器記不住授權，每按一次說話就會再問一次 → 不出口說題
       if (location.protocol === 'file:' && !TRACK_OK) return '這個頁面是直接雙擊檔案開的，瀏覽器記不住麥克風授權（每念一次都會再問）。請改用遊戲資料夾裡的「開啟遊戲_可用麥克風」來開，第一次選「造訪這個網站時允許」，之後就不會再問';
+      if (navigator.onLine === false) return '現在沒有網路，語音辨識要連網路才能用';      // 第 77 版：離線時不出口說題，改成打字或按按鈕
       if (window.isSecureContext === false) return '要用 https 開頭的網址才能開麥克風';
       try {
         var fp = document.permissionsPolicy || document.featurePolicy;
@@ -10569,6 +10709,7 @@ window.QF = {};
     function record(s, q, res) {
       if (!s.guest) QF.recordAnswer(s.player, q, res.ok, res.ms, s.ses);
       s.log.push({ label: QF.qLabel(q), ok: res.ok, ms: res.ms });
+      if (!res.ok && !s.guest && QF.powerBreak) QF.powerBreak(s.player);      // 第 77 版：答錯一題，「連續 100%」就重新算
     }
     // 答錯的題目要當場學會：跳出正確答案 → 按「我會了」→ 同一題馬上再考一次（英文換一批空格、選擇題選項換位置）
     //   → 又錯就再跳正確答案、再按「我會了」、再考……直到答對，對戰才繼續。
@@ -12618,10 +12759,10 @@ window.QF = {};
       var cards = S.filter(function (s) { return !s.cpu; }).map(function (s) {
         var n = s.log.length, ok = s.log.filter(function (x) { return x.ok; }).length;
         // 道具庫：先記下這一場完整對戰的正確率有沒有過關，再看有沒有達標、該不該發道具；還沒到就顯示進度（陪玩的那一邊不算）
-        var items = !s.guest && QF.claimItems, gifts = 0, daily = null;   // gifts＝這一場新得到幾次「挑道具」的機會
+        var items = !s.guest && QF.claimItems, gifts = 0, daily = null, pw = null;   // gifts＝這一場新得到幾次「挑道具」的機會
         // 第 17 版：打贏電腦就送的道具（圓木盾＝打敗 3 次強悍級，QF.WIN_GIFTS）。要在 itemStatus 之前記，剛拿到的才會算進「已經有」
         var wins = items && cfg.mode === 'cpu' && S[w] === s && QF.noteWin ? QF.noteWin(s.player, cfg.cpu) : [];
-        if (items) { QF.noteMatch(s.player, n, ok); gifts = QF.claimItems(s.player); daily = QF.itemStatus(s.player); }
+        if (items) { QF.noteMatch(s.player, n, ok); pw = QF.notePower(s.player, n, ok); gifts = QF.claimItems(s.player); daily = QF.itemStatus(s.player); }
         var xp = !s.guest && s.player && QF.xpGain ? QF.xpGain(s.player, { n: n, ok: ok, win: S[w] === s }) : null;      // 第 44 版：經驗值（陪玩的那一邊不算）
         var avg = n ? s.log.reduce(function (a, x) { return a + x.ms; }, 0) / n / 1000 : 0;
         var seen = {}, wrong = [];
@@ -12632,6 +12773,7 @@ window.QF = {};
           wrong.length ? h('div.wrongs', h('b', { text: '這幾題再複習一下：' }), h('ul', wrong.map(function (t) { return h('li', { text: t }); })))
                        : h('div.wrongs.good', { text: n ? '全部答對，太厲害了！' : '這一場還沒有正式作答的題目。' }),
           s.learned.length ? h('div.wrongs', h('b', { text: '按了「還沒學到」、當場學的題目：' }), h('ul', s.learned.map(function (t) { return h('li', { text: t }); }))) : null,
+          pw ? QF.powerNode(pw) : null,      // 第 77 版：100% 換特殊道具
           gifts ? h('div.giftgot', h('div.itempic.ticket', { text: '🎟' }),
             h('b', { text: '🎁 可以挑 ' + gifts + ' 件新道具！到主選單的「道具庫」自己挑。' })) : null,
           wins.map(function (g) {
@@ -12910,9 +13052,31 @@ window.QF = {};
         // 有人可以挑道具的時候，「道具庫」按鈕亮黃框；「可以挑幾件」寫在那位玩家的角色頭上（見上面的對話框）
         h('button.btn' + (picks ? '.haspick' : ''), { text: '🎒 道具庫', onclick: function () { QF.showWardrobe(); } }),
         window.QF_GUEST ? null : h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),      /* 訪客版沒有家長設定 */
-      h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') })));
+      offlineBox(), h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') })));
   };
 
+  // 第 77 版：公開網站版的「存到這台裝置」（下載的部分在 site-boot.js；Google 送出的網頁和本機版沒有這一塊）
+  function offlineBox() {
+    var o = window.QF_SITE && window.QF_SITE.offline;
+    if (!o) return null;
+    var box = h('div.offbox');
+    function draw() {
+      box.textContent = '';
+      var pct = o.all ? Math.floor(o.n / o.all * 100) : 0;
+      box.appendChild(o.state === 'done' ? h('span', { text: '✔ 已經存到這台裝置，沒有網路也能玩' })
+        : o.state === 'load' ? h('span', { text: '📥 正在存到這台裝置 ' + pct + '%（' + o.n + '／' + (o.all || '…') + '）・可以繼續玩，先不要關掉網頁' })
+        : h('button.btn.sm', { text: o.state === 'fail' ? '📥 還沒存完（' + pct + '%），按這裡繼續' : '📥 存到這台裝置，沒有網路也能玩', onclick: o.state === 'fail' ? o.start : ask }));
+    }
+    function ask() {
+      var shade = h('div.shade', h('div.card.pinask.offask', h('h3', { text: '📥 存到這台裝置' }),
+        h('div.dim', { text: '會下載大約 ' + o.mb + ' MB 的圖片和語音，請用 Wi-Fi，大約幾分鐘。只要存一次，之後有新的圖會自己補上。' }),
+        h('div.dim', { text: '存好以後，沒有網路也能打開這個網址，挑戰電腦、雙人對戰、闖關都可以玩。連線對戰和念英文的麥克風題還是要有網路。' }),
+        h('div.menu', h('button.btn.big.pink', { text: '開始存', onclick: function () { shade.remove(); o.start(); } }), h('button.btn', { text: '先不要', onclick: function () { shade.remove(); } }))));
+      document.querySelector('#app .screen').appendChild(shade);
+    }
+    o.onchange = draw; draw();
+    return box;
+  }
   // 第 19 版：公開網站版還沒連到雲端紀錄時的大提示（主選單、道具庫共用）。
   // 2026-12-26 家長 在自己電腦的公開網址看到「套裝被收回、時數歸零」，其實是那台瀏覽器沒連到雲端、看到的是它自己的一小份紀錄；原本的小字提示太不顯眼。
   QF.cloudWarn = function () {
@@ -14068,7 +14232,7 @@ window.QF = {};
           : h('div.wrongs.good', { text: res.n ? '全部答對，太厲害了！' : '這一關還沒有正式作答的題目。' }),
         first ? h('div.giftgot.advgot.nmgot', h('div.itempic.big', { html: QF.anyIcon || '🎟' }),
           h('b', { text: '🎁 得到 1 張「任意道具兌換券」！' + (free ? '（測試角色的道具本來就全部都有，這裡只是示範，不會真的多一張。）' : '道具庫裡還沒有的，不管哪一類、哪一套，都可以挑一件。') })) : null,
-        hoursGift(p),
+        QF.powerNode(QF.notePower(p, res.n, res.ok)), hoursGift(p),
         res.win && !first ? h('div.giftline', { text: '這一週的任意道具兌換券已經拿過了，再打是練習，不會再多給。下一週打敗魔王會再開啟。' }) : null,
         QF.xpLine(xp),
         !res.win ? h('div.giftline', { text: '輸了沒有關係，不會扣任何東西，可以一直重打。每次進去，魔王帶的裝備都不一樣。' }) : null,
@@ -14175,7 +14339,7 @@ window.QF = {};
     }
     var xp = QF.xpGain(p, { n: res.n, ok: res.ok, win: !!res.win, boss: !!res.win && kind === A.boss });      // 第 44 版：經驗值（輸了也有答對題數的份）
     var done = dayDone(p, d), stars = starsOf(p, d);
-    showStageResult(p, d, k, kind, res, { done: done, first: first, stars: stars, score: dayScore(p, d), xp: xp,
+    showStageResult(p, d, k, kind, res, { done: done, first: first, stars: stars, score: dayScore(p, d), xp: xp, pw: QF.notePower(p, res.n, res.ok),
       end: first || runEnd,                                           // 這一下剛好打完一輪（三小關）
       mid: !!res.win && (again ? !runEnd : !done),                    // 這一輪還有下一小關
       again: again, thisRun: runEnd && res.n ? { rate: res.ok / res.n } : null,   // 補星重打的這一小關，這一次打了幾分
@@ -14218,7 +14382,7 @@ window.QF = {};
       reward.push(h('div.advscore', h('span', { text: '這一小關答對率 ' + pctText({ rate: res.ok / res.n }) + (hit ? '，先亮一顆星！' : '') }), starNode(partStars(p, d))));
       reward.push(h('div.giftline', { text: '每一小關答對率 ' + std + ' 以上就先亮一顆星；三小關都打完，再依整天的答對率算星星。' }));
     }
-    reward.push(hoursGift(p));
+    reward.push(QF.powerNode(x.pw), hoursGift(p));      // 第 77 版：100% 換特殊道具
     var next = !res.win ? h('button.btn.big.pink', { text: '再試一次', onclick: function () { startStage(p, d); } })
       : x.mid ? h('button.btn.big.pink', { text: '下一小關 ▶（' + kindOf(d, k + 1).name + '）', onclick: function () { startStage(p, d); } })
       : canFix ? h('button.btn.big.pink', { text: '⭐ 補星：重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關（' + kindOf(d, Math.max(0, x.weak)).name + '）', onclick: function () { startStage(p, d); } }) : null;
@@ -14521,8 +14685,8 @@ window.QF = {};
   var h = QF.h, MKEY = 'qf_cloud_v1';
   // key：通關後雲端給的鑰匙；rev／srev：這台看過的設定版本、紀錄版本；ch：上次同步時設定內容的指紋
   // pend：還沒送出的作答紀錄；out：已送出、還沒收到回覆的那一批；wipe：下一批要先清空雲端紀錄；seed：雲端是空的，由這台放資料上去
-  var meta = { key: null, rev: 0, srev: 0, ch: '', pend: {}, out: null, wipe: false, seed: false };
-  var at = 'boot', tabNow = 'players', busy = null, again = false, timer = 0, retry = 15000;
+  var meta = { key: null, rev: 0, srev: 0, ch: '', pend: {}, out: null, wipe: false, seed: false, did: '' };      // did：這台裝置的代號。後端記得每台裝置最後收到哪一批，隔好幾天才重送也不會加兩次（第 77 版）
+  var at = 'boot', tabNow = 'players', busy = null, again = false, timer = 0, retry = 15000, late = false;
   var needPass = false, incoming = null, state = 'sync', lastOk = 0, lastTry = 0, badge = null, autoCh = null;
 
   function loadMeta() {
@@ -14589,7 +14753,7 @@ window.QF = {};
     }
     var req = { op: 'sync', key: meta.key || '', rev: meta.rev, srev: meta.srev };
     if (sendCfg) req.config = cfg;
-    if (meta.out) { req.bid = meta.out.bid; req.wipe = meta.out.wipe; req.deltas = meta.out.deltas; }
+    if (meta.out) { req.did = meta.did; req.bid = meta.out.bid; req.wipe = meta.out.wipe; req.deltas = meta.out.deltas; }
     setState('sync');
     busy = call(req).then(function (res) { done(res, sendCfg ? cfg : null); }, failed)
       .then(function () { busy = null; if (again) { again = false; return sync(); } });
@@ -14597,8 +14761,8 @@ window.QF = {};
   }
 
   // 連不上：過一會兒自己再試（15 秒、30 秒…最久 2 分鐘一次），還沒送出的紀錄都留在這台裝置
-  function failed() {
-    setState('off');
+  function failed() {      // late＝剛才斷過線：恢復後第一批送完，斷線期間累積的馬上接著送
+    setState('off'); late = true;
     if (!timer) timer = setTimeout(sync, retry);
     retry = Math.min(retry * 2, 120000);
   }
@@ -14612,6 +14776,7 @@ window.QF = {};
     needPass = false; retry = 15000;
     // 學習紀錄：雲端的數字 ＋ 這趟來回期間這台又新增的
     meta.out = null;
+    if (late) { late = false; if (has(meta.pend)) again = true; }
     if (res.stats && !meta.wipe) { QF.state.stats = res.stats; addInto(QF.state.stats, meta.pend); }
     meta.srev = res.srev;
     // 題庫／玩家／規則
@@ -14736,12 +14901,15 @@ window.QF = {};
   QF.start = function () {
     QF.state = QF.normalize(QF.load() || QF.defaultState());
     loadMeta();
+    if (!meta.did) { meta.did = QF.uid(); saveMeta(); }
     autoCh = hash(cfgText());      // 剛開機、只經過程式自動補齊的設定長這樣；之後和它不同才算「家長改過」
     boot();
   };
 
   // 停在主選單時每兩分鐘看一次雲端；切回這個分頁時也看一次
   setInterval(function () { if (at === 'title' && !document.hidden) sync(); }, 120000);
+  // 第 77 版：網路一恢復就馬上補傳，不用等下一次重試
+  window.addEventListener('online', function () { if (at !== 'boot' && at !== 'pass') { retry = 15000; sync(); } });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && at !== 'boot' && at !== 'pass' && Date.now() - lastTry > 20000) sync();
   });
