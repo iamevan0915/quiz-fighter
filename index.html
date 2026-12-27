@@ -1330,6 +1330,45 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
   .flysay p { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .flyball, .flysay, .fly.still .flyball { animation: none; } .flyball .bub { display: none; } }
+/* 第 91 版：在線上的好友，泡泡一直往上飄（js\friends.js 的 drift）。這一層不擋點擊，只有泡泡本身可以按 */
+.sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+/* 按鈕、好友列、請求泡泡都在它前面：從後面飄過去，永遠按得到按鈕 */
+.title .menu .btn, .title .advrow .btn, .title .palrow, .title .flyers { position: relative; z-index: 5; }
+.title .pickbubble { z-index: 5; }
+.dfly { --fc: #35c46a; --fbg: #dcffe7; --ftx: #0d3f1e; position: absolute; top: 0; width: 108px; padding: 0; border: 0; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 11px; pointer-events: auto; cursor: pointer; animation: drift 28s linear infinite both; transition: opacity .6s; }
+.dfly.l { left: 4px; }
+.dfly.r { right: 18px; }
+.dfly.playing { --fc: #ffb648; --fbg: #fff1d6; --ftx: #4a2c00; }
+.dfly.bye { opacity: 0; pointer-events: none; }
+.dfly .flyball { width: 76px; height: 76px; animation: sway 4.6s ease-in-out infinite alternate; }
+.dfly .flyball .portrait { width: 60px; height: 60px; }
+.dfly .flysay { width: 100%; box-sizing: border-box; padding: 5px 6px 6px; border-width: 3px; border-radius: 14px; box-shadow: 0 4px 0 var(--ol); text-align: center; animation: none; }
+.dfly .flysay b { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dfly .flysay p { margin: 0; font-size: 13.5px; line-height: 1.3; }
+.dfly .flysay::before { left: 50%; top: auto; bottom: -9px; margin: 0 0 0 -7px; width: 11px; height: 11px; border-width: 0 3px 3px 0; }
+.dfly { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dfly.held { animation-play-state: paused; z-index: 2; }
+.dfly .flyball { scale: var(--z, 1); transition: scale .18s; }
+.dfly .flyball.jab { animation: sway 4.6s ease-in-out infinite alternate, jab .26s ease-out; }
+.dfly.burst { animation-play-state: paused; pointer-events: none; }
+.dfly.burst .flysay { opacity: 0; transition: opacity .15s; }
+.dfly.burst .flyball { animation: burst .42s ease-out forwards; }
+@keyframes jab { 35% { scale: .82; } 70% { scale: 1.14; } }
+@keyframes burst { 0% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 var(--fc); } 25% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; box-shadow: 0 0 0 26px transparent; } }
+@keyframes drift { from { transform: translateY(102vh); } to { transform: translateY(-102%); } }
+@keyframes sway { from { transform: translateX(-9px) rotate(-4deg); } to { transform: translateX(9px) rotate(4deg); } }
+@media (min-width: 1640px) {
+  .dfly { width: 210px; }
+  .dfly.l { left: calc(25vw - 375px); }
+  .dfly.r { right: calc(25vw - 375px); }
+  .dfly .flyball { width: 118px; height: 118px; }
+  .dfly .flyball .portrait { width: 92px; height: 92px; }
+  .dfly .flysay { padding: 7px 10px 8px; }
+  .dfly .flysay b { font-size: 14px; }
+  .dfly .flysay p { font-size: 17px; }
+}
+@media (max-width: 480px) { .dfly { width: 88px; } .dfly.r { right: 4px; } .dfly .flyball { width: 56px; height: 56px; } .dfly .flyball .portrait { width: 44px; height: 44px; } .dfly .flysay p { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .sky { display: none; } }
 .palcode { font-size: 34px; font-weight: 900; letter-spacing: .12em; color: #ffd54a; }
 </style>
 </head>
@@ -1534,7 +1573,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(90)';
+  QF.VERSION = '2026.12.28(91)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -17574,7 +17613,7 @@ window.QF = {};
   }
 
   // ---------- 約戰（好友，第 87 版。誰在線上、送邀請的部分在 js/friends.js） ----------
-  // o：url 房間在哪個後端（null＝自己的）、auth 開房間要帶的 { fam, key }、kid 我是哪個孩子、friend { n 暱稱, f 角色 }、call(房號) 送出邀請、uncall() 收回邀請
+  // o：url 房間在哪個後端（null＝自己的）、auth 開房間要帶的 { fam, key }、kid 我是哪個孩子、friend { n 暱稱, f 角色 }、call(房號) 送出邀請、uncall() 收回邀請、go 一打開就直接送出（首頁把泡泡戳破）
   // 一樣是開一間房，差別是不用給連結：房號直接送到對方那個孩子的畫面上，對方按「接受」就加入，這邊馬上開打
   function showDuel(o) {
     var conn = null, handed = false, busy = false, called = false, timer = 0, friend = side({ name: o.friend.n, f: o.friend.f }, '好友'), who = '「' + friend.name + '」';
@@ -17628,6 +17667,7 @@ window.QF = {};
       h('div.card.netcard.wide', duelFace(friend, '約' + who + '對戰'), status, btn),
       h('div.card.netcard.wide', h('b', { text: '我要用什麼上場？' }), me2.els)),
       function () { if (!handed) clear(); });
+    if (o.go) go();
   }
   function duelFace(f, text) { return h('div.duelwho', h('div.portrait', { html: QF.fighterSVG(f.f, { portrait: true }), style: '--pc:' + QF.FIGHTERS[f.f].color }), h('b', { text: text })); }
   // 加入房間。家裡的裝置：輸入房號、選是誰要上場；訪客（用邀請連結開的）：房號已經帶好了，輸入暱稱、選外型
@@ -17880,6 +17920,7 @@ window.QF = {};
     bell(menu);
     knock();
     ring();
+    drift();
   }
   // 有別家想加好友：主選單的「家長設定」按鈕掛一個提示，還沒按接受或不要就一直在（家長 2026-12-28：「有人加我好友會在哪裡跳出通知」）
   function bell(menu) {
@@ -17893,12 +17934,13 @@ window.QF = {};
       h('div.palwho', cast().map(function (p) { return h('button.palface.s1', { type: 'button', onclick: function () { s.remove(); iAm(p); if (then) then(); } }, pic(p.fighter), h('span', { text: QF.fighterName(p.fighter) })); })),
       h('button.btn', { text: '取消', onclick: function () { s.remove(); } })]);
   }
-  function tap(k) {
+  // go：直接送出邀請（把泡泡戳破的）；沒有 go 就先開約戰頁，可以換角色、換題庫再送出
+  function tap(k, go) {
     if (k.on !== 1) { QF.toast('「' + k.n + '」' + (k.on ? '正在玩，等一下再約。' : '現在不在線上。')); return; }
     var me = mine(), L = link();
-    if (!me) { whoAmI(function () { tap(k); }); return; }
+    if (!me) { whoAmI(function () { tap(k, go); }); return; }
     if (!L) return;
-    QF.net.duel({ url: L.url, auth: L, kid: me, friend: k,
+    QF.net.duel({ url: L.url, auth: L, kid: me, friend: k, go: !!go,
       call: function (room) { return ask({ act: 'call', p: String(me.id), id: k.id, to: k.p, room: room }); },
       uncall: function () { ask({ act: 'uncall', p: String(me.id), id: k.id, to: k.p }).catch(function () { /* 沒收回來：90 秒後自己會消失 */ }); } });
   }
@@ -17925,6 +17967,94 @@ window.QF = {};
       return { id: 'p' + f.id, f: k ? k.f : 'elephant', name: (k ? '「' + k.n + '」' + (f.kids.length > 1 ? '和家人' : '') : '有一家人') + (list.length > 1 ? '（還有 ' + (list.length - 1) + ' 家）' : ''), say: '拜託，我想和你當朋友',
         btns: [h('button.btn.sm.pink', { text: '請家長看看', onclick: function () { QF.showSettings('pals'); } }), h('button.btn.sm', { text: '先收起來', onclick: function () { away[f.id] = 1; knock(); } })] };
     });
+  }
+  // 在線上的好友：每位一顆泡泡，一直慢慢往上飄，飄出上緣再從下面冒出來，離線才消失（家長 2026-12-28：「我上線了！找我玩吧！」「不只一上線，只要在線泡泡會持續存在向上飄，飄超過上方邊界又會從下面再冒出來」）
+  // 走畫面左右兩側、最多 6 顆（其他人看好友列）。sky 記每顆的出發時間 t0：主選單重畫時用負的動畫延遲接著飄，不會跳回起點
+  var TRIP = 28000, sky = {}, opened = false;
+  function berth() {
+    var mates = { l: [], r: [] }, now = Date.now(), side, best = -1, at = now, w, d;
+    Object.keys(sky).forEach(function (k) { mates[sky[k].side].push(sky[k].t0); });
+    side = mates.r.length <= mates.l.length ? 'r' : 'l';
+    for (w = 0; w < TRIP; w += 500) {      // 同一側不要疊在一起：等到和別顆隔開三成路程再出發
+      d = Math.min.apply(null, [TRIP / 2].concat(mates[side].map(function (t0) { var x = (((now + w - t0) % TRIP) + TRIP) % TRIP; return Math.min(x, TRIP - x); })));
+      if (d > best) { best = d; at = now + w; }
+      if (d >= TRIP * 0.3) break;
+    }
+    return { side: side, t0: at };
+  }
+  // 約戰：連續戳 10 下、或長按 5 秒，把泡泡弄破（家長 2026-12-28：「連續戳10下泡泡會戳破，代表約戰」「長按5秒也算」）。
+  // 停 2 秒沒戳、或長按到一半放開就重新算。戳的時候泡泡先停在原地，不用追著點；放開之後從停住的地方接著飄
+  var POKES = 10, HOLD = 5000, REST = 2000, popped = {};
+  function poke(el, k, key) {
+    var ball = el.querySelector('.flyball'), say = el.querySelector('p'), text = say.textContent, n = 0, since = 0, rest = 0, tick = 0, down = 0, gone = false;
+    function size(x) { ball.style.setProperty('--z', String(1 + x * 0.42)); }
+    function stop() { clearTimeout(rest); clearInterval(tick); rest = tick = down = 0; }
+    function reset() {
+      stop(); n = 0;
+      if (since && sky[key]) sky[key].t0 += Date.now() - since;
+      since = 0; el.classList.remove('held'); size(0); say.textContent = text;
+    }
+    function burst() {
+      stop(); gone = true; popped[key] = Date.now(); delete sky[key];
+      el.classList.add('burst'); QF.sfx('hit');
+      setTimeout(function () { el.remove(); tap(k, true); }, 420);
+    }
+    function press(e) {
+      if (gone) return;
+      if (k.on !== 1) { tap(k); return; }
+      stop();
+      if (!since) { since = Date.now(); el.classList.add('held'); }
+      n++;
+      if (n >= POKES) { burst(); return; }
+      size(n / POKES); say.textContent = '再戳 ' + (POKES - n) + ' 下！';
+      ball.classList.remove('jab'); void ball.offsetWidth; ball.classList.add('jab');
+      down = Date.now();
+      tick = setInterval(function () {
+        var ms = Date.now() - down;
+        if (!el.isConnected) { stop(); return; }
+        if (ms >= HOLD) { burst(); return; }
+        if (ms > 500) { size(Math.max(n / POKES, ms / HOLD)); say.textContent = '再按 ' + Math.ceil((HOLD - ms) / 1000) + ' 秒！'; }
+      }, 100);
+      try { el.setPointerCapture(e.pointerId); } catch (x) { /* 沒有也能用 */ }
+    }
+    function lift() {
+      if (gone || !down) return;
+      var held = Date.now() - down > 500;
+      stop();
+      if (held) reset(); else rest = setTimeout(reset, REST);
+    }
+    el.addEventListener('pointerdown', press);
+    el.addEventListener('pointerup', lift);
+    el.addEventListener('pointercancel', lift);
+    el.addEventListener('click', function (e) { if (e.detail === 0 && !gone) tap(k); });      // 用鍵盤按的：直接約
+    ['contextmenu', 'dragstart'].forEach(function (x) { el.addEventListener(x, function (e) { e.preventDefault(); }); });
+  }
+  function drift() {
+    var scr = document.querySelector('#app .screen.title'), box = scr.querySelector('.sky'), here = {}, els = {};
+    var list = all().filter(function (k) { return k.on && !S.calls.some(function (c) { return !seen[c.room] && c.id === k.id && c.p === k.p; }) && !(Date.now() - popped[k.id + ':' + k.p] < 1500); }).slice(0, 6);
+    if (box) [].forEach.call(box.children, function (x) { if (!x.classList.contains('bye') && !x.classList.contains('burst')) els[x.dataset.key] = x; });
+    list.forEach(function (k) {
+      var key = k.id + ':' + k.p, look = [k.n, k.f, k.on].join('|'), old = els[key], isNew = !sky[key], s = sky[key] = sky[key] || berth(), el;
+      here[key] = 1;
+      if (isNew && opened && !born['s' + key]) QF.sfx('ok');
+      born['s' + key] = 1;
+      if (old && old.dataset.look === look) return;
+      el = h('button.dfly.' + s.side + (k.on === 1 ? '' : '.playing'), { type: 'button', title: k.n + '：' + ONS[k.on] + (k.on === 1 ? '（連戳 10 下或長按 5 秒約戰）' : '') },
+        h('div.flysay', h('b', { text: '「' + k.n + '」' }), h('p', { text: k.on === 1 ? '我上線了！找我玩吧！' : '我正在玩，等我一下！' })), h('div.flyball', pic(k.f), h('i.shine')));
+      el.dataset.key = key; el.dataset.look = look;
+      poke(el, k, key);
+      el.style.animationDelay = (s.t0 - Date.now()) / 1000 + 's';
+      if (old) { old.replaceWith(el); return; }
+      if (!box) { box = h('div.sky'); scr.appendChild(box); }
+      box.appendChild(el);
+    });
+    Object.keys(sky).forEach(function (key) {
+      if (here[key]) return;
+      delete sky[key];
+      var x = els[key];
+      if (x) { x.classList.add('bye'); setTimeout(function () { x.remove(); }, 700); }
+    });
+    if (S.ok) opened = true;
   }
   // 報到只拿得到「有幾家」；數目變了（或過了 5 分鐘）才去問是哪幾家
   function whoAsks() {
