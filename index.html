@@ -1088,7 +1088,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(70)';
+  QF.VERSION = '2026.12.27(71)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -5723,8 +5723,8 @@ window.QF = {};
      （家長 2026-12-25：「這個正確率只要今日兩個最高的分數平均即可」；原本是兩場各自高於 90%）。
 
    取得規則（家長 2026-12-25 指定）：每一次獎勵＝一次「挑道具」的機會，道具由孩子自己到道具庫挑。
-   ・平常（每週，週一到週日）：這一週達標第 3、4、5 次各得到一次機會（一週 5 次達標＝三件，可以湊成一套帽子、衣服、褲子）。
-   ・一週的練習總時數合計超過 QF.WEEK_MIN 分鐘：再多一次機會。
+   ・平常只有三種（第 71 版，家長 2026-12-27）：闖關的骰子（隨機）、夢魘級（兌換券）、每週練習總時數滿 QF.WEEK_MIN 分鐘（兌換券）。
+     「達標」制度（每天達標、每週第 3～5 次）已經停用，只剩活動日還會用到。
    ・活動（QF.EVENTS，例如 2026 聖誕連假）：活動期間達標一天就得到一次機會，一天一次；活動日不算進每週的次數。
    ・可以挑什麼：道具庫已經上架的都可以挑，但同一週每一類（帽子、衣服、褲子、武器、盾牌、裝飾品）只能挑一件；
      活動週（那一週碰到活動）只能挑活動套裝（「這週是聖誕週，所以這週只能選聖誕套裝」）。沒用掉的機會會留著。
@@ -5749,12 +5749,17 @@ window.QF = {};
   // 最高 QF.ITEM_GOOD 場的平均正確率「高於」rate → 當天的練習時間門檻少 cut 分鐘（40 → 30 分鐘）
   QF.ITEM_FAST = { rate: 0.95, cut: 10 };
   QF.WEEK_STEPS = [3, 4, 5];      // 一週達標第幾次拿套裝道具：第 3、4、5 次各一件，湊成一套
-  QF.WEEK_MIN = 300;              // 一週練習總時數「超過」幾分鐘，再拿一件配件（武器、盾牌、弓箭、裝飾品）
+  // 第 71 版（家長 2026-12-27：「先撇除特殊節日獎勵(聖誕活動)。總結一下日常取得道具的方式是"骰子(隨機)"、"夢魘(兌換券)"、"每週總時數300分鐘(兌換券)"，就這樣」「然後300分鐘改250分鐘。」
+  //   「初始練習獎勵木劍跟木盾就保留」）：平常拿道具只有三種——闖關的骰子、夢魘級、每週練習總時數。
+  //   ・每週時數獎勵不跟著 QF.ITEM_EARN_END 停，每一週都算；從 QF.ANY_FROM 那一週起給的是「任意道具兌換券」（和夢魘級同一種券）。
+  //   ・「一週達標第 3、4、5 次」不再發（QF.WEEK_STEPS 只留著認舊紀錄）。練習木劍（QF.GIFTED）、圓木盾（QF.ADV_GIFTS）照舊。
+  QF.WEEK_MIN = 250;              // 一週練習總時數滿幾分鐘，拿一張兌換券
+  QF.ANY_FROM = '2026-12-28';     // 這一週（週一的日期）起，時數獎勵是任意道具兌換券；更早的週是當時的「挑道具」次數
   // 某一週的時數門檻例外（week＝那一週的週一）。家長 2026-12-26：「本周時段較短，總時數調整為150分鐘。」「往後正常300分鐘」
-  // 沒列在這裡的週都照 QF.WEEK_MIN。
+  // 沒列在這裡的週都照 QF.WEEK_MIN（第 71 版起 250 分鐘）。
   QF.WEEK_MINS = [{ week: '2026-12-21', min: 150 }];
   // 第 22 版（家長 2026-12-26：「闖關模式有道具的獎勵機制了，所以常態性對戰模式的時間長度跟答題百分比達標取得道具的制度就可以移除了。」）：
-  // 「當天練習時間＋正確率達標 → 挑道具」（每天達標、每週第 3～5 次、每週時數、活動日、補領、家長直接開放）只算到這一天為止（含當天）。
+  // 「當天練習時間＋正確率達標 → 挑道具」（每天達標、活動日、補領、家長直接開放）只算到這一天為止（含當天）。每週時數獎勵第 71 版起另外算，不受影響。
   // 訂在 2026-12-27（週日）：聖誕連假（～12/27）和欣鹿 12/26 的補領是之前答應孩子的，讓它走完；12/28 週一起闖關是第一個完整的一週。
   // 過了這一天：不再發新的機會、結算畫面和道具庫不再顯示達標進度。已經拿到的道具、還沒用掉的「挑道具」次數都留著，照樣可以挑。
   // 不受影響：全對福利（QF.PERFECT_WEEKS，自己有期限）、打贏電腦就送（QF.WIN_GIFTS）、闖關擲骰子留下的道具（js\adventure.js）。
@@ -6528,19 +6533,26 @@ window.QF = {};
     return ms;
   }
 
+  // 某一週的時數獎勵該不該給了（滿了、還沒給過）。測試角色道具全部都有，不用給
+  function hoursDue(player, mon) {
+    return !QF.freeItems(player) && weekMs(player, mon) >= QF.weekMin(mon) * 60000 && !has(player, QF.dayKey(mon) + '|🏅T');
+  }
+
   // ---------- 挑道具（家長 2026-12-25：道具庫有的都能讓小孩選，只是當週選了帽子就不能再選帽子） ----------
   // 還可以挑幾件
   // 第 59 版（家長 2026-12-27：「文字前的兌換券太黑了，換成粉紅色的兌換券。」）：🎟 在 Windows 上是黑色的字，改用自己畫的粉紅色小兌換券
   QF.ticketIcon = '<svg viewBox="0 0 26 18" width="26" height="18" style="vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="M2,2 H24 V6.5 a2.5,2.5 0 0 0 0,5 V16 H2 V11.5 a2.5,2.5 0 0 0 0,-5 Z" fill="#ff8fc0" stroke="#15132e" stroke-width="2" stroke-linejoin="round"/><path d="M8.5,3.5 V14.5" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M16,5.2 l1.2,2.5 2.7,.4 -2,1.9 .5,2.7 -2.4,-1.3 -2.4,1.3 .5,-2.7 -2,-1.9 2.7,-.4z" fill="#fff"/></svg>';
   QF.ticketsOf = function (player) { var r = stats(player)[TK]; return r && !QF.freeItems(player) ? Math.max(0, r.r - r.w) : 0; };   // 測試角色全部都有了，沒有東西要挑
-  // ---------- 第 70 版：任意道具兌換券（闖關第 7 天「夢魘級」的獎勵） ----------
+  // ---------- 第 70 版：任意道具兌換券（闖關第 7 天「夢魘級」的獎勵；第 71 版起每週練習滿 QF.WEEK_MIN 分鐘也給一張） ----------
   // 家長 2026-12-27：「只要能打敗此魔王能再取得一張任意道具兌換券」
   //   「任意」＝道具庫裡還沒有的都能挑：不受「同一週每一類只能挑一件」和「活動週只能挑活動套裝」的限制，也不會佔掉那一週那一類的名額。
-  //   有幾張＝打贏過夢魘級的週數（📅<週一>|🏰d7N）減去用掉幾張（🎁🎫 的答對欄）。直接數週數、不另外記「拿到幾張」，兩台裝置同時記也不會多發。
-  var ANYW = /^📅\d{4}-\d\d-\d\d\|🏰d7N$/, ANYU = '🎁🎫';
+  //   有幾張＝打贏過夢魘級的週數（📅<週一>|🏰d7N）＋時數滿了的週數（📅<週一>|🏅T，QF.ANY_FROM 那一週起）減去用掉幾張（🎁🎫 的答對欄）。
+  //   直接數週數、不另外記「拿到幾張」，兩台裝置同時記也不會多發。
+  var ANYW = /^📅\d{4}-\d\d-\d\d\|🏰d7N$/, ANYT = /^📅(\d{4}-\d\d-\d\d)\|🏅T$/, ANYU = '🎁🎫';
+  function anyKey(k) { var m; return ANYW.test(k) || !!(m = ANYT.exec(k)) && m[1] >= QF.ANY_FROM; }
   QF.anyOf = function (player) {
     if (!player || QF.freeItems(player)) return 0;
-    var st = stats(player), n = Object.keys(st).filter(function (k) { return ANYW.test(k) && st[k].r > 0; }).length, u = st[ANYU];
+    var st = stats(player), n = Object.keys(st).filter(function (k) { return anyKey(k) && st[k].r > 0; }).length, u = st[ANYU];
     return Math.max(0, n - (u ? u.r : 0));
   };
   QF.anyChoices = function (player) { return QF.anyOf(player) ? unowned(player, liveItems()) : []; };
@@ -6551,7 +6563,8 @@ window.QF = {};
     if (QF.freeItems(player)) return 0;
     var n = QF.ticketsOf(player), info = dayInfo(player, todayDate()), ev = eventOn(info.date);
     if (QF.itemEarning() && info.free && !info.gift && ev && room(player, setItems(ev.set)) > 0) n++;
-    n += Math.min(QF.anyOf(player), QF.anyChoices(player).length);      // 第 70 版：夢魘級的任意道具兌換券
+    var any = QF.anyOf(player) + (hoursDue(player, monday(todayDate())) ? 1 : 0);      // 第 70、71 版：任意道具兌換券（這一週時數剛滿、還沒記下來的那一張也算）
+    if (any) n += Math.min(any, unowned(player, liveItems()).length);
     // 全對福利：已經拿到還沒用的，或「那一週已經有一場全對、還沒記下來」的，都算一件
     QF.PERFECT_WEEKS.forEach(function (w) {
       var k = bonusKey(w);
@@ -6646,7 +6659,7 @@ window.QF = {};
     mark(player, '🎁' + it.id, '🎁 道具（' + nameOf(QF.CATS, it.cat) + '）：' + it.name);
     mark(player, QF.dayKey(monday(todayDate())) + '|🆕' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 挑的道具：' + it.name);
     if (bonus) mark(player, bonusKey(bonus) + '✔', '📅 ' + QF.dayKey().slice(2) + ' 用掉「' + bonus.name + '」的機會，挑了：' + it.name);
-    else if (any) { QF.addStat(player, ANYU, 1, 0, 0, '🎫 任意道具兌換券（「答對」欄＝用掉幾張；打贏一次夢魘級得一張）'); mark(player, QF.dayKey(monday(todayDate())) + '|🎫' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 用任意道具兌換券挑了：' + it.name); }
+    else if (any) { QF.addStat(player, ANYU, 1, 0, 0, '🎫 任意道具兌換券（「答對」欄＝用掉幾張；一週打贏一次夢魘級得一張、一週練習時數滿了得一張）'); mark(player, QF.dayKey(monday(todayDate())) + '|🎫' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 用任意道具兌換券挑了：' + it.name); }
     else QF.addStat(player, TK, 0, 1, 0, TKLABEL);
     if (!player.wear) player.wear = {};
     player.wear[it.cat] = it.id;
@@ -6660,9 +6673,9 @@ window.QF = {};
   QF.claimItems = function (player) {
     player = QF.findPlayer(player.id) || player;   // 對戰裡的測試角色是「借別人題庫」的替身，道具要記在本尊身上
     var got = 0, today = todayDate();
-    // 第 22 版：達標制度只算到 QF.ITEM_EARN_END 那一週為止（那一週漏掉的還是會補）；之後的週不再發
-    [monday(addDays(today, -7)), monday(today)].filter(function (mon) { return QF.itemEarning(mon); }).forEach(function (mon) {
-      var n = weekCount(player, mon, today, function (info, ev) {
+    [monday(addDays(today, -7)), monday(today)].forEach(function (mon) {
+      // 第 22 版：每天達標只算到 QF.ITEM_EARN_END 那一週為止（那一週漏掉的還是會補）；之後的週不再發
+      if (QF.itemEarning(mon)) weekCount(player, mon, today, function (info, ev) {
         if (!info.done && info.pass) {
           mark(player, info.key + '|✅', '📅 ' + info.date + (info.free ? ' 家長直接開放（不看練習時間和正確率，直接算達標）'
             : info.made ? ' 補領（另一天正確率最高的幾場平均達到標準，這一天補算達標）'
@@ -6673,16 +6686,11 @@ window.QF = {};
         earn(player, info.key + '|🎁', '📅 ' + info.date + ' ' + ev.name + (info.free ? '家長直接開放' : info.made ? '補領' : '達標') + '：可以挑一件' + nameOf(QF.SETS, ev.set));   // 活動日：達標一天挑一件活動套裝
         info.gift = true; got++;
       });
-      QF.WEEK_STEPS.forEach(function (k) {
-        var mk = QF.dayKey(mon) + '|🏅' + k;
-        if (n < k || has(player, mk) || room(player, liveItems()) < 1) return;
-        earn(player, mk, '📅 ' + QF.dayKey(mon).slice(2) + ' 這一週達標第 ' + k + ' 次：可以挑一件道具'); got++;
-      });
-      // 一週練習總時數超過 QF.WEEK_MIN 分鐘：再挑一件
-      var tk = QF.dayKey(mon) + '|🏅T';
-      if (weekMs(player, mon) > QF.weekMin(mon) * 60000 && !has(player, tk) && room(player, liveItems()) > 0) {
-        earn(player, tk, '📅 ' + QF.dayKey(mon).slice(2) + ' 這一週練習超過 ' + QF.weekMin(mon) + ' 分鐘：可以再挑一件道具'); got++;
-      }
+      // 每週時數獎勵（第 71 版起每一週都算）：QF.ANY_FROM 那一週起，記下 🏅T 就等於多一張任意道具兌換券（QF.anyOf 會數）
+      if (!hoursDue(player, mon)) return;
+      var tk = QF.dayKey(mon) + '|🏅T', name = QF.dayKey(mon).slice(2);
+      if (name >= QF.ANY_FROM) { mark(player, tk, '📅 ' + name + ' 這一週練習滿 ' + QF.weekMin(mon) + ' 分鐘：得到一張任意道具兌換券'); got++; }
+      else if (room(player, liveItems()) > 0) { earn(player, tk, '📅 ' + name + ' 這一週練習滿 ' + QF.weekMin(mon) + ' 分鐘：可以再挑一件道具'); got++; }
     });
     // 全對福利：那一週有一場完整對戰全部答對 → 多一次機會（另外記，不算進一般的次數，因為只能挑指定的那幾類）
     QF.PERFECT_WEEKS.forEach(function (w) {
@@ -6756,11 +6764,9 @@ window.QF = {};
   // 現在的進度：今天練了多久／正確率、還可以挑幾件、這一週達標幾次、這一週挑過哪幾類、上週拿到哪幾件
   QF.itemStatus = function (player) {
     var today = todayDate(), mon = monday(today), info = dayInfo(player, today), ev = eventOn(info.date);
-    var s = { day: info, owned: QF.ownedIds(player), tickets: QF.ticketsOf(player), choices: QF.pickChoices(player),
+    var s = { day: info, free: QF.freeItems(player), owned: QF.ownedIds(player), tickets: QF.ticketsOf(player), choices: QF.pickChoices(player),
       event: ev && (info.gift || unowned(player, setItems(ev.set)).length) ? ev : null,   // 今天是活動日，而且活動套裝還沒湊齊
-      eventWeek: eventWeek(mon), week: weekCount(player, mon, today), steps: [] };
-    QF.WEEK_STEPS.forEach(function (k) { s.steps.push({ k: k, done: has(player, QF.dayKey(mon) + '|🏅' + k) }); });
-    s.next = s.steps.filter(function (x) { return !x.done; })[0] || null;          // 下一次還沒拿的每週獎勵
+      eventWeek: eventWeek(mon) };
     s.extra = { ms: weekMs(player, mon), done: has(player, QF.dayKey(mon) + '|🏅T') };
     s.picked = gotInWeek(player, mon);                                               // 這一週已經挑的道具
     s.usedCats = weekPicks(player, mon).map(function (id) { return QF.findItem(id).cat; });       // 這一週挑過的分類（不能再挑）
@@ -6821,20 +6827,25 @@ window.QF = {};
       if (!k.today || k.self) return;
       tip += ' 🎄 補領 ' + md(k.m.day) + ' 的獎勵：' + (k.got ? '已經補領到了。' : '今天正確率最高的 ' + k.m.top + ' 場平均' + (k.avg != null ? ' ' + pct(k.avg) : '還沒有（已打完 ' + k.n + '／' + k.m.top + ' 場）') + '，要 ' + pct(k.m.rate) + ' 以上。');
     });
-    if (!QF.itemEarning()) return (pick + tip).replace(/^\s+/, '');      // 第 22 版：達標制度下架後，只提醒「還有幾件可以挑」和全對福利
-    if (s.event) {
-      var setName = nameOf(QF.SETS, s.event.set);
-      if (d.gift) return pick + s.event.icon + ' 今天的' + s.event.name + '獎勵已經拿到了（挑一件' + setName + '）。' + tip;
-      return pick + s.event.icon + ' ' + s.event.name + '：今天達標就可以挑一件' + setName + '——' + todayText(d) + '。' + tip;
-    }
-    var head = d.pass ? '✅ 今天達標了！' : '今天還沒達標：' + todayText(d) + '。';
-    return pick + head + '這一週達標 ' + s.week + ' 次' + (s.next ? '，第 ' + s.next.k + ' 次可以挑一件道具' : '，這一週 ' + QF.WEEK_STEPS.length + ' 次挑道具的機會都拿到了') + '。' + extraText(s) + tip;
+    var ev = QF.itemEarning() ? s.event : null, line = '';
+    if (ev) line = d.gift ? ev.icon + ' 今天的' + ev.name + '獎勵已經拿到了（挑一件' + nameOf(QF.SETS, ev.set) + '）。' : ev.icon + ' ' + ev.name + '：今天達標就可以挑一件' + nameOf(QF.SETS, ev.set) + '——' + todayText(d) + '。';
+    return (pick + line + extraText(s) + tip).replace(/^\s+/, '');
   };
+  // 每週時數獎勵的進度，一句話（測試角色沒有這回事）
   function extraText(s) {
     var x = s.extra;
-    return x.done ? '這一週的時數獎勵也拿到了。' : '這一週練習 ' + Math.floor(x.ms / 60000) + ' 分鐘，超過 ' + QF.weekMin() + ' 分鐘可以再挑一件。';
+    return s.free ? '' : x.done ? '⏱ 這一週練習滿 ' + QF.weekMin() + ' 分鐘的獎勵拿到了。' : '⏱ 這一週練習 ' + Math.floor(x.ms / 60000) + '／' + QF.weekMin() + ' 分鐘，滿了就多一張道具兌換券。';
   }
-
+  // 平常拿道具的方法（家長設定的說明用）
+  QF.itemWays = function () {
+    var short = QF.weekMin() !== QF.WEEK_MIN ? '（這一週時段較短，算 ' + QF.weekMin() + ' 分鐘）' : '';
+    return '道具庫（主選單的「🎒 道具庫」）：平常拿道具的方法有三種。① 🎲 骰子（隨機）：闖關冒險一週七天都過關、打敗本週魔王，就擲一次骰子，從這一週的五件限定裝備裡留下一件變成永久道具（骰到 1～5＝第 1～5 件，6＝自己選；骰到已經有的，那一件永久升一級）。' +
+      '② 😈 夢魘級（兌換券）：打敗本週魔王之後開啟，打贏拿 1 張任意道具兌換券，一週一張。③ ⏱ 每週練習總時數（兌換券）：這一週（週一到週日）合計滿 ' + QF.WEEK_MIN + ' 分鐘' + short + '拿 1 張任意道具兌換券，一週一張；停在對戰畫面的時間都算，闖關、挑戰電腦、雙人對戰都可以，陪玩的那一邊不算。' +
+      '任意道具兌換券可以挑道具庫裡任何一件還沒有的道具，挑了就不能換，沒用掉的會留著。另外，「練習木劍」一開始就送；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久送。特殊節日的活動獎勵另外算。' +
+      (QF.itemEarning() ? QF.EVENTS.map(function (e) { return e.name + '（' + md(e.from) + '～' + md(e.to) + '）：當天達標可以挑一件' + nameOf(QF.SETS, e.set) + '。「達標」＝' + ruleText() + '。'; }).join('') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') : '') +
+      (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
+      '以前拿到、還沒用掉的粉紅色兌換券照樣可以用（' + QF.pickRule() + '）。還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。每週一會上架一套新套裝。';
+  };
   // ---------- 「道具庫」畫面 ----------
   QF.showWardrobe = function (pid) {
     QF.lockGear(false);      // 道具庫裡看的是真正穿著的（選角畫面的「對手普通以下先收起來」不帶進來）
@@ -6940,10 +6951,6 @@ window.QF = {};
         return h('div.goals', bar('🎄 補領 ' + md(m.day) + ' 的獎勵：今天正確率最高的 ' + m.top + ' 場完整對戰平均 ' + QF.pct(m.rate) + ' 以上', k.got ? 100 : k.avg != null ? k.avg * 100 : k.n / m.top * 50, k.got || k.ok,
           k.got ? '補領到了 ✔' : k.avg != null ? QF.pct(k.avg) + (k.ok ? ' ✔' : '（再打一場更好的就會拉上來）') : '已打完 ' + k.n + '／' + m.top + ' 場'));
       }).filter(Boolean);
-      // 這一週的時數獎勵：一週合計超過 QF.WEEK_MIN 分鐘，再多挑一件
-      var x = s.extra, wmin = Math.floor(x.ms / 60000), wneed = QF.weekMin();
-      var extraRow = h('div.goals', bar('⚔ 這一週練習超過 ' + wneed + ' 分鐘，可以再挑一件' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), x.done ? 100 : x.ms / (wneed * 600), x.done,
-        x.done ? '這一週的時數獎勵拿到了 ✔' : '這一週 ' + wmin + '／' + wneed + ' 分鐘'));
       var limit = s.eventWeek ? '這一週是' + s.eventWeek.name.replace('連假', '') + '週，只能挑' + nameOf(QF.SETS, s.eventWeek.set) + '。' : '';
       var rule = '同一週每一類（帽子、衣服、褲子、武器、盾牌、裝飾品）只能挑一件。' + limit;
       // 可以挑道具的時候：最上面一張醒目的卡片
@@ -6958,44 +6965,32 @@ window.QF = {};
           : '這幾類的道具你都有了，這一次機會先留著。' })) : null;
       var anyCard = s.any ? h('div.card.pickcard.anycard',
         h('b', { html: QF.anyIcon + '任意道具兌換券 ' + s.any + ' 張' }),
-        h('span.gtext', { text: s.anyChoices.length ? '打敗夢魘級的獎勵！道具庫裡還沒有的，不管哪一類、哪一套，隨便挑一件：點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' : '道具你都有了，這張券先留著，等新道具上架再用。' })) : null;
-      var pf = s.perfect, perfectRow = !pf ? null : pf.got
-        ? h('div.goals', bar('🎯 ' + pf.w.name + '：' + pf.span + '有一回合全部答對', 100, true, pf.used ? '拿到了，也挑好了 ✔' : '拿到了 ✔ 可以挑一件' + pf.text))
-        : h('div.goals', bar('🎯 ' + pf.w.name + '：' + pf.span + '只要有一回合從開打到打倒對手都沒答錯（100%），就多挑一件' + pf.text, 0, false,
-            '還沒有。打贏的那一回合全部答對就算'));
-      var card;
-      if (!QF.itemEarning()) {
-        // 第 22 版：達標制度下架後，這張卡片改成告訴孩子新道具從哪裡來
-        card = h('div.card.todaygift',
-          h('b', { text: '🏰 新道具從「闖關冒險」拿' }),
-          h('span.gtext', { text: '每天過一關，拿一件本週限定裝備；七天全部過關、打敗本週魔王，就可以擲骰子留下一件，變成永久道具放進這裡。' }),
-          perfectRow,
-          s.tickets ? h('div.dim', { text: '手上還沒用掉的「挑道具」機會會留著，可以慢慢挑。' + rule }) : null,
-          QF.showAdventure ? h('button.btn.sm', { text: '🏰 去闖關', onclick: function () { QF.showAdventure(p.id); } }) : null);
-      } else if (s.event) {
-        var setName = nameOf(QF.SETS, s.event.set);
-        card = h('div.card.todaygift',
-          h('b', { text: s.event.icon + ' ' + s.event.name + '獎勵：達標一天，挑一件' + setName }),
-          d.gift ? h('b.giftnext', { text: '🎉 今天的已經拿到了！' }) : goals,
-          makeRows, extraRow, perfectRow,
-          h('div.dim', { text: '「達標」＝' + ruleText(p) + '。' + s.event.name + '（' + s.event.from.slice(5).replace('-', '/') + '～' + s.event.to.slice(5).replace('-', '/') + '）每天達標可以挑一件' + setName + '；之後改成每週計算（一週達標第 3、4、5 次各挑一件道具）。' }));
-      } else {
-        card = h('div.card.todaygift',
-          h('b', { text: '🎁 這一週：已經達標 ' + s.week + ' 次' + (d.pass ? '（今天達標了 ✔）' : '') }),
-          h('div.steps', s.steps.map(function (y) {
-            var reached = y.done || s.week >= y.k;
-            return h('div.step' + (reached ? '.reached' : '') + (s.next === y ? '.aim' : ''),
-              h('span.stepk', { text: '第 ' + y.k + ' 次' }), h('div.itempic', { text: y.done ? '✔' : '🎟' }), h('span.itemname', { text: y.done ? '拿到了' : '挑一件' }));
-          })),
-          d.pass ? null : goals,
-          makeRows, extraRow, perfectRow,
-          h('div.dim', { text: '「達標」＝' + ruleText(p) + '。一週（週一到週日）達標第 3、4、5 次各可以挑一件道具。' + rule }));
-      }
-      // free＝測試角色：道具全部開放，連還沒上架的套裝也列出來
+        h('span.gtext', { text: s.anyChoices.length ? '道具庫裡還沒有的，不管哪一類、哪一套，隨便挑一件：點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' : '道具你都有了，這張券先留著，等新道具上架再用。' })) : null;
+      // 第 71 版：平常拿道具只有三種方法（骰子、夢魘級、每週時數），一種一條進度；特殊節日的活動另外放一張卡片，過期就消失
+      var way = QF.advWeek ? QF.advWeek(p) : { days: 0, rolled: '', night: 'lock', boss: '' }, x = s.extra, wmin = Math.floor(x.ms / 60000), wneed = QF.weekMin();
+      var card = h('div.card.todaygift',
+        h('b', { text: '🎁 拿道具的三個方法（每週一重新開始）' }),
+        h('div.goals',
+          bar('🎲 骰子・隨機一件：七天都過關、打敗本週魔王，擲一次骰子', way.rolled ? 100 : way.days / 7 * 100, !!way.rolled,
+            way.rolled ? '這一週骰過了 ✔ ' + way.rolled : way.days >= 7 ? '七天都過關了！快去闖關地圖擲骰子' : '已經過關 ' + way.days + '／7 天'),
+          bar('😈 夢魘級・兌換券 1 張：打敗本週魔王之後開啟，再打贏一次', way.night === 'done' ? 100 : way.night === 'open' ? 50 : 0, way.night === 'done',
+            way.night === 'done' ? '這一週的拿到了 ✔' : way.night === 'open' ? '開啟了！打贏就拿到' : '🔒 先打敗本週魔王「' + way.boss + '」'),
+          bar('⏱ 每週練習滿 ' + wneed + ' 分鐘・兌換券 1 張' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), x.done ? 100 : x.ms / (wneed * 600), x.done,
+            x.done ? '這一週的拿到了 ✔' : '這一週 ' + wmin + '／' + wneed + ' 分鐘')),
+        h('div.dim', { text: '兌換券可以挑一件還沒有的道具，沒用掉的會留著。「練習木劍」一開始就有；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久拿到。' }),
+        QF.showAdventure ? h('button.btn.sm', { text: '🏰 去闖關', onclick: function () { QF.showAdventure(p.id); } }) : null);
+      var pf = s.perfect, ev = QF.itemEarning() ? s.event : null, setName = ev ? nameOf(QF.SETS, ev.set) : '';
+      var perfectRow = !pf || pf.got ? null : h('div.goals', bar('🎯 ' + pf.w.name + '：' + pf.span + '只要有一回合從開打到打倒對手都沒答錯（100%），就多挑一件' + pf.text, 0, false, '還沒有。打贏的那一回合全部答對就算'));
+      if (!QF.itemEarning()) makeRows = [];
+      var eventCard = !ev && !perfectRow && !makeRows.length ? null : h('div.card.todaygift',
+        h('b', { text: ev ? ev.icon + ' ' + ev.name + '活動（到 ' + md(ev.to) + '）：今天達標，挑一件' + setName : '🎯 限時活動' }),
+        ev ? (d.gift ? h('b.giftnext', { text: '🎉 今天的已經拿到了！' }) : goals) : null,
+        makeRows, perfectRow,
+        ev && !d.gift ? h('div.dim', { text: '「達標」＝' + ruleText(p) + '。' }) : null);      // free＝測試角色：道具全部開放，連還沒上架的套裝也列出來
       var free = QF.freeItems(p), live = free ? QF.ITEMS.slice() : liveItems(), canPick = s.tickets > 0, newIds = s.newSets.map(function (n) { return n.id; });
       var freeCard = free ? h('div.card.gearcard',
         h('b', { text: '🔓 測試角色：全部道具都開放' }),
-        h('span.gtext', { text: '不用達標、也不用挑，點一下就穿上（包含還沒上架的新套裝）。孩子的道具庫規則不變。' })) : null;
+        h('span.gtext', { text: '不用兌換券，點一下就穿上（包含還沒上架的新套裝）。孩子的道具庫規則不變。' })) : null;
       // 第 7 版：現在身上的攻防加成，還有「上週拿到的道具」是哪幾件（這一週穿上特別強）
       var gear = QF.gearOf(p.fighter), G = QF.GEAR, lastItems = s.last.map(QF.findItem).filter(Boolean);
       var power = !QF.V7 ? null : h('div.card.gearcard',
@@ -7029,7 +7024,7 @@ window.QF = {};
         // 正在挑的那一件（點過第一下、粉紅框）：講清楚「再點一次就真的拿走」，免得孩子以為再點一次是脫掉
         h('span.gtext', { text: trying.some(function (it) { return it.id === arm; })
           ? '🎟 「' + QF.findItem(arm).name + '」可以挑：再點它一次就真的拿到（挑了就不能換）。只是看看的話，按下面的「脫掉試穿的」。'
-          : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (QF.itemEarning() ? '達標拿到「挑道具」的機會，就可以把它帶回家！' : '到「闖關冒險」打敗本週魔王，就有機會把道具帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
+          : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + '拿到兌換券就可以把它帶回家！' : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
         tryMine.length ? h('button.btn.sm.cyan', { text: tryMine.length === trying.length ? '✅ 真的穿上這幾件' : '✅ 真的穿上已經有的 ' + tryMine.length + ' 件', onclick: function () { wearTried(tryMine); } }) : null,
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
       // 第 38 版（家長 2026-12-26：「道具庫需要一個按鍵脫掉試穿的服裝，不然點第二下就是輸入密碼購買」）：
@@ -7092,8 +7087,9 @@ window.QF = {};
             anyCard,
             ticket,
             bonusCard,
-            power,
-            card),
+            card,
+            eventCard,
+            power),
           h('div.wardright',
             h('div.dim', { text: (free ? '測試角色：全部道具都開放，點一下穿上，再點一次脫掉。共 ' + live.length + ' 個。'
               : '點已經有的道具可以穿上，再點一次脫掉。🔒 還沒拿到的道具也可以點一下「試穿」，看看穿在身上的樣子（試穿的不能穿去對戰，也沒有加成）。已經收集 ' + s.owned.length + '／' + live.length + ' 個。') +
@@ -12399,12 +12395,8 @@ window.QF = {};
       h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
       h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
-      // 第 22 版：達標制度下架（QF.ITEM_EARN_END）之後，換成「新道具從闖關冒險拿」的說明
-      h('div.sub2', { text: !QF.itemEarning() ? '道具庫（主選單的「🎒 道具庫」）：新道具改從「🏰 闖關冒險」拿——每天過一關拿一件本週限定裝備（這一週在首頁和平常的對戰也可以穿，週日結束就消失）；七天全部過關、打敗本週魔王，就可以擲骰子留下其中一件變成永久道具（骰到 1～5＝第 1～5 件，6＝自己選）。平常的對戰（挑戰電腦、雙人對戰）不再用「練習時間＋正確率達標」發道具；以前拿到的道具、還沒用掉的「挑道具」機會都留著（' + QF.pickRule() + '）。' + (QF.bonusRule() ? QF.bonusRule() + '。' : '') + '還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。'
-        : '道具庫（主選單的「🎒 道具庫」）：「達標」＝' + QF.itemRule() + (QF.rateWeekRule() ? '（' + QF.rateWeekRule() + '）' : '') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') + '；練習時間算的是停在對戰畫面的時間，中途離開的對戰不算完整對戰。平常每一週（週一到週日）達標第 3、4、5 次各得到一次「挑道具」的機會；一週練習合計超過 ' + QF.WEEK_MIN + ' 分鐘再多一次' + (QF.weekMin() !== QF.WEEK_MIN ? '（這一週時段較短，改成 ' + QF.weekMin() + ' 分鐘）' : '') + '。道具由孩子自己到道具庫挑：已經上架的都可以挑，' + QF.pickRule() + '。沒用掉的機會會留著。還沒拿到的道具可以在道具庫點一下「試穿」（也可以一次試穿整套），只是看看穿在身上的樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放，不用達標也不用挑。' +
-        QF.EVENTS.map(function (e) { return e.name + '（' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '）改成達標一天就可以挑一件，這幾天不算進每週的次數。'; }).join('') +
-        (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
-        '條件一到，打完那一場的結算畫面就會通知；挑了就不能換，拿到之後不會被收回。道具可以在道具庫自己穿上、脫掉，穿在自己的本命角色身上。陪玩的那一邊不算時間也不算正確率。' + (QF.V7 ? '每週一會上架一套新套裝給孩子挑。' : '') }),
+      // 第 71 版：平常拿道具的三種方法（文字在 js\items.js 的 QF.itemWays）
+      h('div.sub2', { text: QF.itemWays() }),
       h('div.sub2', { text: '英文打字題時間：要用鍵盤把單字拼出來的英文題，時間另外再乘上面每位玩家的「英文打字題時間」（和「作答時間」相乘）；' + QF.fighterName('tiger') + '預設兩倍，因為還不熟鍵盤位置。用點選作答的題目和口說題不受影響。時間變長之後，傷害的快慢和弱點分析也照新的時間算，打字慢不會被當成不熟。' }),
       h('div.sub2', { text: '口說題怎麼念：按住畫面上的「🎤 按住說話」（電腦也可以按住空白鍵）才會收音，念完放開，放開之後才判定；沒念對可以再按一次。沒按的時候不收音，旁邊的人說話不會被聽進去。麥克風授權：請用遊戲資料夾裡的「開啟遊戲_可用麥克風」來開，瀏覽器第一次問的時候選「造訪這個網站時允許」，之後就不會再問；直接雙擊檔案開的頁面瀏覽器記不住授權（每念一次都會再問），所以那種頁面不出口說題。' }),
       h('div.sub2', { text: '口說題怎麼聽：(1) 發音放寬——除了完全念對，聽起來很像的也算對（b／p、d／t、g／k、f／v、l／r 這幾組音不分；拼字只差一兩個字母、開頭的音對了也算）；但聽到的如果剛好是題庫裡的另一個單字就不算。(2) 過濾旁邊的說話聲——字對了還要夠大聲才算，音量條超過中間的黃線就是夠大聲；標準是這台裝置依照之前念對時的音量自己學的，剛開始的前兩題還不會過濾。孩子被說「聲音太小」時，靠近麥克風再念一次就好（標準會跟著放鬆一點）。iPad 不做音量過濾。' }),
@@ -13092,6 +13084,7 @@ window.QF = {};
           : h('div.wrongs.good', { text: res.n ? '全部答對，太厲害了！' : '這一關還沒有正式作答的題目。' }),
         first ? h('div.giftgot.advgot.nmgot', h('div.itempic.big', { html: QF.anyIcon || '🎟' }),
           h('b', { text: '🎁 得到 1 張「任意道具兌換券」！' + (free ? '（測試角色的道具本來就全部都有，這裡只是示範，不會真的多一張。）' : '道具庫裡還沒有的，不管哪一類、哪一套，都可以挑一件。') })) : null,
+        hoursGift(p),
         res.win && !first ? h('div.giftline', { text: '這一週的任意道具兌換券已經拿過了，再打是練習，不會再多給。下一週打敗魔王會再開啟。' }) : null,
         QF.xpLine(xp),
         !res.win ? h('div.giftline', { text: '輸了沒有關係，不會扣任何東西，可以一直重打。每次進去，魔王帶的裝備都不一樣。' }) : null,
@@ -13099,6 +13092,18 @@ window.QF = {};
       h('div.menu', !res.win ? h('button.btn.big.nmgo', { text: '😈 再挑戰夢魘級', onclick: function () { startNight(p); } })
           : first && !free ? h('button.btn.big.pink', { text: '🎒 去道具庫挑一件', onclick: function () { QF.advWear = null; QF.showWardrobe(p.id); } }) : null,
         h('button.btn' + (res.win && (!first || free) ? '.big.pink' : ''), { text: '回闖關地圖', onclick: function () { QF.showAdventure(p.id); } }))));
+  }
+  // 道具庫的「拿道具的三個方法」用：這一週過關幾天、骰子骰過了沒（骰到什麼）、夢魘級的狀態
+  QF.advWeek = function (p) {
+    p = real(p);
+    var n = 0, d, kept = keptOf(p), up = upOf(p);
+    for (d = 1; d <= 7; d++) if (dayDone(p, d)) n++;
+    return { days: n, rolled: kept ? '留下「' + kept.name + '」' : up ? '「' + up.name + '」永久升一級' : ticketKept(p) ? '換成一次挑道具' : '', night: nightDone(p) ? 'done' : nightOpen(p) ? 'open' : 'lock', boss: QF.fighterName(planOf(p).boss) };
+  };
+  // 闖關打完一場也要馬上看「每週練習時數滿了沒」（平常的對戰在 battle.js 的結算畫面給）
+  function hoursGift(p) {
+    var n = QF.claimItems ? QF.claimItems(p) : 0;
+    return n ? h('div.giftgot.advgot', h('b', { text: '🎁 多了 ' + n + ' 次挑道具的機會！到主選單的「道具庫」自己挑。' })) : null;
   }
   // 黑暗氣息：一團一團從邊緣往上飄、慢慢散掉的黑煙（地圖外框和夢魘級的場地都用這個）。n＝幾團；下緣多、左右少
   QF.darkSmoke = function (n) {
@@ -13229,6 +13234,7 @@ window.QF = {};
       reward.push(h('div.advscore', h('span', { text: '這一小關答對率 ' + pctText({ rate: res.ok / res.n }) + (hit ? '，先亮一顆星！' : '') }), starNode(partStars(p, d))));
       reward.push(h('div.giftline', { text: '每一小關答對率 ' + std + ' 以上就先亮一顆星；三小關都打完，再依整天的答對率算星星。' }));
     }
+    reward.push(hoursGift(p));
     var next = !res.win ? h('button.btn.big.pink', { text: '再試一次', onclick: function () { startStage(p, d); } })
       : x.mid ? h('button.btn.big.pink', { text: '下一小關 ▶（' + kindOf(d, k + 1).name + '）', onclick: function () { startStage(p, d); } })
       : canFix ? h('button.btn.big.pink', { text: '⭐ 補星：重打第 ' + (Math.max(0, x.weak) + 1) + ' 小關（' + kindOf(d, Math.max(0, x.weak)).name + '）', onclick: function () { startStage(p, d); } }) : null;
