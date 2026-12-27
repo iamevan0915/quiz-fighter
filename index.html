@@ -537,6 +537,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ol); }
 .key.wide { min-width: 92px; background: #d9d4f5; }
 .key.go { background: var(--yellow); }
+@media (max-width: 500px) { .krow { gap: 3px; } .key:not(.nk):not(.wide) { min-width: 0; width: calc((100vw - 56px) / 10); padding: 0; } .key.wide:not(.nk) { min-width: 64px; } }      /* 第 74 版：手機直拿時整排字母都放得下（原本 q、p 會超出畫面） */
 .mathrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .answerbox { min-width: 120px; height: 60px; padding: 0 16px; border-radius: 12px; background: #fff; color: #15132e; border: 3px solid var(--ol); box-shadow: 0 4px 0 var(--ol); font-size: 38px; font-weight: 900; display: grid; place-items: center; }
 .answerbox.empty { color: #b8b3d8; }
@@ -651,6 +652,16 @@ input.textans { font-size: 28px; font-weight: 900; width: min(420px, 60vw); padd
 .vpic:empty { display: none; }
 .vword { font-size: clamp(40px, 7vw, 64px); font-weight: 900; font-family: "Segoe UI", system-ui, sans-serif; }
 .vcard .hint { color: #5b46c9; font-size: 20px; }
+/* 第 74 版：自己念單字 */
+.spellpic { font-size: clamp(36px, 6vh, 52px); line-height: 1; }
+.choices.readopts { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(560px, 100%); }
+.choices.readopts .choice { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 6px; font-size: clamp(18px, 3.4vw, 28px); overflow-wrap: anywhere; }
+.choices.readopts .rspk { font-size: clamp(34px, 6vh, 48px); line-height: 1.1; }
+.choices.readopts .ok .rspk, .choices.readopts .no .rspk { font-size: clamp(18px, 3.2vw, 26px); }
+.choices.readopts .choice.sel { background: #ffe98a; }
+.readdone { background: var(--green); color: #15132e; }
+.readok { background: var(--yellow); color: #15132e; }
+.readdone:disabled, .readok:disabled { opacity: .45; }
 .vstatus { font-size: 18px; font-weight: 900; color: var(--yellow); text-align: center; }
 .vstatus.live::after { content: ' ●'; color: #ff5d5d; animation: pulse .5s infinite alternate; }
 .vheard { font-size: 14px; color: var(--dim); min-height: 18px; }
@@ -1124,7 +1135,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(73)';
+  QF.VERSION = '2026.12.27(74)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1464,7 +1475,7 @@ window.QF = {};
   // 電腦對手是「強悍」時，電腦每一擊的傷害乘 1.2；「地獄級」乘 1.5。溫柔、普通不變；孩子自己的攻擊力不變。
   // 乘在電腦算好的傷害上（含爆擊），之後才扣孩子防具擋掉的滴數、才算防禦題擋下多少。
   // 家長 2026-12-26：「地獄級的1.5倍修改為1.4倍」
-  QF.CPU_POW = { hard: 1.2, hell: 1.4 };
+  QF.CPU_POW = { hard: 1.2, hell: 1.4, night: 1.4 };      // night＝挑戰電腦的夢魘級（第 74 版）：倍數和地獄級一樣，另外有隨機裝備的加成
   // 家長 2026-12-26：「玩家只要處於變身的第三型態，攻擊力都會是現在第三型態的1.1倍(電腦則依照現在標準)」
   // 玩家（不含電腦）在王者型態時，每一擊再乘這個倍率（疊在動物型態的爆擊上面）。剛好這一題變身成王者的，這一擊就算。
   QF.KING_BONUS = 1.1;
@@ -3452,7 +3463,7 @@ window.QF = {};
   // ---------- 學習紀錄 ----------
   // 每位玩家一本：題目代碼 → { r 答對次數, w 答錯次數, ms 累計毫秒, label 顯示用的文字 }。題目代碼＝題組代號｜題目。
   // 同一本裡還有兩種特別的紀錄，靠「｜」後面第一個字分辨：
-  //   🎤＝口說題（念出來），和拼字分開算；
+  //   🎤＝口說題（念出來），和拼字分開算；📖＝不用麥克風的「自己念」題（第 74 版）；
   //   🙋＝孩子按了「還沒學到」（按了之後當場學，見 battle.js 的 learn）。r＝按了幾次、w＝家長看過並從清單拿掉幾次
   //      （r 比 w 多才會列在家長的清單上）；ms＝題目出來多久之後按的（累計），看得出是不是連題目都沒看就按。
   //   🔁＝按了之後的學習循環：r＝幾次是 3 次之內就答對、w＝看了答案之後還是答錯幾次。
@@ -3516,6 +3527,7 @@ window.QF = {};
   QF.notYetParts = function (q) {
     var pre = q.setId + '|⏳', tag = '⏳ 還沒學到：';
     if (q.type === 'voice') return q.words.map(function (w) { return { key: pre + w.word, label: tag + w.word + (w.hint ? '（' + w.hint + '）' : '') }; });
+    if (q.read) return [{ key: pre + q.word, label: tag + q.word + (q.hint ? '（' + q.hint + '）' : '') }];
     if (q.op) return [{ key: pre + '#' + q.op, label: tag + (QF.opName ? QF.opName(q.op) : q.op) + '（這一類題目）' }];
     return [{ key: pre + q.key.slice(q.setId.length + 1), label: tag + QF.qLabel(q) }];
   };
@@ -3545,6 +3557,7 @@ window.QF = {};
   function priorOf(st, q) {
     var keys = [q.key], r = 0, w = 0;
     if (q.type === 'voice') { keys = []; q.words.forEach(function (x) { keys.push(x.key, q.setId + '|' + x.word); }); }
+    else if (q.read) keys = [q.key, q.setId + '|' + q.word];
     else if (q.op) keys = [q.setId + '|∑#' + q.op];
     keys.forEach(function (k) { var x = st[k]; if (x) { r += x.r; w += x.w; } });
     return { r: r, w: w };
@@ -3597,13 +3610,13 @@ window.QF = {};
       var e = map[id], set = QF.findSet(e.setId), p = e.press, m = e.mark;
       e.held = !!m && m.r > m.w;
       if (!set || !(e.held || (p && p.r > p.w))) return;                       // 題組已經刪掉，或家長已經看過、拿掉了
-      var gen = e.part.charAt(0) === '#', a = st[e.setId + '|' + (gen ? '∑' + e.part : e.part)], b = gen ? null : st[e.setId + '|🎤' + e.part];
+      var gen = e.part.charAt(0) === '#', a = st[e.setId + '|' + (gen ? '∑' + e.part : e.part)], b = gen ? null : st[e.setId + '|🎤' + e.part], c = gen ? null : st[e.setId + '|📖' + e.part];
       e.setName = set.name;
       e.label = String((p && p.label) || (m && m.label) || e.part).replace(/^(⏳|🙋) ?(還沒學到|已放回題庫)：/, '');
       e.presses = p ? p.r : m.r;
       e.sec = p && p.r && p.ms ? p.ms / p.r / 1000 : null;
       e.loopWrong = e.loop ? e.loop.w : 0;
-      e.prior = { r: (a ? a.r : 0) + (b ? b.r : 0), w: (a ? a.w : 0) + (b ? b.w : 0) };
+      e.prior = { r: (a ? a.r : 0) + (b ? b.r : 0) + (c ? c.r : 0), w: (a ? a.w : 0) + (b ? b.w : 0) + (c ? c.w : 0) };
       list.push(e);
     });
     list.forEach(function (e) {
@@ -3634,9 +3647,9 @@ window.QF = {};
       if (k.indexOf('📅') === 0 || k.indexOf('🎁') === 0) return;                 // 每天的紀錄不是題組
       var cut = k.indexOf('|'), sid = k.slice(0, cut), rest = k.slice(cut + 1), x = st[k];
       var o = out[sid] || (out[sid] = { r: 0, w: 0, ms: 0, vr: 0, vw: 0, items: [], dodged: [] });
-      if (rest.charAt(0) === '⏳' || rest.charAt(0) === '∑' || rest.indexOf('🙋') === 0 || rest.indexOf('🔁') === 0 || rest.indexOf('🐢') === 0 || rest.indexOf('🔄') === 0) { /* 不是作答紀錄：不算進題組的成績 */ }
+      if (rest.charAt(0) === '⏳' || rest.charAt(0) === '∑' || rest.indexOf('🙋') === 0 || rest.indexOf('🔁') === 0 || rest.indexOf('🐢') === 0 || rest.indexOf('🔄') === 0 || rest.indexOf('📈') === 0) { /* 不是作答紀錄：不算進題組的成績 */ }
       else if (rest.indexOf('🚫') === 0) { o.dodged.push({ label: (x.label || rest).replace(/^🚫 想跳過：/, ''), n: x.r }); }
-      else if (rest.indexOf('🎤') === 0) { o.vr += x.r; o.vw += x.w; }
+      else if (rest.indexOf('🎤') === 0 || rest.indexOf('📖') === 0) { o.vr += x.r; o.vw += x.w; }
       else { o.r += x.r; o.w += x.w; o.ms += x.ms; o.items.push(x); }
     });
     return out;
@@ -3693,7 +3706,7 @@ window.QF = {};
 
   function itemKey(set, item) { return set.id + '|' + (set.kind === 'spell' ? item.answer : item.prompt); }
   // 重點單字：家長指定「這個字很不熟，要多練」。比對題組代號開頭＋單字（拼字題、看圖選單字的答案，或聽音題要念的字）。
-  // 還沒練熟（答對不到 8 次，或錯誤率超過兩成）時，這一題的出題比重乘 8、所在題組乘 1.5；練熟後自動回到正常。
+  // 還沒練熟（答對不到 8 次，或錯誤率超過兩成）時，這一題的出題比重乘 4（第 74 版之前是 8）、所在題組乘 1.5；練熟後自動回到正常。
   QF.FOCUS = [{ sets: 'g1a-', words: ['chair'] }];
   function isFocus(set, item) {
     return QF.FOCUS.some(function (f) {
@@ -3703,7 +3716,8 @@ window.QF = {};
   function focusBoost(set, item, st) {
     if (!isFocus(set, item)) return 1;
     var r = st[itemKey(set, item)], n = r ? r.r + r.w : 0;
-    return n && r.r >= 8 && r.w / n <= 0.2 ? 1 : 8;
+    if (boxOf(st, itemKey(set, item), QF.setLimit(set) * 1000) >= 3) return 1;      // 第 74 版：這一題已經又快又對了，就不用再加重
+    return n && r.r >= 8 && r.w / n <= 0.2 ? 1 : 4;
   }
   function focusSet(set, st) {
     return set.kind !== 'gen' && (set.items || []).some(function (it) { return focusBoost(set, it, st) > 1; }) ? 1.5 : 1;
@@ -3740,17 +3754,82 @@ window.QF = {};
   };
   QF.VOICE_RATE = 0.3;      // 開了麥克風題目之後，大約每三題有一題是口說題
   QF.VOICE_SEC = 12;        // 每個單字給幾秒念（還會再乘上玩家的「作答時間」倍數）。按住說話、放開判定，一次大約 2～3 秒，12 秒可以試三四次
-  function buildVoice(set, st) {
-    var pool = openItems(set, st), words = [];
+  function buildVoice(set, st, player) {
+    var pool = openItems(set, st), words = [], ago = agoOf(player);
     while (words.length < 2 && pool.length) {
-      var it = weighted(pool, function (x) { var r = st[voiceKey(set, x)]; return r ? 1 + 3 * r.w / (r.r + r.w) : 2.5; });   // 沒念過、常念錯的優先
+      var it = weighted(pool, function (x) { var r = st[voiceKey(set, x)]; return (!r ? 2.5 : r.r >= 3 && !r.w ? 0.4 : 1 + 3 * r.w / (r.r + r.w)) * coolOf(ago, itemTags(set, x), 1); });   // 沒念過、常念錯的優先；都念對的少出，剛出過的先不出
       pool.splice(pool.indexOf(it), 1);
-      words.push({ word: it.answer, hint: it.hint || '', pic: QF.wordPic(it.answer), key: voiceKey(set, it) });
+      var vw = { word: it.answer, hint: it.hint || '', pic: QF.wordPic(it.answer), key: voiceKey(set, it), stage: READ_SET.test(set.id) ? QF.wordStage(player, it.answer) : 1 };
+      vw.look = lookOf(vw.stage, vw.pic);
+      words.push(vw);
     }
     var names = words.map(function (w) { return w.word; });
     return { setId: set.id, subject: set.subject, level: set.level, type: 'voice', words: words, timeLimit: QF.VOICE_SEC * words.length, speak: false,
       key: set.id + '|🎤' + names.join('+'), answers: [], answerText: names.join('、'), label: '🎤 念出來：' + names.join('、') };
   }
+  // ---------- 自己念單字（第 74 版） ----------
+  // 家長 2026-12-27：「道虎的單字熟悉了之後，就不用念英文給他，讓他同時看字+看圖，然後自己唸出來單字，若答題率偵測到已經熟練可以只出現單字。」「熟練後也可以只看圖」
+  // 每個單字照答對率分三段（只有一年級的英文單字題組）：
+  //   1 還不熟：電腦照舊念給他聽　2 熟悉：電腦不念，看「字＋圖」自己念　3 熟練：「只看字」和「只看圖」輪流出現
+  // 答對率看「認得這個字」的紀錄（聽音題、口說題、自己念題，自己念的一次抵兩次）；這種紀錄不到 3 次時才連拼字題一起看——會念不一定會拼，拼錯不代表不認得。
+  //   熟悉＝答對過 3 次以上、答對率 65% 以上；熟練＝作答 4 次以上、答對率 85% 以上（和題組的 🟡🟢 同一個標準）。之後念錯了，答對率掉下來就自動退回上一段。
+  // 有開麥克風：口說題照這三段出。沒開麥克風（闖關、Google 網址）：出「自己念」題——念完按「我念完了」，再從三個喇叭裡選出和自己念的一樣的聲音
+  //   （只看圖的那一種改成選字，電腦全程不念），這樣不用麥克風也知道他念對沒有。
+  var READ_SET = /^g1[ab]-en-(words|hear)$/, READ_REC = /^g1[ab]-en-/;
+  QF.READ = { spell: 0.4, fresh: 0.12, options: 3 };      // 抽到拼字題時改出「自己念」的機率：熟悉以上的字、還不熟的字（帶念一次再考）
+  QF.wordStage = function (player, word) {
+    var st = QF.state.stats[(player.stageOf || player).id] || {}, rec = { r: 0, w: 0 }, all = { r: 0, w: 0 };
+    function add(o, x, k) { if (x) { o.r += x.r * k; o.w += x.w * k; } }
+    QF.state.sets.forEach(function (s) {
+      if (!READ_REC.test(s.id)) return;
+      var a = st[s.id + '|' + word], b = st[s.id + '|🎤' + word], c = st[s.id + '|📖' + word];
+      if (s.kind !== 'spell') add(rec, a, 1);
+      add(rec, b, 2); add(rec, c, 2); add(all, a, 1); add(all, b, 2); add(all, c, 2);
+    });
+    var o = rec.r + rec.w >= 3 ? rec : all, n = o.r + o.w, acc = n ? o.r / n : 0;
+    return n >= 4 && acc >= 0.85 ? 3 : o.r >= 3 && acc >= 0.65 ? 2 : 1;
+  };
+  // 這一題的單字已經熟悉了，電腦就不要主動念（拼字題、答對後的單字卡）。答錯後的重考照舊念。回傳 0＝照舊念、2＝字＋圖、3＝熟練
+  QF.quietStage = function (player, q) {
+    if (!player || q.redo || !READ_SET.test(q.setId || '')) return 0;
+    var w = q.word || q.hear, g = w ? QF.wordStage(player, w) : 1;
+    return g >= 2 ? g : 0;
+  };
+  // 畫面上給什麼：both＝字＋圖、word＝只有字、pic＝只有圖（沒有圖的單字，熟練後只看字）
+  function lookOf(stage, pic) { return stage < 3 ? 'both' : pic && Math.random() < 0.5 ? 'pic' : 'word'; }
+  function readWord(set, it) {
+    if (set.kind === 'spell') return { word: it.answer, hint: it.hint || '', pic: QF.wordPic(it.answer) };
+    return { word: it.prompt, hint: it.say || '', pic: /[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(it.answer) ? QF.wordPic(it.prompt) : it.answer };
+  }
+  function readBank(player) {
+    var seen = {}, out = [];
+    QF.playerSets(player).forEach(function (s) {
+      if (READ_SET.test(s.id)) (s.items || []).forEach(function (it) { var w = readWord(s, it); if (!seen[w.word]) { seen[w.word] = 1; out.push({ set: s, item: it, w: w }); } });
+    });
+    return out;
+  }
+  function buildRead(player, set, it) {
+    var w = readWord(set, it), stage = QF.wordStage(player, w.word), look = lookOf(stage, w.pic), jw = tokens(w.word).join('');
+    // 另外兩個選項：聽起來太像的、圖一樣的不用；有同一個字母開頭的就放一個，才不會只看第一個字母就選
+    var pool = QF.shuffle(readBank(player).map(function (x) { return x.w; }).filter(function (x) {
+      var j = tokens(x.word).join('');
+      return j !== jw && !sameWord(j, jw) && !soundsLike(j, jw) && !(x.pic && x.pic === w.pic);
+    }));
+    var near = pool.filter(function (x) { return x.word.charAt(0) === w.word.charAt(0); })[0];
+    if (near) { pool.splice(pool.indexOf(near), 1); pool.unshift(near); }
+    var opts = QF.shuffle([w.word].concat(pool.slice(0, QF.READ.options - 1).map(function (x) { return x.word; })));
+    if (opts.length < 2) return null;
+    return { setId: set.id, subject: set.subject, level: set.level, type: 'choice', read: look, stage: stage, word: w.word, hint: w.hint, pic: w.pic, options: opts, answers: [w.word], answerText: w.word,
+      timeLimit: 30, speak: false, key: set.id + '|📖' + w.word, prompt: look === 'pic' ? '看圖，大聲說出它的英文' : '自己大聲念出來：' + w.word, label: '📖 自己念：' + w.word + (w.hint ? '（' + w.hint + '）' : '') };
+  }
+  QF.buildRead = buildRead;      // 測試頁會用到
+  // 這位玩家的單字各在哪一段（家長設定的學習紀錄用）：{ 1: [單字…], 2: […], 3: […] }，沒有一年級英文單字的玩家回傳 null
+  QF.readReport = function (player) {
+    var out = { 1: [], 2: [], 3: [] }, bank = QF.state.sets.filter(function (s) { return READ_SET.test(s.id) && player.sets.indexOf(s.id) >= 0; }).length ? readBank(player) : [];
+    bank.forEach(function (x) { out[QF.wordStage(player, x.w.word)].push(x.w.word); });
+    return bank.length ? out : null;
+  };
+
   // 麥克風臨時不能用時，把口說題換成同一個單字的拼字題（找不到就回傳 null）
   // word＝指定要換成哪一個單字（沒指定就用第一個）
   QF.spellInstead = function (q, player, word) {
@@ -3766,8 +3845,8 @@ window.QF = {};
     Object.keys(q).forEach(function (k) { c[k] = q[k]; });
     c.redo = (q.redo || 0) + 1;
     if (q.type === 'spell') { c.seen = (q.seen || 0) + 1; c.slots = makeSlots({ answer: q.word, mask: q.mask }, q.level, c.seen); }
-    else if (q.type === 'choice') c.options = QF.shuffle(q.options.slice());
-    else if (q.type === 'voice') c.words = q.words.map(function (w) { return { word: w.word, hint: w.hint, pic: w.pic, key: w.key }; });
+    else if (q.type === 'choice') { c.options = QF.shuffle(q.options.slice()); if (q.read) { c.stage = Math.max(1, q.stage - 1); c.read = 'both'; } }      // 自己念：重考時退一段（只看字 → 字＋圖 → 電腦帶念）
+    else if (q.type === 'voice') c.words = q.words.map(function (w) { return { word: w.word, hint: w.hint, pic: w.pic, key: w.key, stage: Math.max(1, (w.stage || 1) - 1), look: 'both' }; });
     return c;
   };
 
@@ -4000,6 +4079,159 @@ window.QF = {};
 
   QF.newSession = function () { return { n: 0, retry: [], last: null }; };
 
+  // ---------- 熟了就少出、剛出過的先不出（第 74 版） ----------
+  // 家長 2026-12-27：「目前道虎重複問題出現率有點高，要適當調整出題，不要再出錯的且回答都是快速回答的可以逐步減少（判斷非看小抄）」「出得多不熟練還是能保留」
+  // 1) 每一題有一個熟練格 0～6：答對而且夠快（QF.slowLimit 的四分之三）往上一格；答對但很慢不會往上，已經在第 3 格以上的退一格；答錯退回一半、最多剩 2。
+  //      格數越高出得越少（QF.BOX.w）。看的是「又快又對」連續做到幾次，不是出過幾次——出過很多次但還不熟的，格數一直很低，照樣常出。
+  //      答錯之後同一場再考一次的那一題，剛看過答案，答對了不往上。自動出題的數學沒有固定題目，看整個題組和那一類運算（下面的 genCut）。
+  //      紀錄「題組|📈題目」：r−w＝現在第幾格（用加減記，兩台裝置同步才不會互相蓋掉）。還沒有這筆紀錄的舊題目，用累計成績推算，最多從第 3 格開始。
+  // 2) 剛出過的先不出：記住最近 QF.BOX.keep 題（電腦那一邊顯示的題目也算，換一場、換一關也記得），隔越久越容易再出現；熟的隔得更久（QF.BOX.gap）。
+  //      英文同一個單字在拼字、聽音、選圖、自己念之間也算重複。
+  //      還不熟的隔得短（隔 4 題左右就可以再出）——家長 2026-12-27：「這些出題頻率高很好，因為我能明顯感受他有開始熟悉這幾個單字。次數不是重點，學會才是。」
+  // 3) 減少不是刪掉：熟的題目每 25 題左右固定冒出一題來複習（QF.BOX.recall），答錯就掉格、又變回常出。
+  // 4) 只有「更難的已經會了」才整個拿掉（下面的 outgrownOf）——家長 2026-12-27：「減少未必是刪除，偶爾可以再把題目冒出來複習，除非判斷問題明確在能力值以下，就可以完全移除。比如會10位數加減法，個位數就一定在能力值之下」
+  QF.BOX = { w: [4.5, 2.4, 1.2, 0.7, 0.4, 0.22, 0.12], fresh: 2, gap: [9, 13, 24, 34, 44, 54, 64], near: 3, keep: 70, size: 24, recall: 0.04 };
+  function boxOf(st, key, limit) {
+    var b = st[subKey(key, '📈')], r = st[key], n = r ? r.r + r.w : 0;
+    if (b) return Math.max(0, Math.min(6, b.r - b.w));
+    if (!n) return null;                                      // 還沒考過
+    return r.w / n <= 0.15 && r.ms / n <= limit * 0.5 ? Math.min(3, r.r) : r.w / n <= 0.34 ? 1 : 0;
+  }
+  function limitMs(player, set) { return QF.setLimit(set) * QF.timeScaleOf(player, set) * 1000; }
+  var RKEY = window.QF_GUEST ? 'qf-recent-guest' : 'qf-recent', recent = null;
+  function recentOf(player) {
+    if (!recent) { try { recent = JSON.parse(localStorage.getItem(RKEY)) || {}; } catch (e) { recent = {}; } }
+    return Array.isArray(recent[player.id]) ? recent[player.id] : (recent[player.id] = []);
+  }
+  QF.clearRecent = function (player) { recentOf(player).length = 0; };
+  function wordTag(subject, part, answer) {
+    if (subject !== 'en') return [];
+    if (/^[a-z][a-z ]*$/i.test(part)) return ['en:' + part.toLowerCase()];
+    return /的英文是哪一個/.test(part) && answer ? ['en:' + String(answer).toLowerCase()] : [];
+  }
+  function itemTags(set, it) { return [itemKey(set, it)].concat(wordTag(set.subject, String(itemPart(set, it)), it.answer)); }
+  function questionTags(q) {
+    if (q.type === 'voice') return q.words.map(function (w) { return 'en:' + w.word.toLowerCase(); });
+    if (q.read) return [q.setId + '|' + q.word, 'en:' + q.word.toLowerCase()];
+    return [q.key].concat(q.op ? [] : wordTag(q.subject, q.key.slice(q.setId.length + 1), (q.answers || [])[0]));
+  }
+  function remember(player, q) {
+    var a = recentOf(player);
+    a.push(questionTags(q));
+    if (a.length > QF.BOX.keep) a.splice(0, a.length - QF.BOX.keep);
+    try { localStorage.setItem(RKEY, JSON.stringify(recent)); } catch (e) { /* 存不了就只記到關掉網頁為止 */ }
+    return q;
+  }
+  function agoOf(player) {                                    // { 題目或單字: 幾題之前出過 }，1＝上一題
+    var a = recentOf(player), out = {};
+    a.forEach(function (tags, i) { tags.forEach(function (t) { out[t] = a.length - i; }); });
+    return out;
+  }
+  function coolOf(ago, tags, box) {                           // 0～1：剛出過＝幾乎不出，隔到 gap 題以上＝正常
+    var d = Math.min.apply(null, tags.map(function (t) { return ago[t] || 999; })), gap = QF.BOX.gap[box == null ? 2 : box];
+    return d >= gap ? 1 : d <= QF.BOX.near ? 0.01 : Math.max(0.02, Math.pow((d - QF.BOX.near) / (gap - QF.BOX.near), 1.5));
+  }
+  // 明確在能力以下、不用再出的題目（作答紀錄還在；更難的之後又常錯，就自動放回來）：
+  //   ・數學的同一類運算，範圍更大的已經又快又對（12 題以上、九成以上）→ 範圍小的不出。例：20 以內加法熟了，10 以內加法就不出；100 以內的比大小熟了，30 以內的不出
+  //   ・分與合、0 的加減：20 以內的加法和減法都熟了就不出；數一數（10 以內）：10 以內的加法和減法都熟了就不出
+  //   ・九九乘法：多位數乘法熟了就不出；除法：多位數除法和有餘數的除法都熟了就不出
+  //   ・看圖選英文單字：同一個單字已經拼得出來（拼字題到第 4 格）就不出。其他國語、英文、生活題沒有明確的高低，只減少、不拿掉
+  //   同一個題組裡也一樣：這一類運算熟了，就不再出範圍前一半的簡單數字（tooEasy）
+  function skillsOf(st, by) {
+    var out = [];
+    QF.state.sets.forEach(function (s) {
+      if (s.kind !== 'gen' || !by[s.id]) return;
+      var a = by[s.id], n = a.r + a.w;
+      if (!n || a.ms / n > QF.setLimit(s) * 500) return;                      // 答得慢：不算
+      knownOps(s).forEach(function (op) { var o = st[s.id + '|∑#' + op], k = o ? o.r + o.w : 0; if (k >= 12 && o.r / k >= 0.9) out.push({ op: op, max: (s.gen || {}).max || 20 }); });
+    });
+    return out;
+  }
+  function outgrownOf(player, sets, st, by) {
+    var sk = skillsOf(st, by), res = { ops: {}, items: {}, skills: sk };
+    function can(op, over) { return sk.some(function (x) { return x.op === op && x.max > over; }); }
+    sets.forEach(function (s) {
+      if (s.kind === 'gen') {
+        var max = (s.gen || {}).max || 20;
+        knownOps(s).forEach(function (op) {
+          var both = function (over) { return can('add', over) && can('sub', over); };
+          if (op === 'mul' ? can('mul2', 0) : op === 'div' ? can('div2', 0) && can('rem', 0) : op === 'bond' || op === 'zero' ? both(max) : op === 'count' ? both(max - 1)
+            : ['add', 'sub', 'seq', 'cmp', 'tens'].indexOf(op) >= 0 && can(op, max)) res.ops[s.id + '|' + op] = 1;
+        });
+        return;
+      }
+      if (s.kind !== 'spell') return;
+      var lim = limitMs(player, s);
+      (s.items || []).forEach(function (it) { if (boxOf(st, itemKey(s, it), lim) >= 4) res.items['en:' + String(it.answer).toLowerCase()] = 1; });
+    });
+    return res;
+  }
+  function itemGone(set, it, gone) { return !!gone && set.kind !== 'spell' && /的英文是哪一個/.test(String(itemPart(set, it))) && !!gone.items['en:' + String(it.answer).toLowerCase()]; }
+  function setGone(set, st, marks, gone) {
+    if (set.kind === 'gen') { var ops = marks ? openOps(set, st) : knownOps(set); return ops.length > 0 && ops.every(function (op) { return gone.ops[set.id + '|' + op]; }); }
+    var list = marks ? openItems(set, st) : set.items || [];
+    return list.length > 0 && list.every(function (it) { return itemGone(set, it, gone); });
+  }
+  function tooEasy(set, q, gone) {
+    var max = (set.gen || {}).max || 20, m;
+    if (['add', 'sub', 'seq', 'cmp', 'tens', 'count'].indexOf(q.op) < 0 || !gone.skills.some(function (x) { return x.op === q.op && x.max >= max; })) return false;
+    var nums = (q.key.slice(set.id.length + 1).match(/\d+/g) || []).map(Number);
+    m = q.op === 'add' ? nums[0] + nums[1] : Math.max.apply(null, nums);
+    return m <= max / 2;
+  }
+  // 一題的比重；show＝電腦那一邊只是顯示的題目：不加重弱點，還不熟的少顯示（把答案亮出來就考不出會不會了）
+  function itemWeight(player, set, it, st, ago, show, gone) {
+    if (itemGone(set, it, gone)) return 0;
+    var key = itemKey(set, it), lim = limitMs(player, set), b = boxOf(st, key, lim), r = st[key], n = r ? r.r + r.w : 0, cool = coolOf(ago, itemTags(set, it), b);
+    if (show) return (b == null || b < 2 ? 0.4 : 1) * cool;
+    var slow = n && b < 3 ? Math.max(0, Math.min(1, (r.ms / n / lim - 0.4) / 0.6)) : 0;
+    return (b == null ? QF.BOX.fresh : QF.BOX.w[b]) * (1 + 0.5 * slow) * focusBoost(set, it, st) * cool;
+  }
+  // 自動出題的數學：整個題組（或那一類運算）又快又對、而且做過很多題之後再往下減
+  function genCut(n, m) { return m == null || m < 0.85 ? 1 : n >= 50 ? 0.3 : n >= 25 ? 0.4 : n >= 12 ? 0.6 : 1; }
+  // 題組的比重：固定題目的題組＝裡面每一題比重的平均（都熟了、或剛剛都出過 → 自動變少），題目少的題組再打折，免得一直輪同樣那幾題
+  function setNeed(player, set, st, ago, by, marks, show, gone) {
+    if (set.kind === 'gen') {
+      if (show) return 1;
+      var a = by[set.id], m = QF.mastery(a, limitMs(player, set) / 1000);
+      return QF.weightOf(m) * genCut(a ? a.r + a.w : 0, m);
+    }
+    var list = marks ? openItems(set, st) : set.items || [];
+    if (!list.length) return 0.05;
+    var hard = 0, sum = list.reduce(function (s, it) { var b = boxOf(st, itemKey(set, it), limitMs(player, set)); if (b != null && b < 2) hard++; return s + itemWeight(player, set, it, st, ago, show, gone); }, 0);
+    // 題目少的題組打折，但裡面還不熟的題目越多就越不打折（還不熟的要常出）
+    var few = Math.min(1, Math.sqrt(list.length / QF.BOX.size)); few += (1 - few) * hard / list.length;
+    return Math.max(0.05, Math.min(2, sum / list.length / (show ? 0.7 : 1.5) * few));
+  }
+  // 家長看的：這個題組現在的出題比重（不算「剛出過」的影響）
+  QF.setWeight = function (player, set) {
+    var st = QF.state.stats[player.id] || {}, by = QF.statsBySet(player), gone = outgrownOf(player, QF.playerSets(player), st, by);
+    return setGone(set, st, true, gone) ? 0 : setNeed(player, set, st, {}, by, true, false, gone);
+  };
+  // 家長看的：{ less: 又快又對、正在減少出現的題目, more: 出過 3 次以上還不熟、會繼續出的題目, gone: 明確在能力以下、不再出的 }
+  QF.boxReport = function (player) {
+    // 只有一個字或一張圖的題目，補上考的是什麼（拼字、聽音、注音），清單上才分得出來
+    function name(s, it) { var a = String(itemPart(s, it)); return /[？?]/.test(a) || a.length > 14 ? a : s.kind === 'spell' ? a + ' 拼字' : /聽/.test(s.name) ? a + ' 聽音' : /注音/.test(s.name) && !/[\u3105-\u3129]/.test(a) ? a + ' 注音' : a; }
+    var st = QF.state.stats[player.id] || {}, out = { less: [], more: [], gone: [] }, mine = QF.playerSets(player), gone = outgrownOf(player, mine, st, QF.statsBySet(player));
+    mine.forEach(function (s) {
+      if (s.kind === 'gen') { openOps(s, st).forEach(function (op) { if (gone.ops[s.id + '|' + op]) out.gone.push({ label: (QF.opName ? QF.opName(op) : op) + '（' + s.name + '）' }); }); return; }
+      openItems(s, st).forEach(function (it) {
+        if (itemGone(s, it, gone)) { out.gone.push({ label: name(s, it) }); return; }
+        var key = itemKey(s, it), b = boxOf(st, key, limitMs(player, s)), r = st[key], x = { label: name(s, it), box: b, n: r ? r.r + r.w : 0 };
+        if (b != null && b >= 3) out.less.push(x); else if (b != null && b < 2 && x.n >= 3) out.more.push(x);
+      });
+    });
+    out.less.sort(function (a, b) { return b.box - a.box || b.n - a.n; }); out.more.sort(function (a, b) { return a.box - b.box || b.n - a.n; });
+    return out;
+  };
+  function boxMove(player, q, ok, fast) {                     // 作答之後往上或往下一格（要在記這一次對錯之前算）
+    var set = QF.findSet(q.setId);
+    if (!set || q.op || q.type === 'voice' || !q.key) return;
+    var st = QF.state.stats[player.id] || {}, key = q.read ? q.setId + '|' + q.word : q.key, was = boxOf(st, key, limitMs(player, set)) || 0, has = !!st[subKey(key, '📈')];
+    var now = !ok ? Math.floor(Math.min(4, was) / 2) : q.retry ? was : fast ? Math.min(6, was + 1) : was >= 3 ? was - 1 : was, d = has ? now - was : now;
+    if (d) QF.addStat(player, subKey(key, '📈'), Math.max(0, d), Math.max(0, -d), 0, '📈 熟練格（0～6，越高越少出）：' + QF.qLabel(q));
+  }
+
   // 必殺技題多出弱點題（家長 2026-12-26：「格鬥模式要放技能時出現弱點題的頻率也要提高。」）。
   // 必殺技機會那一題有 QF.WEAK_SPECIAL 的機率只從「弱點題」裡挑（不看各科比例，和答錯回鍋的題目一樣）；沒有弱點題時照平常出。
   // 弱點題＝這一題錯過三分之一以上、或答得很慢（平均用掉七成以上的時間）、或家長指定的重點單字還沒練熟；
@@ -4015,16 +4247,21 @@ window.QF = {};
       (marks ? openItems(s, st) : s.items || []).forEach(function (it) {
         var r = st[itemKey(s, it)], n = r ? r.r + r.w : 0;
         var miss = n ? r.w / n : 0, slow = n >= 2 && r.ms / n / (lim * 1000) > 0.7, focus = focusBoost(s, it, st) > 1;
-        if (miss >= 0.34 || slow || focus) pool.push({ set: s, item: it, w: 1 + 3 * miss + (slow ? 1 : 0) + (focus ? 2 : 0) });
+        if (!focus && boxOf(st, itemKey(s, it), lim * 1000) >= 3) return;      // 第 74 版：以前常錯、現在已經連續又快又對的，不再算弱點
+        if (miss >= 0.34 || slow || focus) pool.push({ set: s, item: it, w: (1 + 3 * miss + (slow ? 1 : 0) + (focus ? 2 : 0)) * (n >= 8 ? 2 : 1) });      // 練過很多次還不熟的，繼續優先（第 74 版：「次數不是重點，學會才是」）
       });
     });
     return pool;
   }
-  function weakPick(player, sets, st, by, marks, ses) {
+  // 第 74 版：弱點題也先照各科比例抽科目（只在有弱點題的科目裡抽），再挑題目
+  function weakPick(player, sets, st, by, marks, ses, gone) {
     // 同一場裡，同一題弱點題只用這個方式出一次（答錯的話本來就會回鍋再考），弱點題很少的時候才不會每次必殺技都是同一題
-    var done = ses.weakDone || (ses.weakDone = {}), q;
-    var pool = weakPool(player, sets, st, by, marks).filter(function (x) { return !x.item || !done[itemKey(x.set, x.item)]; });
+    var done = ses.weakDone || (ses.weakDone = {}), q, ago = agoOf(player), subs = {};
+    var pool = weakPool(player, sets, st, by, marks).filter(function (x) { return !x.item || (!done[itemKey(x.set, x.item)] && !itemGone(x.set, x.item, gone) && coolOf(ago, itemTags(x.set, x.item), 0) > 0.15); });      // 剛出過的先不出
     if (!pool.length) return null;
+    pool.forEach(function (x) { subs[mixOf(x.set)] = 1; });
+    var mix = sets.every(isKG) ? QF.KG_MIX : QF.SUBJECT_MIX, pick1 = weighted(Object.keys(subs), function (g) { return mix[g]; });
+    pool = pool.filter(function (x) { return mixOf(x.set) === pick1; });
     var c = weighted(pool, function (x) { return x.w; });
     if (c.item) { q = build(c.set, c.item, seenOf(st[itemKey(c.set, c.item)])); done[itemKey(c.set, c.item)] = 1; }
     else { var ops = marks ? openOps(c.set, st) : null; for (var t = 0; t < 6; t++) { q = build(c.set, null, 0, ops); if (q.key !== ses.last) break; } }
@@ -4043,7 +4280,7 @@ window.QF = {};
   // 1) 答對但很慢：英文題（拼字、聽音、選擇；口說題不算）答對、可是用掉時限的 QF.SLOW_EN 以上，記一筆「🐢」：
   //      題組|🐢題目＝累計（r＝幾次、ms＝那幾次一共花多久）；📅日期|🐢#題目代號＝那一天（r、ms）。這一次不算「真的會」。
   // 2) 輪流複習：答錯、或答對但很慢的英文題進複習清單（題組|🔄題目：w−r＝還要「答對又夠快」幾次才離開，進清單時補到 QF.REVIEW.need）。
-  //      清單滿 QF.REVIEW.min 個就開始輪流考：每一題有 QF.REVIEW.rate 的機率改出清單裡的字，一次最多輪 QF.REVIEW.max 個
+  //      清單滿 QF.REVIEW.min 個就開始輪流考：抽到英文時有 QF.REVIEW.rate 的機率改出清單裡的字，一次最多輪 QF.REVIEW.max 個
   //      （照固定的順序取前幾個，離開一個才補下一個），每次挑「這一場最久沒考到」的那一個，所以是一個一個輪，不會連續考同一個字。
   //      答對又夠快 → 還要的次數減 1；又錯或又太慢 → 補回 need 次。用加減次數記，兩台裝置同步才不會互相蓋掉。
   //    「很慢」的門檻（QF.slowLimit）：這個題組已經答過 SLOW_MIN_N 題以上時，看孩子自己平常的速度——超過平常平均的 SLOW_TIMES 倍
@@ -4055,9 +4292,9 @@ window.QF = {};
     var a = QF.statsBySet(player)[q.setId], n = a ? a.r + a.w : 0;
     return n >= QF.SLOW_MIN_N ? Math.min(cap, Math.max(QF.SLOW_FLOOR * 1000, a.ms / n * QF.SLOW_TIMES)) : cap;
   };
-  QF.REVIEW = { min: 5, max: 10, need: 2, rate: 0.35 };
+  QF.REVIEW = { min: 5, max: 10, need: 2, rate: 0.6 };      // rate：第 74 版起是「抽到英文的題目裡」的比例（之前是全部題目的 35%，外加在英文的 40% 上面，英文就變太多）
   function subKey(key, mark) { var c = key.indexOf('|'); return key.slice(0, c + 1) + mark + key.slice(c + 1); }
-  function reviewable(q) { return q.subject === 'en' && q.type !== 'voice' && !q.op && !!q.key; }
+  function reviewable(q) { return q.subject === 'en' && q.type !== 'voice' && !q.read && !q.op && !!q.key; }
   function reviewPool(sets, st, marks) {
     var pool = [];
     sets.forEach(function (s) {
@@ -4069,15 +4306,14 @@ window.QF = {};
     });
     return pool.sort(function (a, b) { return a.o - b.o; });      // 固定的順序：每台裝置輪到的都是同一批
   }
-  function reviewPick(sets, st, marks, ses) {
+  function reviewPick(player, sets, st, marks, ses) {
     var pool = reviewPool(sets, st, marks);
     if (pool.length >= QF.REVIEW.min) ses.revOn = true;            // 這一場開始輪了，就輪到清單空了為止
     if (!ses.revOn || !pool.length || Math.random() >= QF.REVIEW.rate) return null;
-    var seen = ses.rev || (ses.rev = {}), win = pool.slice(0, QF.REVIEW.max).filter(function (x) { return x.key !== ses.last; });
+    var ago = agoOf(player), win = pool.slice(0, QF.REVIEW.max).filter(function (x) { x.tags = itemTags(x.set, x.item); return coolOf(ago, x.tags, 0) > 0.15; });      // 剛出過的先不出（第 74 版）
     if (!win.length) return null;
-    var low = Math.min.apply(null, win.map(function (x) { return seen[x.key] || 0; }));
-    var c = QF.shuffle(win.filter(function (x) { return (seen[x.key] || 0) === low; }))[0];      // 這一場最久沒考到的；一樣久就隨機
-    seen[c.key] = ses.n;
+    // 越不熟、越久沒出現的越優先（第 74 版；原本是每個字一樣多、輪流出）
+    var c = weighted(win, function (x) { var b = boxOf(st, x.key, limitMs(player, x.set)); return (b == null || b < 1 ? 4 : b < 2 ? 2 : 1) * coolOf(ago, x.tags, 1); });
     var q = build(c.set, c.item, seenOf(st[c.key]));
     q.review = true;
     return q;
@@ -4101,11 +4337,12 @@ window.QF = {};
       .sort(function (a, b) { return b.sec - a.sec; });
   };
 
-  // opt.voice＝這一場有開麥克風題目：可以出口說題；opt.weak＝必殺技題：多出弱點題
-  QF.nextQuestion = function (player, ses, opt) {
+  // opt.voice＝這一場有開麥克風題目：可以出口說題；opt.weak＝必殺技題：多出弱點題；opt.show＝電腦那一邊只是顯示的題目（第 74 版）
+  QF.nextQuestion = function (player, ses, opt) { return remember(player, pickNext(player, ses, opt)); };
+  function pickNext(player, ses, opt) {
     ses.n++;
     var st = QF.state.stats[player.id] || {}, voice = !!(opt && opt.voice);
-    // 1) 這一場答錯過的題目，隔兩題之後優先回來再考一次
+    // 1) 這一場答錯過的題目，隔三題之後優先回來再考一次
     for (var i = 0; i < ses.retry.length; i++) {
       if (ses.retry[i].due <= ses.n) {
         var old = ses.retry.splice(i, 1)[0].q, again = {};
@@ -4115,52 +4352,69 @@ window.QF = {};
         again.retry = true;
         if (again.options) again.options = QF.shuffle(again.options.slice());
         if (again.type === 'spell') again.slots = makeSlots({ answer: again.word, mask: again.mask }, again.level, seenOf(st[again.key]));   // 再考一次時換一批空格
-        if (again.type === 'voice') again.words = again.words.map(function (w) { return { word: w.word, hint: w.hint, pic: w.pic, key: w.key }; });
+        if (again.type === 'voice') again.words = again.words.map(function (w) { return { word: w.word, hint: w.hint, pic: w.pic, key: w.key, stage: w.stage, look: w.look }; });
         ses.last = again.key;
         return again;
       }
     }
     // 2) 先抽這一題考哪一科（比例在 QF.SUBJECT_MIX），再挑題組、挑題目。標成「還沒學到」的不出；全部都被標掉的話就當作沒標，免得沒題目可出。
-    //    題組比重＝熟悉度（新學的多出）× 弱點比重（正確率低、答得慢的多出；又快又對的少出）
-    //    題目比重＝以前錯越多、答得越慢、或還沒考過的，越常出現
+    //    題組比重＝熟悉度（新學的多出）× 裡面的題目平均有多需要練（setNeed）
+    //    題目比重＝還不熟、答得慢、還沒考過的多出；連續又快又對的逐步減少；剛出過的先不出（itemWeight，第 74 版）
     var sets = QF.playerSets(player);
     if (!QF.canHear()) { var silent = sets.filter(function (s) { return !s.listen; }); if (silent.length) sets = silent; }   // 不能出聲：聽音題組先不出
     var open = sets.filter(function (s) { return openCount(s, st) > 0; });
     var marks = open.length > 0;                        // false＝全部被標掉 → 不看標記
     var adapt = QF.state.options.adapt !== false, by = adapt ? QF.statsBySet(player) : {};
+    // 明確在能力以下的題組先拿掉（全部都在能力以下的話就不拿，免得沒題目可出）
+    var gone = outgrownOf(player, sets, st, QF.statsBySet(player)), stay = (marks ? open : sets).filter(function (s) { return !setGone(s, st, marks, gone); });
+    if (stay.length) { sets = stay; open = marks ? stay : []; } else gone = null;
     // 2.5) 必殺技題：有一定機率直接出弱點題
+    var show = !!(opt && opt.show), ago = agoOf(player), group = mixPick(marks ? open : sets);      // 先抽這一題考哪一科
     var weakRate = !opt || !opt.weak ? 0 : opt.weak === true ? QF.WEAK_SPECIAL : +opt.weak || 0;      // true＝必殺技題；數字＝闖關指定的比例（守關者、魔王）
     if (weakRate && adapt && Math.random() < weakRate) {
-      var wq = weakPick(player, marks ? open : sets, st, by, marks, ses);
+      var wq = weakPick(player, marks ? open : sets, st, by, marks, ses, gone);
       if (wq) { ses.last = wq.key; return wq; }
     }
     // 2.6) 英文輪流複習：複習清單滿 QF.REVIEW.min 個之後，一部分題目改成輪流考清單裡的字
-    var rq = reviewPick(marks ? open : sets, st, marks, ses);
+    var rq = !show && mixOf(group[0]) === 'en' ? reviewPick(player, marks ? open : sets, st, marks, ses) : null;
     if (rq) { ses.last = rq.key; return rq; }
-    var group = mixPick(marks ? open : sets);
     // 3) 開了麥克風題目：抽到英文的時候，一部分改出口說題（口說題算在英文的比例裡；VOICE_RATE 是佔全部題目的比例，所以要換算成佔英文的比例）
     var vs = voice && mixOf(group[0]) === 'en' ? QF.voiceSets(player) : [];
     if (vs.length && Math.random() < Math.min(0.75, QF.VOICE_RATE * 100 / QF.SUBJECT_MIX.en)) {
-      var vq = buildVoice(weighted(vs, function (s) { return FREQ[s.level] || 1; }), st);
+      var vq = buildVoice(weighted(vs, function (s) { return FREQ[s.level] || 1; }), st, player);
       ses.last = vq.key;
       return vq;
     }
-    var set = weighted(group, function (s) {
-      return (FREQ[s.level] || 1) * (adapt ? QF.weightOf(QF.mastery(by[s.id], QF.setLimit(s) * QF.timeScaleOf(player, s))) : 1) * focusSet(s, st);
+    // 3.5) 熟的題目固定偶爾冒出來複習：同一科裡，連續又快又對、而且很久沒出現的
+    var back = null;
+    if (!show && adapt && Math.random() < QF.BOX.recall) {
+      var old2 = [];
+      group.forEach(function (s) {
+        if (s.kind === 'gen') return;
+        (marks ? openItems(s, st) : s.items || []).forEach(function (it) { var b = boxOf(st, itemKey(s, it), limitMs(player, s)); if (b >= 3 && !itemGone(s, it, gone) && coolOf(ago, itemTags(s, it), b) >= 1) old2.push({ set: s, item: it }); });
+      });
+      if (old2.length) back = QF.pick(old2);
+    }
+    var set = back ? back.set : weighted(group, function (s) {
+      return (FREQ[s.level] || 1) * (adapt || show ? setNeed(player, s, st, ago, by, marks, show, gone) : 1) * (show ? 1 : focusSet(s, st));
     });
     var q;
     if (set.kind === 'gen') {
       var ops = marks ? openOps(set, st) : null;
-      for (var t = 0; t < 6; t++) { q = build(set, null, 0, ops); if (q.key !== ses.last) break; }
+      if (!ops || !ops.length) ops = knownOps(set);
+      if (ops.length > 1 && !show) {                        // 哪一類運算：不熟的多出，又對又做過很多題的少出（第 74 版）
+        ops = [weighted(ops, function (op) { var o = st[set.id + '|∑#' + op], n = o ? o.r + o.w : 0, m = n >= 4 ? o.r / n : null; return gone && gone.ops[set.id + '|' + op] ? 0 : QF.weightOf(m) * genCut(n, m); })];
+      }
+      for (var t = 0; t < 10; t++) { q = build(set, null, 0, ops); if (!(ago[q.key] <= 40) && !(t < 7 && gone && tooEasy(set, q, gone))) break; }      // 剛出過一模一樣的、或對他太簡單的數字，就換一題
     } else {
-      var limit = QF.setLimit(set) * QF.timeScaleOf(player, set) * 1000;
-      var item = weighted(marks ? openItems(set, st) : set.items, function (it) {
-        var key = itemKey(set, it), r = st[key], n = r ? r.r + r.w : 0;
-        var w = n ? 1 + 3 * r.w / n + 1.5 * Math.max(0, Math.min(1, (r.ms / n / limit - 0.4) / 0.6)) : 2.5;
-        w *= focusBoost(set, it, st);
-        return key === ses.last ? w * 0.02 : w;
-      });
-      q = build(set, item, seenOf(st[itemKey(set, item)]));
+      var item = back ? back.item : weighted(marks ? openItems(set, st) : set.items, function (it) { return itemWeight(player, set, it, st, ago, show, gone); });
+      // 第 74 版：一年級的英文單字，熟了以後改成自己念（聽單字選圖＝電腦念給他聽，熟悉之後就全部換掉）
+      var rq2 = null;
+      if (!show && READ_SET.test(set.id) && QF.canHear()) {
+        var familiar = QF.wordStage(player, readWord(set, item).word) >= 2;
+        if (Math.random() < (familiar ? (set.listen ? 1 : QF.READ.spell) : set.listen ? 0 : QF.READ.fresh)) rq2 = buildRead(player, set, item);
+      }
+      q = rq2 || build(set, item, seenOf(st[itemKey(set, item)]));
     }
     ses.last = q.key;
     return q;
@@ -4175,7 +4429,8 @@ window.QF = {};
   };
 
   QF.recordAnswer = function (player, q, ok, ms, ses) {
-    var slowAt = reviewable(q) ? QF.slowLimit(player, q) : 0;      // 先算門檻（還沒把這一題加進平均）
+    var slowAt = QF.slowLimit(player, q);      // 先算門檻（還沒把這一題加進平均）
+    boxMove(player, q, ok, ms <= slowAt * 0.75);      // 「夠快」＝不超過自己平常的 1.5 倍（紀錄還少時：時限的 37%），比「很慢」的門檻再嚴一點
     QF.answerEntries(q, ok, ms).forEach(function (e) { QF.addStat(player, e.key, e.ok ? 1 : 0, e.ok ? 0 : 1, e.ms, e.label); });
     // 自動出題的數學：另外記「這一類運算」對錯各幾題（之後孩子想把這一類標成「還沒學到」時用來檢查）
     if (q.op) QF.addStat(player, q.setId + '|∑#' + q.op, ok ? 1 : 0, ok ? 0 : 1, 0, '∑ ' + (QF.opName ? QF.opName(q.op) : q.op) + '（這一類題目合計）');
@@ -4196,7 +4451,7 @@ window.QF = {};
       if (!ok || slow) { if (left < QF.REVIEW.need) QF.addStat(player, rk, 0, QF.REVIEW.need - left, 0, '🔄 輪流複習：' + label); }
       else if (left > 0) QF.addStat(player, rk, 1, 0, 0, '🔄 輪流複習：' + label);
     }
-    if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + 3 }); }
+    if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + (q.tries > 1 ? 6 : 4) }); }      // 第 74 版：隔 3 題再考，又錯就隔 5 題（原本都是隔 2 題）
     QF.save();
   };
 })(window.QF);
@@ -6615,7 +6870,6 @@ window.QF = {};
   QF.lockGear = function (on) { lockOn = !!on; };
   QF.wearOf = function (fid, all) {
     if (!QF.state) return null;
-    if (QF.advFoe && QF.advFoe.fid === fid) return QF.advFoe.wear;      // 第 70 版：夢魘級的魔王身上隨機帶的武器、盾牌、裝飾品（魔王一定不是家人的角色，不會和孩子自己的裝備混在一起）
     // 闖關冒險中（QF.advWear，見 js\adventure.js）：第 64 版起穿道具庫裡自己穿的（沒穿東西的部位補上本週限定裝備），不受「普通以下收起武器」的限制
     if (QF.advWear && QF.advWear.fid === fid && !all) return QF.advWear.wear;
     var p = QF.state.players.filter(function (x) { return x.fighter === fid; })[0];
@@ -6955,7 +7209,7 @@ window.QF = {};
   };
   // 第十版 更新6：武器、盾牌、裝飾品要對手夠強才能帶上場
   QF.lockRule = function () {
-    return catText(QF.GEAR_LOCK.cats).replace('或', '、') + '要挑戰比「普通」更強的電腦（強悍、地獄級）才能帶上場；對手是「溫柔」或「普通」時會先收起來，沒有加成、也不出武器招式。雙人對戰不受限制';
+    return catText(QF.GEAR_LOCK.cats).replace('或', '、') + '要挑戰比「普通」更強的電腦（強悍、地獄級、夢魘級）才能帶上場；對手是「溫柔」或「普通」時會先收起來，沒有加成、也不出武器招式。雙人對戰不受限制';
   };
 
   // 現在的進度：今天練了多久／正確率、還可以挑幾件、這一週達標幾次、這一週挑過哪幾類、上週拿到哪幾件
@@ -7934,6 +8188,46 @@ window.QF = {};
         atk: { f: 'snake-king-atk', a: 0.833, k: 0.97, dx: 18 },
         hit: { f: 'snake-king-hit', a: 0.689, k: 1.00, dx: -6 } }
     },
+    // 猩猩（第 67 版加的蠻力怪，家長 2026-12-27：「之後還能出現猩猩、熊，這種蠻力怪」）：原創。體格是全部角色裡最壯的。
+    //   本人型態＝小學生男孩，黑色短髮、橘色頭帶、灰藍色運動外套（橘色條紋、胸前一個素面橘色圓徽章）、深藍運動褲、橘白球鞋；空手
+    //   動物型態＝深灰藍色毛、淺灰色臉和胸腹、寬肩膀、粗手臂、站姿微蹲，橘色頭帶（結在後腦）和橘色護腕；空手握拳，出招是往前一拳。沒有尾巴
+    //   三張都是洋紅底、-NoSpill
+    gorilla: {
+      human: { h: 234, pbox: [53, 37, 114],
+        idle: { f: 'gorilla-human-idle', a: 0.593 },
+        atk: { f: 'gorilla-human-atk', a: 0.878, k: 0.97, dx: 14 },
+        hit: { f: 'gorilla-human-hit', a: 0.730, k: 1.01, dx: -8 } },
+      beast: { h: 254, pbox: [56, 20, 112],
+        idle: { f: 'gorilla-beast-idle', a: 0.773 },
+        atk: { f: 'gorilla-beast-atk', a: 0.959, k: 0.95, dx: 16 },
+        hit: { f: 'gorilla-beast-hit', a: 0.764, k: 0.98, dx: -6 } },
+      // 戰鼓猩王（原創）：前臂和小腿的毛變銀白、金邊流蘇的橘色短披肩、胸前掛一個橫放的小木鼓（鼓面朝左手，左拳正好貼在鼓面上）、
+      //   額頭素面金牌、橘金色護腕、上臂和大腿有橘金色發光漩渦紋、棕色寬腰帶；出招是右拳往前、左拳敲鼓
+      king: { h: 262, pbox: [55, 14, 114],
+        idle: { f: 'gorilla-king-idle', a: 0.776 },
+        atk: { f: 'gorilla-king-atk', a: 0.959, k: 0.95, dx: 18 },
+        hit: { f: 'gorilla-king-hit', a: 0.764, k: 0.98, dx: -6 } }
+    },
+    // 熊（第 67 版加的蠻力怪，家長 2026-12-27：「之後還能出現猩猩、熊，這種蠻力怪」）：原創。憨厚、圓肚子但很壯。
+    //   本人型態＝小學生男孩，圓臉、淺棕短髮，棕色熊耳帽兜外套（帽子拉起來、肚子一塊奶油色）、綠色長褲、深棕色鞋；空手
+    //   動物型態＝棕色毛、小圓耳、奶油色口鼻和圓肚子、綠色毛線圍巾（一端往左後飄；受擊那張沒有飄的那一端）、很小的圓尾巴；空手握拳，出招是往前一拳
+    //   三張都是洋紅底、-NoSpill
+    bear: {
+      human: { h: 234, pbox: [49, 37, 118],
+        idle: { f: 'bear-human-idle', a: 0.588 },
+        atk: { f: 'bear-human-atk', a: 0.864, k: 0.97, dx: 14 },
+        hit: { f: 'bear-human-hit', a: 0.728, k: 1.00, dx: -8 } },
+      beast: { h: 252, pbox: [49, 15, 114],
+        idle: { f: 'bear-beast-idle', a: 0.803 },
+        atk: { f: 'bear-beast-atk', a: 1.000, k: 0.95, dx: 16 },
+        hit: { f: 'bear-beast-hit', a: 0.793, k: 0.99, dx: -6 } },
+      // 極光熊王（原創）：冰晶小王冠、冰晶護肩和銀鍊、綠到青色漸層的飄帶圍巾、銀腰帶一顆冰藍寶石、手臂和腿有青綠色極光紋、兩隻手掌整個發薄荷青色光；
+      //   站姿前掌張開舉起（看得到掌心肉球），出招是張開的大手掌往前推，受擊往後倒。h 含王冠，所以比動物型態高
+      king: { h: 270, pbox: [51, 2, 122],
+        idle: { f: 'bear-king-idle', a: 0.837 },
+        atk: { f: 'bear-king-atk', a: 0.955, k: 0.95, dx: 18 },
+        hit: { f: 'bear-king-hit', a: 0.762, k: 0.98, dx: -6 } }
+    },
     // 小豬圓圓：粉紅圓滾滾，黃上衣、藍吊帶短褲，出招是壓低身體衝撞
     pig: {
       human: { h: 226, pbox: [38, 36, 116],
@@ -8281,7 +8575,7 @@ window.QF = {};
     'mantis-beast-idle': { hd: [0.53, 0.24, 0.34, 0], hn: [0.905, 0.41, -40] },
     'mantis-beast-atk': { hd: [0.455, 0.24, 0.34, 0], hn: [0.86, 0.41, 68] },
     'mantis-beast-hit': { hd: [0.30, 0.245, 0.33, -10], hn: [0.86, 0.38, -48] },
-    // 第 70 版：夢魘級的魔王第三型態也拿武器、盾牌、裝飾品（QF.advFoe），所以可能當魔王的角色第三型態都要有定位點；sd＝盾牌位置、pt＝要蓋回武器前面的部位 [x, y, 半徑]
+    // 第 70 版：夢魘級的魔王第三型態也拿武器、盾牌、裝飾品（opt.geared），所以可能當魔王的角色第三型態都要有定位點；sd＝盾牌位置、pt＝要蓋回武器前面的部位 [x, y, 半徑]
     'trex-king-idle': { hd: [0.585, 0.15, 0.27, 0], hn: [0.80, 0.44, -40], sd: [0.36, 0.52, 0] },
     'trex-king-atk': { hd: [0.86, 0.34, 0.28, 15], hn: [0.85, 0.575, 68], sd: [0.50, 0.58, 0], nk: [0.70, 0.41] },
     'trex-king-hit': { hd: [0.46, 0.13, 0.27, -12], hn: [0.85, 0.385, -48], sd: [0.41, 0.53, 0] },
@@ -8424,6 +8718,27 @@ window.QF = {};
     'snake-king-idle': { hd: [0.60, 0.29, 0.30, 0], hn: [0.93, 0.44, -40] },
     'snake-king-atk': { hd: [0.55, 0.285, 0.32, 5], hn: [0.70, 0.43, 68] },
     'snake-king-hit': { hd: [0.43, 0.285, 0.31, -12], hn: [0.92, 0.40, -48] },
+    // 猩猩。頭圈含下巴、不含頭頂那撮毛（最上面大約 3% 圖高會露在圈外）；沒有尾巴，不寫 tl。王者型態和動物型態的姿勢、位置幾乎一樣
+    'gorilla-human-idle': { hd: [0.55, 0.21, 0.37, 0], hn: [0.90, 0.43, -40], wl: [0.68, 0.68] },
+    'gorilla-human-atk': { hd: [0.52, 0.22, 0.385, 5], hn: [0.925, 0.415, 68], wl: [0.69, 0.69] },
+    'gorilla-human-hit': { hd: [0.32, 0.21, 0.37, -12], hn: [0.82, 0.385, -48], wl: [0.785, 0.51] },
+    'gorilla-beast-idle': { hd: [0.56, 0.205, 0.32, 0], hn: [0.90, 0.41, -40], wl: [0.67, 0.67] },
+    'gorilla-beast-atk': { hd: [0.51, 0.215, 0.335, 3], hn: [0.915, 0.385, 68], wl: [0.675, 0.675] },
+    'gorilla-beast-hit': { hd: [0.33, 0.20, 0.325, -13], hn: [0.79, 0.35, -48], wl: [0.685, 0.545] },
+    'gorilla-king-idle': { hd: [0.56, 0.205, 0.32, 0], hn: [0.90, 0.41, -40], wl: [0.67, 0.67] },
+    'gorilla-king-atk': { hd: [0.51, 0.215, 0.335, 3], hn: [0.915, 0.385, 68], wl: [0.68, 0.68] },
+    'gorilla-king-hit': { hd: [0.33, 0.20, 0.325, -13], hn: [0.79, 0.35, -48], wl: [0.70, 0.53] },
+    // 熊。頭圈不含耳朵；本人型態的頭寬含連帽、不含帽頂的熊耳朵；王者型態不含王冠（戴帽子會蓋住王冠）
+    'bear-human-idle': { hd: [0.54, 0.22, 0.395, 0], hn: [0.90, 0.435, -40], wl: [0.70, 0.70] },
+    'bear-human-atk': { hd: [0.50, 0.23, 0.405, 5], hn: [0.925, 0.415, 68], wl: [0.705, 0.705] },
+    'bear-human-hit': { hd: [0.335, 0.225, 0.39, -12], hn: [0.82, 0.385, -48], wl: [0.82, 0.51] },
+    'bear-beast-idle': { hd: [0.525, 0.175, 0.33, 0], hn: [0.90, 0.37, -40], wl: [0.67, 0.67], tl: [0.23, 0.70, 0] },
+    'bear-beast-atk': { hd: [0.49, 0.195, 0.345, 3], hn: [0.915, 0.35, 68], wl: [0.67, 0.67], tl: [0.21, 0.70, 0] },
+    'bear-beast-hit': { hd: [0.335, 0.18, 0.33, -12], hn: [0.80, 0.32, -48], wl: [0.67, 0.53], tl: [0.33, 0.71, -8] },
+    // 王者型態的前掌是張開的（idle、atk 看得到掌心），貼武器會蓋在掌心上、不像握住；hn 指在掌心
+    'bear-king-idle': { hd: [0.55, 0.24, 0.31, 0], hn: [0.90, 0.42, -40], wl: [0.67, 0.67], tl: [0.25, 0.70, 0] },
+    'bear-king-atk': { hd: [0.49, 0.245, 0.33, 3], hn: [0.91, 0.34, 68], wl: [0.665, 0.665], tl: [0.22, 0.70, 0] },
+    'bear-king-hit': { hd: [0.34, 0.22, 0.31, -12], hn: [0.81, 0.345, -48], wl: [0.69, 0.54], tl: [0.32, 0.72, -8] },
     // 水豚女生版。動物型態的頭中心不含頭頂的橘子；公主的頭中心不含后冠
     'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40], tl: [0.27, 0.74, 0] },
     'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68], tl: [0.23, 0.74, 0] },
@@ -8498,8 +8813,6 @@ window.QF = {};
     if (mode === 'svg') return wear && Object.keys(wear).some(function (cat) { return wear[cat]; }) ? null : set;
     return fits(set, wear) ? set : null;
   }
-  // 第 70 版 夢魘級（js\adventure.js）：QF.advFoe＝{ fid, wear } 只在那一場對戰中有值，魔王的第三型態也要看得到武器、盾牌、裝飾品
-  function foeWear(id) { var o = QF.advFoe; return o && o.fid === id ? o.wear : null; }
   // 這個角色的第三型態畫不畫得出道具（三個姿勢都有定位點）；不行的話夢魘級改從本人型態開打，道具才看得到
   QF.ART.kingGear = function (id) { var k = SPRITES[id] && SPRITES[id].king; return !!k && [k.idle, k.atk, k.hit].every(function (p) { return !!p && !!ANCH[p.f]; }); };
   QF.artOf = function (id, form) { return has(id, form) || null; };
@@ -8764,7 +9077,7 @@ window.QF = {};
     opt = opt || {};
     var form = opt.human ? 'human' : opt.king ? 'king' : 'beast', set = has(id, form, opt);
     if (!set) return draw.call(QF, id, opt);
-    var pb = set.pbox || [40, 20, 120], wear = form === 'king' ? foeWear(id) : wearOf(id, opt);      // 王者型態有自己的造型，道具先不貼（夢魘級的魔王例外）
+    var pb = set.pbox || [40, 20, 120], wear = form === 'king' ? (opt.geared && opt.wear) || null : wearOf(id, opt);      // 王者型態有自己的造型，道具先不貼（夢魘級的魔王例外）
     var s = '<svg class="fsvg art' + (opt.portrait ? ' fport' : '') + '" viewBox="' + (opt.portrait ? pb[0] + ' ' + pb[1] + ' ' + pb[2] + ' ' + pb[2] : '-20 -10 240 290') + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-art="' + (++seq) + '">';
     if (opt.portrait) return s + img('a-idle', set.idle, set, wear) + '</svg>';
     s += '<ellipse class="f-shadow" cx="100" cy="270" rx="58" ry="8" fill="rgba(0,0,0,.3)"/>';
@@ -9088,6 +9401,10 @@ window.QF = {};
   // 2026-12-25 全部上調一級：溫柔＝原本的普通、普通＝原本的強悍、強悍＝原本的地獄級。
   // 地獄級：幾乎不會錯、每次都是最快，所以它幾乎一直維持在動物型態（爆擊）
   var CPU = { easy: { hit: 0.65, lo: 0.2, hi: 0.8 }, normal: { hit: 0.8, lo: 0.5, hi: 1 }, hard: { hit: 0.95, lo: 0.85, hi: 1 }, hell: { hit: 0.99, lo: 0.95, hi: 1 } };
+  // 第 74 版 夢魘級（家長 2026-12-27：「電腦對戰也可以出現夢魘級對手」）：答對率、速度、傷害倍數都和地獄級一樣，多了隨機帶的武器、盾牌、裝飾品（QF.nightWear，每一場重抽）。
+  //   挑戰電腦的夢魘級不發兌換券——平常拿道具只有骰子、闖關的夢魘級、每週時數三種。
+  CPU.night = CPU.hell;
+  var CPU_NAME = { hard: '強悍', hell: '地獄級', night: '夢魘級' };
   // 答完跳出來的卡片（見 answerPop）：英文題答對停幾秒自動繼續；答錯要按「我會了」，按鈕等幾秒才能按
   QF.LEARN_TRIES = 3;    // 按了「還沒學到」之後當場學：幾次之內答對就算答對（照常出招）
   QF.VOICE_REDO = 2;    // 口說題答錯後最多用口說重考幾次；還是沒過就改成拼同一個單字（可能是麥克風沒聽清楚）
@@ -9111,8 +9428,10 @@ window.QF = {};
     //   over＝勝負已分（之後對手離開就不用再通知）；replaying＝正在重播對手的回合（這時收到「對手離開」先不打斷，等這一招演完）
     var net = cfg.mode === 'net' ? cfg.net : null, over = false, replaying = false;
     var adv = cfg.adv || null;      // 闖關冒險（js\adventure.js）：一場只打一回合，敵人的血量和強度、弱點題比例由闖關指定，打完交回闖關的畫面
-    var night = !!(adv && adv.night), foeSide = cfg.sides.filter(function (s) { return !s.playerId && !s.player; })[0];      // 第 70 版 夢魘級：魔王隨機帶武器、盾牌、裝飾品（adv.foeWear）
-    var foeOn = QF.advFoe = night && adv.foeWear && foeSide ? { fid: foeSide.fighter, wear: adv.foeWear } : null;
+    var nmCpu = !adv && cfg.mode === 'cpu' && cfg.cpu === 'night', night = nmCpu || !!(adv && adv.night);      // 夢魘級：闖關第 7 天（第 70 版）或挑戰電腦（第 74 版）
+    // 電腦身上穿什麼：夢魘級＝隨機的武器、盾牌、裝飾品；其他一律不穿。就算電腦用的是家人的本命角色，也不套用本人的道具（第 74 版，家長 2026-12-27：「電腦對戰如果對面是出現本命角色，不需要套用本命角色的道具狀態」）。
+    //   兩邊可能是同一個角色，所以跟著「哪一邊」走（下面的 wearNow），不能只看角色代號。
+    var foeWear = nmCpu ? QF.nightWear() : night ? adv.foeWear : null;
     if (QF.lockGear) QF.lockGear(net ? true : adv ? false : QF.gearLocked(cfg.mode, cfg.cpu));
     var alive = true, keyFn = null, timers = [], quitArmed = 0, asking = -1;
     var need = adv ? 1 : (net && cfg.rounds) || QF.state.options.rounds || 2, round = 1;
@@ -9127,14 +9446,14 @@ window.QF = {};
       if (p && s.sets) { p = Object.create(p); p.sets = s.sets; }      // 和下面的 bankId 同一招：只換這一場出題的題組，作答照樣記在本人的紀錄
       // bankId＝家長的測試角色借用某個孩子的題庫：題目照那個孩子勾選的題組出，作答卻記在測試角色自己的紀錄裡，不會動到孩子的
       var lend = p && s.bankId ? QF.findPlayer(s.bankId) : null;
-      if (lend) { p = Object.create(p); p.sets = lend.sets; p.enScale = lend.enScale; }      // 英文打字題的時間也照那個孩子的，家長試玩看到的才和孩子一樣
+      if (lend) { p = Object.create(p); p.sets = lend.sets; p.enScale = lend.enScale; p.stageOf = lend; }      // 英文打字題的時間也照那個孩子的，家長試玩看到的才和孩子一樣
       // beast：false＝本人型態（每一場從這裡開打）、true＝動物型態（沒答錯就一直維持，換回合也不變回來）；combo＝自己連續答對幾題、miss＝自己連續答錯幾題
       // guest＝陪玩：題目從這位玩家的題庫出，但作答、「還沒學到」都不寫進學習紀錄
       // gear＝第 7 版 道具加成：這個角色身上穿的道具讓牠打人多扣幾滴（atk）、被打少扣幾滴（def）。電腦只是借外型，不算加成
-      var gear = p && QF.gearOf && !net ? QF.gearOf(s.fighter, !!adv) : !p && foeOn && QF.foeGear ? QF.foeGear(adv.foeWear) : { atk: 0, def: 0, fresh: [], text: '' };      // 連線對戰：雙方都沒有道具加成；闖關：本週限定裝備（adv.gear 倍數）＋自己道具升級多出來的那一部分（第 64 版）
+      var gear = p && QF.gearOf && !net ? QF.gearOf(s.fighter, !!adv) : !p && foeWear && QF.foeGear ? QF.foeGear(foeWear) : { atk: 0, def: 0, fresh: [], text: '' };      // 連線對戰：雙方都沒有道具加成；闖關：本週限定裝備（adv.gear 倍數）＋自己道具升級多出來的那一部分（第 64 版）
       if (adv && p) gear.text = [adv.gearText || '', gear.text].filter(Boolean).join('\n');      // 兩行：上面是限定裝備和等級，下面是自己道具升級的加成（.gearhud 是 white-space: pre）
       var max = adv ? Math.round(QF.HP * (p ? 1 : adv.foeHp || 1)) + (p ? adv.shield || 0 : 0) : QF.HP;      // 血量上限：闖關的敵人照強度加血；連輸之後玩家多一層護盾
-      return { i: i, player: p, cpu: !p, remote: !!s.remote, hell: hell, nmare: night && !p, guest: !!s.guest, meta: m, gear: gear, name: s.name || (hell ? '👹 地獄級・' + QF.fighterName(s.fighter) : QF.sideName(p, s.fighter)),
+      return { i: i, player: p, cpu: !p, remote: !!s.remote, hell: hell, nmare: night && !p, guest: !!s.guest, meta: m, gear: gear, name: s.name || (hell ? '👹 地獄級・' + QF.fighterName(s.fighter) : nmCpu && !p ? '😈 夢魘級・' + QF.fighterName(s.fighter) : QF.sideName(p, s.fighter)),
         hp: max, max: max, gauge: 0, combo: 0, miss: 0, wins: 0, skips: 0, beast: false, ses: QF.newSession(), log: [], learned: [], el: {} };
     });
 
@@ -9142,7 +9461,7 @@ window.QF = {};
     function sideHud(s) {
       var e = s.el;
       return h('div.side.s' + s.i + (s.nmare ? '.nmare' : ''),
-        e.port = h('div.portrait', { html: QF.fighterSVG(s.meta.id, { portrait: true, human: true }), style: '--pc:' + s.meta.color }),
+        e.port = h('div.portrait', { html: QF.fighterSVG(s.meta.id, dress(s.i, { portrait: true, human: true })), style: '--pc:' + s.meta.color }),
         h('div.bars',
           h('div.nm', h('span', { text: s.name }), e.combo = h('span.combo')),
           e.hp = h('div.hp', e.lag = h('i.lag'), e.fill = h('i.fill')),
@@ -9155,7 +9474,7 @@ window.QF = {};
     var ring = clock.querySelector('.ring');
     var F = S.map(function (s) {
       return h('div.fighter.f' + s.i + '.st-idle' + (s.hell ? '.hell' : '') + (s.nmare ? '.nmare' : ''), { style: '--pc:' + s.meta.color + ';--sc:' + s.meta.scale },
-        h('div.fwrap', { html: QF.fighterSVG(s.meta.id, { human: true }), style: '--sc:' + s.meta.scale }),
+        h('div.fwrap', { html: QF.fighterSVG(s.meta.id, dress(s.i, { human: true })), style: '--sc:' + s.meta.scale }),
         h('div.turnarrow', { html: ARROW }));     // 輪到這個角色作答時才顯示（.asking）
     });
     var roundEl = h('div.round'), fx = h('div.fx'), ann = h('div.announce'), flash = h('div.flash'), panel = h('div.panel');
@@ -9165,7 +9484,7 @@ window.QF = {};
       quitArmed = Date.now(); quitBtn.textContent = '再按一次離開';
       setTimeout(function () { quitBtn.textContent = '✕ 離開'; }, 2500);
     } });
-    var arena = h('div.arena' + (night ? '.nmare' : ''), { html: QF.stageSVG(adv && adv.bg) }, night ? h('div.nmfog') : null, F[0], F[1], night ? QF.darkSmoke(16) : null, fx, flash, ann, quitBtn);
+    var arena = h('div.arena' + (night ? '.nmare' : ''), { html: QF.stageSVG(nmCpu ? QF.nightScene() : adv && adv.bg) }, night ? h('div.nmfog') : null, F[0], F[1], night ? QF.darkSmoke(16) : null, fx, flash, ann, quitBtn);
     var root = h('div.battle', h('div.hud', sideHud(S[0]), h('div.mid', roundEl, clock), sideHud(S[1])), arena, panel);
 
     // 遊戲時間（首頁點角色可以看「最近七天」）：畫面開著才算秒數；開打時記一場，每回合開始、打完或中途離開時把累積的秒數記進今天。
@@ -9196,7 +9515,6 @@ window.QF = {};
     QF.show(root, function () {
       flushPlay();
       alive = false; keyFn = null;
-      if (QF.advFoe === foeOn) QF.advFoe = null;      // 離開對戰：魔王身上的裝備只算這一場
       if (net && !over) net.close();      // 連線對戰打到一半離開：告訴對手「我走了」、停止收事件
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
@@ -9442,7 +9760,7 @@ window.QF = {};
         return h('div.qhead',
           h('span.tag.redo', { text: kind === 'redo' ? '🔁 ' + s.name + ' 再試一次' + nth + '：答對了才會繼續對戰'
             : '📘 換 ' + s.name + ' 試試看' + nth + '：' + (q.redo <= QF.LEARN_TRIES ? QF.LEARN_TRIES + ' 次之內答對就算答對' : '答對了才會繼續對戰') }),
-          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
+          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
       }
       var note = h('div.skipnote');
       var btn = h('button.notyet', { text: '🙋 還沒學到', title: '學校還沒教到：先看正確答案再試試看，不算答錯' });
@@ -9459,7 +9777,7 @@ window.QF = {};
       return h('div.qhead',
         h('span.tag.' + (kind === 'defend' ? 'def' : kind === 'special' ? 'sp' : 'atk'), {
           text: kind === 'defend' ? '🛡 ' + s.name + ' 的防禦題：答對就擋下對手的攻擊' : kind === 'special' ? '✦ 必殺技機會：答對就發動「' + moveOf(s, true) + '」' : '⚔ ' + s.name + ' 的攻擊題' }),
-        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
+        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
         q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : null,
         h('span.tag.lv-' + q.level, { text: QF.LEVELS[q.level] || '' }),
         q.retry ? h('span.tag.retry', { text: '↺ 剛剛錯過，再挑戰一次' }) : null,
@@ -9498,7 +9816,8 @@ window.QF = {};
           }
         };
         var del = function () { if (!locked) { typed.pop(); draw(); } };
-        body.appendChild(h('div.hintrow', h('span.hint', { text: q.hint || '把單字拼完整' }),
+        var quiet = QF.quietStage(s.player, q), spic = quiet === 2 ? QF.wordPic(q.word) : '';      // 第 74 版：熟悉的單字電腦不主動念（改給圖），喇叭留著，想不起來再按
+        body.appendChild(h('div.hintrow', spic ? h('span.spellpic', { text: spic }) : null, h('span.hint', { text: q.hint || '把單字拼完整' }),
           q.speak ? h('button.spk', { text: '🔊', title: '再聽一次', onclick: function () { QF.speak(q.word); } }) : null));
         body.appendChild(row);
         body.appendChild(showKeys ? letterKeys(put, del) : h('div.tip', { text: '用鍵盤打字母填空，按 Backspace 可以刪掉重打' }));
@@ -9523,7 +9842,9 @@ window.QF = {};
           });
         };
         draw();
-        if (q.speak) QF.speak(q.word);
+        if (q.speak && !quiet) QF.speak(q.word);
+      } else if (q.read) {
+        renderRead();
       } else if (q.type === 'number') {
         var val = '', box = h('div.answerbox');
         var drawN = function () { box.textContent = val ? QF.commas(val) : '？'; box.classList.toggle('empty', !val); };   // 打到四位數以上會自動加逗號（8,900）
@@ -9589,6 +9910,48 @@ window.QF = {};
         };
       }
 
+      // 第 74 版「自己念」：先自己大聲念（說）出來 → 按「我念完了」→ 從三個喇叭裡選出和自己念的一樣的聲音；只看圖的改成選字，電腦不念。
+      // 還不熟的字（stage 1）電腦先念一次給他跟。
+      function renderRead() {
+        var picOnly = q.read === 'pic', wordOnly = q.read === 'word', sel = -1, step = 0, btns = [];
+        var status = h('div.vstatus'), done = h('button.btn.big.readdone', { text: '🗣 我念完了', disabled: true });
+        var grid = h('div.choices.readopts' + (picOnly ? '.words' : '')), sure = h('button.btn.big.readok', { text: '就是這個 ✔', disabled: true });
+        body.appendChild(h('div.vcard' + (q.stage === 1 ? '.teach' : ''), h('div.vpic', { text: wordOnly ? '' : q.pic }), h('div.vword', { text: picOnly ? '？' : q.word }), wordOnly ? null : h('div.hint', { text: q.hint })));
+        body.appendChild(status); body.appendChild(done);
+        function ready() { if (locked || step) return; done.disabled = false; status.textContent = q.stage === 1 ? '🗣 換你大聲念一次' : picOnly ? '🗣 看圖，大聲說出它的英文' : wordOnly ? '🗣 看單字，自己大聲念出來' : '🗣 看字和圖，自己大聲念出來'; }
+        function choose(k) {
+          if (locked || !step) return;
+          if (picOnly) { sel = k; submit(q.options[k]); return; }
+          sel = k; sure.disabled = false;
+          btns.forEach(function (b, j) { b.classList.toggle('sel', j === k); });
+          QF.speakThen(q.options[k], null, true);
+        }
+        function next() {
+          if (locked || step || done.disabled) return;
+          step = 1; done.remove(); QF.hush();
+          status.textContent = picOnly ? '👀 你剛剛說的是哪一個字？' : '🔊 按喇叭聽聽看，哪一個和你念的一樣？';
+          body.appendChild(grid); if (!picOnly) body.appendChild(sure);
+        }
+        q.options.forEach(function (op, k) {
+          var b = h('button.choice', { onclick: function () { choose(k); } }, h('small', { text: String(k + 1) }), picOnly ? h('span', { text: op }) : h('span.rspk', { text: '🔊' }));
+          btns.push(b); grid.appendChild(b);
+        });
+        done.addEventListener('click', next);
+        sure.addEventListener('click', function () { if (!locked && sel >= 0) submit(q.options[sel]); });
+        if (q.stage === 1) { status.textContent = '🔊 先聽電腦念一次'; QF.speakThen(q.word, null, true).then(function () { if (alive) ready(); }); }
+        else { ready(); done.disabled = true; setTimeout(function () { if (!locked && !step) done.disabled = false; }, 1200); }      // 停一下才能按，先念再按
+        onKey = function (e) {
+          var k = '123'.indexOf(e.key);
+          if (e.key === 'Enter' || e.key === ' ') { if (!step) next(); else if (!sure.disabled) sure.click(); e.preventDefault(); }
+          else if (e.key.length === 1 && k >= 0 && k < btns.length) { choose(k); e.preventDefault(); }
+        };
+        reveal = function () {
+          if (!step) { step = 1; done.remove(); body.appendChild(grid); }
+          sure.remove();
+          btns.forEach(function (b, k) { b.lastChild.textContent = q.options[k]; if (QF.checkAnswer(q, q.options[k])) b.classList.add('ok'); else if (k === sel) b.classList.add('no'); });
+        };
+      }
+
       // 念題目（中文）：選項裡有國字的也一起念，注音或數字的選項就不念
       // 英文聽力題：念法寫成「en:Good morning.」→ 先用英文念這一句，念完再用中文念選項（孩子聽英文、選中文意思）
       // 聽音選擇題（q.listen）：英文念兩次、中間停一下；孩子還不太認得國字的題組（q.sayAsk）先用中文把問句念一次，重考時不再念問句。
@@ -9626,7 +9989,7 @@ window.QF = {};
 
       return {
         onKey: function (e) { if (!locked && onKey) onKey(e); },
-        lock: function () { locked = true; var ny = head.querySelector('.notyet'); if (ny) ny.disabled = true; if (q.say) QF.hush(); },
+        lock: function () { locked = true; var ny = head.querySelector('.notyet'); if (ny) ny.disabled = true; if (q.say || q.read) QF.hush(); },
         // 時間到了：題目還開著，只提醒一下
         late: function () {
           verdict.className = 'verdict late';
@@ -9662,7 +10025,8 @@ window.QF = {};
       panel.appendChild(body); panel.appendChild(verdict);
       function show(k, mode) {
         var w = q.words[k];
-        pic.textContent = w.pic; word.textContent = w.word; hint.textContent = w.hint;
+        var look = mode === 'test' ? w.look : 'both';      // 第 74 版：熟練的單字只看字、或只看圖（圖旁邊留中文，免得認錯圖）
+        pic.textContent = look === 'word' ? '' : w.pic; word.textContent = look === 'pic' ? '？' : w.word; hint.textContent = look === 'word' ? '' : w.hint;
         card.className = 'vcard ' + mode;
         talk.style.display = mode === 'test' ? '' : 'none';
         dots.forEach(function (d, j) { d.classList.toggle('cur', j === k); });
@@ -9758,6 +10122,7 @@ window.QF = {};
       var k, used = 0, ok = true, timeout = false, late = false, missed = null;
       // 1) 帶念：這一段不計時
       for (k = 0; k < n && !skipped; k++) {
+        if (q.words[k].stage >= 2) continue;            // 第 74 版：熟悉的單字電腦不帶念，直接換他自己念
         show(k, 'teach');
         status.textContent = '🔊 先聽電腦念（' + (k + 1) + '／' + n + '）';
         await QF.speakThen(q.words[k].word, null, true);
@@ -9769,7 +10134,7 @@ window.QF = {};
       // 2) 考：一個字一個字來，每個字各有自己的時間
       for (k = 0; k < n && ok && !skipped; k++) {
         show(k, 'test'); heardEl.textContent = '';
-        status.textContent = '🎤 第 ' + (k + 1) + ' 個：按住按鈕大聲念，念完再放開（電腦不念了）';
+        status.textContent = '🎤 第 ' + (k + 1) + ' 個：' + (q.words[k].look === 'pic' ? '看圖，按住按鈕大聲說出英文，說完再放開' : '按住按鈕大聲念，念完再放開（電腦不念了）');
         var r = await listen(q.words[k]);
         if (skipped) break;
         if (r.fail) {      // 麥克風臨時不能用：這一場改回一般題目，這一題換成同一個單字的拼字題
@@ -9823,7 +10188,7 @@ window.QF = {};
           if (done) return;
           done = true; stalled = false; clearInterval(iv); keyFn = null; ui.lock(); setAsking(-1);
           var ms = Math.min(limit, performance.now() - t0);      // 學習紀錄的作答時間最多記到時限：孩子離開座位再回來，不會把練習時數灌水
-          resolve({ q: q, ok: ok, timeout: !!timeout, late: late, notyet: !!notyet, ms: ms, usedRatio: ms / limit, at: performance.now(), ui: ui, pick: pick });
+          resolve({ q: q, who: S[si].player, ok: ok, timeout: !!timeout, late: late, notyet: !!notyet, ms: ms, usedRatio: ms / limit, at: performance.now(), ui: ui, pick: pick });
         }
       });
     }
@@ -9889,7 +10254,7 @@ window.QF = {};
     }
     // 會動的題目圖（大班加減法）從頭再播一次：換成新的一份，CSS 動畫就會重跑
     function replay(box) { [].forEach.call(box.querySelectorAll('svg.kanim'), function (v) { v.parentNode.replaceChild(v.cloneNode(true), v); }); }
-    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen; }
+    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen || !!q.read; }
     // 聽音題的單字卡：把剛才聽到的字寫出來；問的是開頭或結尾的音時，答案那幾個字母標上顏色（ball 的 b、ship 的 sh、cat 的 at）
     function heardWord(q) {
       var w = q.hear, a = String(q.answers[0]).replace(/^-/, '').toLowerCase(), lw = w.toLowerCase();
@@ -9909,7 +10274,13 @@ window.QF = {};
       var en = learnable(q), ok = res.ok, voice = q.type === 'voice';
       if (ok && !en) { await wait(other); return; }
       var body, plan = [], head;
-      if (q.listen) {
+      // 第 74 版：熟悉的單字答對了，電腦不念，換他自己念（自己念題、口說題剛剛念過了，卡片停 2 秒就好）
+      var said = voice || !!q.read, self = ok && (voice ? q.words.every(function (w) { return w.stage >= 2; }) : q.read ? q.stage >= 2 : QF.quietStage(res.who, q) > 0);
+      if (q.read) {
+        body = [h('div.wpword', q.pic ? h('span.wppic', { text: q.pic }) : null, h('span.wptext', { style: 'font-size:min(clamp(44px, 9vw, 96px), ' + (105 / Math.max(6, q.word.length)).toFixed(1) + 'vw)', text: q.word }), q.hint ? h('span.wphint', { text: q.hint }) : null)];
+        plan = [[0, q.word], [2600, q.word]];
+        head = ok ? '✔ 念對了！' : res.notyet ? '📖 沒關係，先學起來：聽電腦念，跟著念一次' : '🔊 聽電腦念，跟著念一次';
+      } else if (q.listen) {
         // 聽音題：把聽到的單字、圖和中文意思秀出來，再念兩次。答案如果是圖或中文意思，就直接放在單字旁邊；
         // 答案是字母、組合音或另一種寫法時，答錯才在下面另外寫「正確答案」（答對時單字上的顏色就看得出來）。
         var ans = q.answerText, isPic = !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(ans), isZh = /[\u3400-\u9fff]/.test(ans);
@@ -9949,7 +10320,8 @@ window.QF = {};
           setTimeout(tell, 250);
         }
       }
-      var minMs = (en ? QF.LOOK_SEC : QF.LOOK_OTHER) * 1000, bar = h('i'), num = h('b'), gotIt = false;
+      if (self) { plan = []; if (!said) head = '✔ 答對了！換你自己大聲念一次'; }
+      var minMs = self && said ? 2000 : (en ? QF.LOOK_SEC : QF.LOOK_OTHER) * 1000, bar = h('i'), num = h('b'), gotIt = false;
       var btn = ok ? null : h('button.btn.big.gotit', { text: '我會了', disabled: true, onclick: function () { gotIt = true; } });
       var pop = h('div.wordpop.' + (ok ? 'ok' : 'no'), h('div.wpcard', h('div.wphead', { text: head }), body, ok ? [h('div.studybar', bar), num] : btn));
       root.appendChild(pop);
@@ -9958,7 +10330,7 @@ window.QF = {};
       try {
         for (;;) {
           el = performance.now() - t0;
-          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.listen) QF.speakThen(plan[step][1], null, true, q.listen && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }   // 聽音題的單字卡：第二次放慢念
+          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.listen || q.read) QF.speakThen(plan[step][1], null, true, (q.listen || q.read) && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }   // 聽音題的單字卡：第二次放慢念
           if (ok) {
             if (el >= minMs) break;
             bar.style.width = (100 - el / minMs * 100).toFixed(1) + '%';
@@ -10011,7 +10383,7 @@ window.QF = {};
       if (km === 'smoke') return kingSmoke(ai, onImpact, hold, special);
       if (km === 'venom') return kingVenom(ai, onImpact, hold, special);
       if (km === 'drum' || km === 'maul') return kingBrute(ai, onImpact, hold, special, km === 'drum');      // 第 67 版：猩猩、熊的蠻力招式
-      var wp =fancy && !special && QF.weaponOf ? QF.weaponOf(id) : null;
+      var wp = fancy && !special ? (wearNow(ai) || {}).weapon : null;      // 看「這一邊」現在手上有沒有武器（被打掉的、電腦借外型的都沒有）
       if (wp && wp.type) { me.armed = true; me.elem = ELEM[wp.id] || (wp.type === 'bow' || wp.type === 'ball' ? '' : 'metal'); return armed(ai, wp.type, onImpact, hold); }
       var kind = fancy && (me.beast || special) ? STYLE[id] : null;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
@@ -10209,7 +10581,7 @@ window.QF = {};
     }
     // 丟出去的躲避球（第 56 版）：轉著飛過去，打中之後往上彈回來、落回自己手上。有道具圖用圖，沒有就畫一顆紅球
     function throwBall(ai, from, to, dir) {
-      var wp = QF.weaponOf(S[ai].meta.id), u = wp && QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl(wp.id) : '', dx = to.x - from.x, dy = to.y - from.y, T = 'translate(-50%,-50%) ';
+      var wp = (wearNow(ai) || {}).weapon, u = wp && QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl(wp.id) : '', dx = to.x - from.x, dy = to.y - from.y, T = 'translate(-50%,-50%) ';
       var el = afx('ballshot', from.x, from.y, u ? '<img alt="" src="' + u + '">' : '', FLY + 620);
       if (!u) el.classList.add('plain');
       function at(x, y, turn, sc) { return T + 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px) rotate(' + turn * dir + 'deg) scale(' + sc + ')'; }
@@ -11329,12 +11701,14 @@ window.QF = {};
     //   掉了的那一件：身上看不到、加成也不算（闖關時，那一件如果是本週限定裝備，倍數也少一件）。武器算「自己出手幾次」、防具算「對手出手幾次」，這樣掉 1 回合也真的有差。
     var SMASH = { cats: ['weapon', 'shield', 'hat'], beast: 0.5, max: 3 };
     function wearNow(i) {
-      var w = QF.wearOf && QF.wearOf(S[i].meta.id), out = {}, lost = S[i].lost;
+      var w = bot(i) ? foeWear : QF.wearOf && QF.wearOf(S[i].meta.id), out = {}, lost = S[i].lost;
       if (!w) return null;
       Object.keys(w).forEach(function (c) { if (!lost || lost.it.cat !== c) out[c] = w[c]; });
       return out;
     }
-    function dress(i, o) { if (S[i].lost) o.wear = wearNow(i); return o; }      // 有東西被打掉的時候，畫角色要少畫那一件
+    function bot(i) { return S[i].cpu && !S[i].remote; }
+    // 畫角色時身上穿什麼：有東西被打掉要少畫那一件；電腦只穿夢魘級帶的那幾件（geared：第三型態也要看得到）
+    function dress(i, o) { if (S[i].lost || bot(i)) o.wear = wearNow(i); if (bot(i) && foeWear) o.geared = true; return o; }
     function advMul(i) { return Math.max(1, (adv.gear || 1) - (S[i].lost && (adv.gearIds || []).indexOf(S[i].lost.it.id) >= 0 ? adv.gearStep || 0 : 0)); }
     function lostTag(i) {      // 角色腳下的小牌子：掉了哪一件、還要幾回合
       var l = S[i].lost, tg = F[i].querySelector('.losttag');
@@ -11784,7 +12158,7 @@ window.QF = {};
       var me = S[i], kid = S[1 - i], lv = (adv && adv.lv) || CPU[cfg.cpu] || CPU.normal;      // 闖關的敵人自己帶答對率和速度（js\adventure.js 的 QF.ADV.kinds）
       setActive(i); setClock(1, '');
       var ok = Math.random() < lv.hit;
-      var q = QF.nextQuestion(kid.player, QF.newSession());
+      var q = QF.nextQuestion(kid.player, QF.newSession(), { show: true });      // show：只是顯示，不挑弱點題，也不會剛好是孩子剛答過的（第 74 版）
       var verdict = h('div.verdict');
       panel.textContent = '';
       panel.appendChild(h('div.qhead', h('span.tag.atk', { text: '🤖 ' + me.name + ' 的回合：電腦自己作答，不用按' })));
@@ -11796,7 +12170,7 @@ window.QF = {};
         var d = QF.calcDamage({ score: lv.lo + Math.random() * (lv.hi - lv.lo), beast: crit });
         var pow = adv ? 1 : QF.cpuPow(cfg.cpu), hitDmg = Math.max(1, Math.round(d.damage * pow));   // 更新9：強悍 ×1.2、地獄級 ×1.4（QF.CPU_POW）。電腦變成王者型態也不乘 QF.KING_BONUS
         verdict.className = 'verdict ok';
-        verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + (cfg.cpu === 'hell' ? '地獄級' : '強悍') + ' ×' + pow : '') + gearNote(i, crit);
+        verdict.textContent = '✔ 電腦答對了！攻擊力 ' + d.base + (crit ? '・爆擊' : '') + (pow > 1 ? '・' + CPU_NAME[cfg.cpu] + ' ×' + pow : '') + gearNote(i, crit);
         updateHud();
         await wait(450);
         if (kingDue(me)) await kingMorph(i, true);
@@ -11827,7 +12201,8 @@ window.QF = {};
       QF.sfx('go');
       if (round === 1 && S.some(function (s) { return s.hell; })) await announce('地獄級挑戰！', 'ko', 1100);
       if (round === 1 && night) { QF.sfx('roar'); restart(arena, 'shake'); await announce('夢魘級挑戰！', 'ko.nm', 1200); }
-      await announce(adv && adv.title ? adv.title : '第 ' + round + ' 回合', night ? 'nmgear' : '', night ? 1900 : 1000);
+      if (round === 1 && nmCpu) await announce('對手帶了 ' + QF.wearNames(foeWear) + '！', 'nmgear', 1900);
+      await announce(adv && adv.title ? adv.title : '第 ' + round + ' 回合', night && adv ? 'nmgear' : '', night && adv ? 1900 : 1000);
       await announce('開戰！', 'go', 700);
     }
 
@@ -11879,7 +12254,7 @@ window.QF = {};
         // 進化型態贏的時候照樣放大（肌肉虎才看得出高大），上面多留一點空間給放大的身體和鹿角
         h('div.winner.st-win' + (S[w].king ? '.tall' : '') + (fxPic('win') ? '.rays' : ''), { style: '--sc:' + S[w].meta.scale * (S[w].king ? (QF.kingInfo(S[w].meta.id) || { grow: 1 }).grow : 1) },
           fxPic('win') ? h('div.winrays', { html: fxPic('win') }) : null,      // 勝利畫面：角色後面慢慢轉的光芒（有圖才有）
-          h('div.fwrap', { html: QF.fighterSVG(S[w].meta.id, { king: S[w].king }) })),
+          h('div.fwrap', { html: QF.fighterSVG(S[w].meta.id, S[w].cpu ? dress(w, { king: S[w].king }) : { king: S[w].king }) })),
         h('h1', { text: S[w].name + ' 獲勝！' }),
         h('div.rescards', cards),
         // 連線對戰：房間只打一場，沒有「再戰一場」「換角色」；回主選單時告訴對手「我走了」
@@ -12058,8 +12433,8 @@ window.QF = {};
   QF.testerOf = function (kids) {
     return QF.state.players.filter(function (p) { return p.fighter === QF.TESTER && kids.indexOf(p) < 0; })[0] || null;
   };
-  function fighterBox(cls, id, flip) {
-    return h('div.' + cls + (flip ? '.flip' : ''), { style: '--sc:' + QF.FIGHTERS[id].scale }, h('div.fwrap', { html: QF.fighterSVG(id) }));
+  function fighterBox(cls, id, flip, opt) {
+    return h('div.' + cls + (flip ? '.flip' : ''), { style: '--sc:' + QF.FIGHTERS[id].scale }, h('div.fwrap', { html: QF.fighterSVG(id, opt) }));
   }
 
   // ---------- 啟動 ----------
@@ -12323,7 +12698,7 @@ window.QF = {};
   }
 
   // ---------- 選角 ----------
-  var CPU_LEVELS = [['easy', '溫柔'], ['normal', '普通'], ['hard', '強悍'], ['hell', '👹 地獄級']];
+  var CPU_LEVELS = [['easy', '溫柔'], ['normal', '普通'], ['hard', '強悍'], ['hell', '👹 地獄級'], ['night', '😈 夢魘級']];
 
   QF.showSetup = function (mode) {
     var st = QF.state, P = st.players, msg = '';
@@ -12364,7 +12739,7 @@ window.QF = {};
 
     function col(i) {
       var sd = sides[i], m = QF.FIGHTERS[sd.fighter], head, player = bank(i), left = i === 0, play = i === 1 && guest();
-      var test = player && player === tester, lend = test ? lender() : null;
+      var test = player && player === tester, lend = test ? lender() : null, bare = player ? {} : { wear: null };      // bare：電腦的角色不穿本人的道具（第 74 版）
       if (player) {
         head = h('div.bankline', { text: (mode === 'pvp' ? (left ? '左邊・' : '右邊・') : '') + '出題：' + (test ? (lend ? QF.bankName(lend) : '測試角色自己勾的題組') + '・測試' : QF.bankName(player)) });
       } else {
@@ -12374,7 +12749,7 @@ window.QF = {};
       function cell(btn) { return h('div.fcell', btn); }
       function card(id, pick) {
         return cell(h('button.fcard' + (id === sd.fighter ? '.on' : ''), {
-          style: '--pc:' + QF.FIGHTERS[id].color, title: QF.fighterName(id), html: QF.fighterSVG(id, { portrait: true }), onclick: pick }));
+          style: '--pc:' + QF.FIGHTERS[id].color, title: QF.fighterName(id), html: QF.fighterSVG(id, { portrait: true, wear: bare.wear }), onclick: pick }));
       }
       // 特殊角色（暴龍）：點了看得到完整的角色（上面的預覽會換成牠），但鎖住、不能開始對戰——
       // 讓孩子看得到帥氣的角色、卻還玩不到，才有動力（家長 2026-12-25）
@@ -12393,7 +12768,7 @@ window.QF = {};
             .concat(QF.LOCKED_IDS.map(function (id) { return QF.isLocked(id) ? lockedCard(id) : card(id, function () { choose(id); }); }))
             .concat(cell(h('button.fcard.rnd', { text: '🎲', title: '隨機挑一個角色', onclick: function () { choose(QF.pick(others(sd.fighter))); } }))));
       return h('div.col', head,
-        fighterBox('preview', sd.fighter, i === 1),
+        fighterBox('preview', sd.fighter, i === 1, bare),
         h('div.fname', { text: locked ? '🔒 ' + QF.fighterName(sd.fighter) : player && !play ? QF.sideName(player, sd.fighter) : player ? QF.fighterName(sd.fighter) : QF.sideName(null, sd.fighter) }),
         h('div.ftag', { text: '「' + m.tag + '」' }),
         h('div.ftag', { text: '必殺技：' + m.move }),
@@ -12413,12 +12788,12 @@ window.QF = {};
       var real = QF.wearOf(fid, true) || {}, hid = QF.GEAR_LOCK.cats.filter(function (c) { return real[c]; });
       if (!hid.length) return null;
       var names = hid.map(function (c) { return QF.CATS.filter(function (x) { return x[0] === c; })[0][1]; }).join('、');
-      return h('div.msg.sm.lockmsg', { text: '🔒 對手是「普通」以下：' + names + '先收起來，沒有加成。電腦對手選「強悍」或「地獄級」才能帶上場！' });
+      return h('div.msg.sm.lockmsg', { text: '🔒 對手是「普通」以下：' + names + '先收起來，沒有加成。電腦對手選「強悍」「地獄級」或「夢魘級」才能帶上場！' });
     }
     // 第十版 更新9：電腦選「強悍」「地獄級」時，在電腦那一邊提醒它每一擊的傷害變大
     function powNote(left, player) {
       var x = mode === 'cpu' && !left && !player ? QF.cpuPow(st.options.cpu) : 1;
-      return x > 1 ? h('div.msg.sm.lockmsg', { text: '💥 ' + (st.options.cpu === 'hell' ? '地獄級' : '強悍') + '：電腦每一擊的傷害 ×' + x }) : null;
+      return x > 1 ? h('div.msg.sm.lockmsg', { text: '💥 ' + { hard: '強悍', hell: '地獄級', night: '夢魘級' }[st.options.cpu] + '：電腦每一擊的傷害 ×' + x + (st.options.cpu === 'night' ? '，還會隨機帶武器、盾牌、裝飾品，每一場都不一樣。兌換券要到闖關打敗夢魘級才有，這裡是練習。' : '') }) : null;
     }
     function go(mic) {
       st.options.last = st.options.last || {};
@@ -12470,7 +12845,7 @@ window.QF = {};
     no = h('button.btn', { text: '這一場不用', onclick: function () { close(false); } });
     shade = h('div.shade', h('div.card.micask',
       h('h3', { text: '🎤 這一場要開「麥克風題目」嗎？' }),
-      h('div.dim', { text: '英文口說題：電腦先念兩個單字，你跟著念；接著換你自己念——按住「🎤 按住說話」大聲念，念完再放開。兩個都念對就能出招。' }),
+      h('div.dim', { text: '英文口說題：還不熟的單字，電腦先念、你跟著念；熟了的單字就直接自己念——按住「🎤 按住說話」大聲念，念完再放開。兩個都念對就能出招。' }),
       h('div.dim', { text: '聲音只交給瀏覽器的語音辨識轉成文字，遊戲不會錄音（另外只量音量大小，用來分辨是不是靠近麥克風念的）。旁邊太吵的時候建議先不要開。' }),
       h('div.menu', yes, no), note));
     document.querySelector('#app .screen').appendChild(shade);
@@ -12594,7 +12969,7 @@ window.QF = {};
         check('依弱點自動配題（答錯多、答得慢的題組多出一些；又快又對的少出一些）', o.adapt !== false, function (on) { o.adapt = on; QF.save(); })),
       accentBox(o),
       h('div.sub2', { text: '每一回合雙方的血量是 ' + QF.HP + ' 滴；連對 ' + QF.MORPH_AT + ' 題變身成動物型態之後，每一擊爆擊多 ' + Math.round((QF.BEAST_BONUS - 1) * 100) + '%；每答對 3 題攻擊題，下一題答對就是必殺技。這樣配是為了讓孩子每一回合大約答 10 題（正確率高的大約 8 題，正確率低的會多幾題）。' }),
-      h('div.sub2', { text: '電腦對手選「強悍」時，電腦每一擊的傷害是原本的 ' + QF.CPU_POW.hard + ' 倍；選「地獄級」是 ' + QF.CPU_POW.hell + ' 倍（溫柔、普通不變）。孩子自己的攻擊力不變，所以對上這兩級，回合會比較快分出勝負。' }),
+      h('div.sub2', { text: '電腦對手選「強悍」時，電腦每一擊的傷害是原本的 ' + QF.CPU_POW.hard + ' 倍；選「地獄級」或「夢魘級」是 ' + QF.CPU_POW.hell + ' 倍（溫柔、普通不變），「夢魘級」還會隨機帶武器、盾牌、裝飾品。孩子自己的攻擊力不變，所以對上這幾級，回合會比較快分出勝負。' }),
       h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各一半。' }),
       h('div.sub2', { text: '時間到了題目不會收走：孩子還是可以繼續作答，只是答對的攻擊力降到最低的 ' + QF.DMG_MIN + ' 滴（必殺技也只乘最低的 ' + QF.SKILL_MIN + ' 倍）。學習紀錄的作答時間最多記到時限為止，超過時限還沒作答的那一段也不算進練習時間（把畫面放著不會累積分鐘數）。口說題時間到之後還可以再按住念一次，那一次沒念對才算答錯。' }),
       h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。在時間內拖到最後一刻才答對時的攻擊力：' }),
@@ -12731,7 +13106,7 @@ window.QF = {};
   function tabStats(body) {
     var st = QF.state, adapt = st.options.adapt !== false;
     body.appendChild(h('div.dim', { text: '判定方式：以正確率為主，答得慢再打折。🔴 弱點、🟡 再練習、🟢 熟練；作答不到 4 次的先不判定。' +
-      (adapt ? '「出題比重」是系統依判定自動調整的：弱點最多出到 2 倍，熟練的最少 0.5 倍（可以在「玩家與規則」關掉）。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
+      (adapt ? '「出題比重」是系統依判定自動調整的：不熟的最多出到 2 倍；連續答對而且答得快的會一次一次減少，答對但很慢的不算熟、不會減少（可以在「玩家與規則」關掉）。剛出過的題目不管熟不熟，都會隔一段時間再出。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
     st.players.forEach(function (p) {
       // 題組強弱、最需要加強的題目、「還沒學到」的判讀（真的還沒學過的排最前面）都在 analyze() 裡整理
       var rep = analyze(p), by = rep.by, list = rep.list, items = rep.items, notyet = rep.notyet;
@@ -12744,7 +13119,7 @@ window.QF = {};
           h('td', { text: x.n ? (x.a.ms / x.n / 1000).toFixed(1) + ' 秒' : '—' }),
           h('td', { text: voice ? x.a.vr + '／' + voice : '—' }),
           h('td', { text: x.v[1] }),
-          h('td', { text: !x.on ? '—' : adapt ? '× ' + QF.weightOf(x.m).toFixed(1) : '× 1.0' }));
+          h('td', { text: !x.on ? '—' : adapt ? '× ' + QF.setWeight(p, x.s).toFixed(1) : '× 1.0' }));
       });
       var weak = list.filter(function (x) { return x.on && x.v[0] === 'weak'; }).map(function (x) { return x.s.name; });
       var good = list.filter(function (x) { return x.on && x.v[0] === 'good'; }).map(function (x) { return x.s.name; });
@@ -12760,6 +13135,8 @@ window.QF = {};
         weak.length || good.length ? h('div.dim', { text: (weak.length ? '接下來會多出：' + weak.join('、') + '。' : '') + (good.length ? '已經熟練、會少出：' + good.join('、') + '。' : '') }) : null,
         items.length ? h('div.wrongs', h('b', { text: '最需要加強的題目：' }),
           h('ul', items.slice(0, 10).map(function (x) { return h('li', { text: x.label + '　（錯 ' + x.w + ' 次／對 ' + x.r + ' 次，平均 ' + x.sec.toFixed(1) + ' 秒）' }); }))) : null,
+        (function (g) { return g ? h('div.wrongs', h('b', { text: '英文單字自己念到哪一段：' }), h('ul', [[3, '🟢 熟練（只看字或只看圖）'], [2, '🟡 熟悉（看字＋圖，電腦不念）'], [1, '⚪ 還不熟（電腦會念）']].map(function (x) { return h('li', { text: x[1] + ' ' + g[x[0]].length + ' 個' + (g[x[0]].length ? '：' + g[x[0]].join('、') : '') }); }))) : null; })(QF.readReport(p)),      // 第 74 版
+        (function (b) { function names(a) { return a.slice(0, 15).map(function (x) { return x.label.replace(/ ?的(注音|英文|國字)是哪一個？/, ' $1'); }).join('、') + (a.length > 15 ? '…' : ''); } return b.less.length || b.more.length || b.gone.length ? h('div.wrongs', h('b', { text: '題目出現的多寡：' }), h('ul', b.more.length ? h('li', { text: '📌 練過好幾次還不熟，會繼續出（' + b.more.length + ' 題）：' + names(b.more) }) : null, b.less.length ? h('li', { text: '📉 連續又快又對，正在減少、偶爾還會出來複習（' + b.less.length + ' 題）：' + names(b.less) }) : null, b.gone.length ? h('li', { text: '⏫ 更難的已經會了，不再出（' + b.gone.length + ' 項）：' + names(b.gone) }) : null)) : null; })(QF.boxReport(p)),      // 第 74 版
         reviewBox(p, 20),
         notyet.length ? h('div.wrongs.notyets', h('b', { text: '孩子按了「還沒學到」的題目，系統的判讀：' }),
           h('div.dim', { text: '🟣 真的還沒學過＝先不出題；🟡、🔴＝照常出題。判讀是依作答紀錄推測的，最後由你決定（右邊的按鈕）。' }),
@@ -13258,6 +13635,9 @@ window.QF = {};
     });
     return w;
   }
+  QF.nightWear = nightWear;      // 第 74 版：「挑戰電腦」的夢魘級也用這一套（js\battle.js）
+  QF.nightScene = function () { return sceneOf(7)[0]; };
+  QF.wearNames = function (w) { return ['weapon', 'shield', 'deco'].map(function (c) { return w[c] ? w[c].name : ''; }).filter(Boolean).join('、'); };
   function startNight(p) {
     p = real(p);
     if (!nightOpen(p)) { QF.showAdventure(p.id); return; }
@@ -13269,7 +13649,7 @@ window.QF = {};
       adv: {
         gear: G, gearIds: got.map(function (it) { return it.id; }), gearStep: A.gearStep, up: L.atk, lv: N.lv, foePow: A.atk[6] * N.atk * Math.pow(A.bless.cut, bless), foeHp: A.hp[6] * N.hp * QF.lvHp(L.atk),
         shield: A.bless.shield * bless, weak: N.weak, king: !!(QF.ART && QF.ART.kingGear && QF.ART.kingGear(foe)), bg: sceneOf(7)[0], night: true, foeWear: w,
-        title: '魔王帶了 ' + ['weapon', 'shield', 'deco'].map(function (c) { return w[c] ? w[c].name : ''; }).filter(Boolean).join('、') + '！', label: '😈 夢魘級・' + sceneOf(7)[1],
+        title: '魔王帶了 ' + QF.wearNames(w) + '！', label: '😈 夢魘級・' + sceneOf(7)[1],
         gearText: [got.length ? '🏰 裝備 ×' + G.toFixed(1) : '', L.atk ? '⭐ ' + L.lv + ' 級 +' + L.atk : ''].filter(Boolean).join('　'),
         quit: function () { QF.showAdventure(p.id); },
         done: function (res) { nightOver(p, res, lk, nk, nd, foe); }
