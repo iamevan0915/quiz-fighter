@@ -545,13 +545,17 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .qart.wide { width: clamp(230px, 40vh, 330px); max-width: 100%; }      /* 統計圖表：圖要大一點才看得清楚格線 */
 .qart svg, .optart svg { display: block; width: 100%; height: auto; }
 .prompt.pre { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 3px; line-height: 1.1; }
-.choices.arts { grid-template-columns: repeat(3, 1fr); width: min(520px, 100%); }
+.choices.arts { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(520px, 100%); }      /* minmax(0)：手機上第三張圖卡才不會被擠到畫面外 */
 .choices.arts.two .choice:last-child { grid-column: 3; }      /* 第 54 版：只有兩顆圖案按鈕時一顆靠最左、一顆靠最右，中間空著（認識左右邊的「離左手／右手比較近」） */
 .choice.art { flex-direction: column; gap: 4px; padding: 8px 8px 10px; }
-.optart { width: clamp(84px, 14vh, 118px); }
+.optart { width: clamp(84px, 14vh, 118px); max-width: 100%; }
 .spk.sm { width: 30px; height: 30px; font-size: 14px; border-width: 2px; }
 /* 聽音選擇題：題目旁邊的大喇叭（按了再聽一次）；選項是字母、組合音或小圖時放大置中 */
 .spk.big { flex: none; width: clamp(64px, 11vh, 92px); height: clamp(64px, 11vh, 92px); font-size: clamp(30px, 5.4vh, 44px); border-width: 4px; background: #ffe98a; box-shadow: 0 5px 0 var(--ol); }
+.spk.big.again { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; width: clamp(76px, 13vh, 104px); height: clamp(76px, 13vh, 104px); color: #15132e; }      /* 第 72 版：大班的「再聽一次」 */
+.spk.big.again small { font-size: clamp(12px, 1.9vh, 15px); font-weight: 800; margin-top: 4px; }
+.wordpop .spk.big.again { margin: 0 auto 6px; }
+.wpcard .spk.big.again b { font-size: clamp(30px, 5.4vh, 44px); color: inherit; }
 .spk.big:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ol); }
 .choices.ltr .choice, .choices.pics .choice { justify-content: center; position: relative; }
 .choices.ltr .choice small, .choices.pics .choice small { position: absolute; left: 12px; top: 50%; margin-top: -14px; }
@@ -964,6 +968,37 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .nmgot .itempic { display: grid; place-items: center; }
 .nmgot .itempic svg { display: block; width: 80% !important; height: auto !important; margin: 0 !important; vertical-align: 0 !important; }
 
+/* ---------- 第 72 版：大班加減法的動畫（questions.js 的 scene） ---------- */
+/* 外層 .kx 管進出：fill-mode both，還沒輪到的先待在畫面外（加法）或原位（減法） */
+.kx { animation-duration: 1.1s; animation-timing-function: ease-out; animation-fill-mode: both; }
+.kx-in { animation-name: kxFromRight; }
+.kx-out { animation-name: kxToLeft; animation-timing-function: ease-in; }
+.kx-in.kx-rise { animation-name: kxFromBelow; }
+.kx-out.kx-rise { animation-name: kxToAbove; }
+.kx-in.kx-fall { animation-name: kxFromAbove; }
+.kx-out.kx-fall, .kx-out.kx-grow { animation-name: kxFade; }
+.kx-in.kx-grow { animation-name: kxShow; }
+@keyframes kxFromRight { from { transform: translateX(440px); } to { transform: none; } }
+@keyframes kxToLeft { from { transform: none; } to { transform: translateX(-440px); } }
+@keyframes kxFromBelow { from { transform: translateY(170px); } to { transform: none; } }
+@keyframes kxToAbove { from { transform: none; } to { transform: translateY(-170px); } }
+@keyframes kxFromAbove { from { transform: translateY(-170px); } to { transform: none; } }
+@keyframes kxShow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kxFade { from { opacity: 1; } to { opacity: 0; } }
+/* 裡層 .km 管動作：魚上下擺、動物跳、球和水果滾、花長大 */
+.km { transform-box: fill-box; transform-origin: 50% 60%; animation-duration: 1.1s; animation-fill-mode: both; animation-timing-function: linear; }
+.kx-swim .km { animation-name: kmSwim; }
+.kx-hop .km { animation-name: kmHop; }
+.kx-drive .km { animation-name: kmDrive; }
+.kx-in.kx-roll .km { animation-name: kmRoll; animation-timing-function: ease-out; }
+.kx-out.kx-roll .km { animation-name: kmRoll; animation-direction: normal; animation-timing-function: ease-in; }
+.kx-grow.kx-in .km { animation-name: kmGrow; }
+@keyframes kmSwim { 0%, 100% { transform: none; } 20%, 60% { transform: translateY(-9px) rotate(5deg); } 40%, 80% { transform: translateY(9px) rotate(-5deg); } }
+@keyframes kmHop { 0%, 33%, 66%, 100% { transform: none; } 16%, 50%, 83% { transform: translateY(-20px); } }
+@keyframes kmDrive { 0%, 100% { transform: none; } 25%, 75% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+@keyframes kmRoll { from { transform: rotate(720deg); } to { transform: none; } }
+@keyframes kmGrow { from { transform: scale(.1); } 70% { transform: scale(1.18); } to { transform: none; } }
+
 </style>
 </head>
 <body>
@@ -1088,7 +1123,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(71)';
+  QF.VERSION = '2026.12.27(72)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2736,6 +2771,20 @@ window.QF = {};
 
   // ---------- 內建題組包：照孩子學校的進度先做好的題組 ----------
   // owner＝這包是給哪個本命角色的玩家；drop＝第一次加入時，順手幫那位玩家取消勾選的示範題組
+  // 大班生活常識（第 72 版，家長 2026-12-27：「可以考一些生活常識題。」）：題目用念的，答案全部是圖，不用認字。
+  // 寫法：題目 | 答案 | 錯誤選項。圖只用 2019 年以前就有的表情符號，舊一點的平板也看得到；錯誤選項要一看就知道不對，不能有第二個說得通的答案。
+  var K_LIFE = ['哪一個是水果？ | 🍌 | 🥕, 🍞, 🍗', '哪一個是蔬菜？ | 🥦 | 🍰, 🍓, 🍦', '哪一個不能吃？ | 🧦 | 🍙, 🍎, 🥚', '哪一個吃起來冰冰的？ | 🍦 | 🍜, 🍞, 🍕', '哪一種東西吃太多容易蛀牙？ | 🍭 | 🥦, 🥕, 🍚',
+    '牛奶是從哪一種動物來的？ | 🐮 | 🐔, 🐟, 🐶', '我們吃的雞蛋是誰生的？ | 🐔 | 🐶, 🐮, 🐷', '喝湯要用哪一個？ | 🥄 | ✂️, 🖍️, 🔑', '過生日會吃什麼？ | 🎂 | 🥦, 🥔, 🥕',
+    '哪一個住在水裡？ | 🐟 | 🐔, 🐱, 🐒', '哪一個會在天上飛？ | 🐦 | 🐘, 🐢, 🐟', '哪一種動物的鼻子很長？ | 🐘 | 🐱, 🐰, 🐸', '哪一種動物的脖子很長？ | 🦒 | 🐷, 🐻, 🐸', '哪一種動物的耳朵很長？ | 🐰 | 🐟, 🐸, 🐦',
+    '誰會汪汪叫？ | 🐶 | 🐱, 🐮, 🐟', '誰會喵喵叫？ | 🐱 | 🐶, 🐷, 🐔', '誰背著硬硬的殼，走路慢慢的？ | 🐢 | 🐰, 🐴, 🐶', '毛毛蟲長大會變成誰？ | 🦋 | 🐟, 🐸, 🐦', '蝌蚪長大會變成誰？ | 🐸 | 🐟, 🐢, 🐦', '誰會採花蜜？ | 🐝 | 🐜, 🐟, 🐸',
+    '下雨天出門要帶什麼？ | ☂️ | 🕶️, 🎈, 🎸', '天氣很冷要穿什麼？ | 🧥 | 👕, 🕶️, 🩳', '晚上的天空看得到什麼？ | 🌙 | ☀️, 🌈, 🚌', '白天的時候，天上什麼會亮亮熱熱的？ | ☀️ | 🌙, ☁️, 🌈', '下過雨之後，天空有時候會出現什麼？ | 🌈 | 🍎, 🚗, 🎁',
+    '手很冷可以戴什麼？ | 🧤 | 👓, 👟, 🎩', '腳上要穿什麼？ | 👟 | 🧤, 👓, 🎩', '太陽很大，頭上可以戴什麼？ | 🧢 | 🧦, 👖, 👟',
+    '過馬路要看哪一個？ | 🚦 | 📺, 🎈, 🧸', '失火了，哪一台車會來幫忙？ | 🚒 | 🚌, 🚜, 🚕', '生病的人要坐哪一台車去醫院？ | 🚑 | 🚜, 🚒, 🚲', '生病了要去哪裡？ | 🏥 | 🎪, 🎡, ⛺', '哪一個很危險，小朋友不可以自己玩？ | 🔥 | 🧸, ⚽, 🎈',
+    '吃東西以前，要用什麼把手洗乾淨？ | 🧼 | 🍭, 🖍️, 🧦', '想知道現在幾點，要看哪一個？ | ⏰ | 📚, 🛏️, 👟', '房間很暗，要開什麼？ | 💡 | 🚿, 🎹, 🧸', '要睡覺了，要去哪裡？ | 🛏️ | 🛁, 🚽, 🚗', '想尿尿要去哪裡？ | 🚽 | 🛏️, 📺, 🍳', '洗澡要去哪裡？ | 🛁 | 🛏️, 📺, 🍳',
+    '畫圖要用哪一個？ | 🖍️ | 🥄, 🔑, 👟', '剪紙要用哪一個？ | ✂️ | 🥄, 🔑, 🧦', '開門要用哪一個？ | 🔑 | 🥄, 🖍️, 🍌', '打電話要用哪一個？ | 📞 | 👟, 🍞, 🧢', '垃圾要丟到哪裡？ | 🗑️ | 🛏️, 🎒, 🛁',
+    '聽音樂要用身體的哪裡？ | 👂 | 👃, 👀, 👄', '聞香香的味道，要用身體的哪裡？ | 👃 | 👂, 👀, 🦶', '看書要用身體的哪裡？ | 👀 | 👂, 👃, 👄', '吃東西要用身體的哪裡？ | 👄 | 👂, 👀, 🦶',
+    '哪一台會在鐵軌上跑？ | 🚂 | 🚗, 🚲, 🚌', '要坐什麼才能飛到天上？ | ✈️ | 🚌, 🚲, 🚂', '在海上要坐什麼？ | 🚢 | 🚗, 🚲, 🚂', '哪一個會慢慢長大？ | 🌱 | 🧦, 🔑, 👟', '小花口渴了，要給它什麼？ | 💧 | 🍭, 🍕, 🧦',
+    '中秋節會吃什麼？ | 🥮 | 🍕, 🍔, 🍟', '聖誕節會看到哪一個？ | 🎄 | 🎃, 🥮, 🧧', '過年的時候，大人會給小朋友什麼？ | 🧧 | 🎃, 🎄, ✂️'];
   QF.packs = function () {
     var en = 'apple | 蘋果\nbanana | 香蕉\nbear | 熊\nblocks | 積木\nchair | 椅子\nelephant | 大象\ngrape | 葡萄\nguava | 芭樂\nhippo | 河馬\njacket | 夾克\nkite | 風箏\nkoala | 無尾熊\nlion | 獅子\n' +
       'orange | 柳橙\npanda | 貓熊\npear | 梨子\npineapple | 鳳梨\npuzzle | 拼圖\nrobot | 機器人\nshorts | 短褲\nskirt | 裙子\ntiger | 老虎\ntoy cars | 玩具車\nwatermelon | 西瓜\nzebra | 斑馬';
@@ -2819,12 +2868,21 @@ window.QF = {};
       { owner: 'tiger', set: { id: 'g1a-bond', name: '一上數學：分與合、10 以內加減', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 20, speak: true, gen: { ops: ['bond', 'add', 'sub'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-clock', name: '一上數學：看時鐘（整點、半點）', subject: 'math', kind: 'gen', level: 'new', timeLimit: 25, speak: true, gen: { ops: ['clock'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-time', name: '一上數學：時間的先後與長短', subject: 'math', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: QF.parseItems(time.join('\n'), 'choice').items } },
-      // ---- 水豚（幼兒園大班～一年級，第 57 版）：五組都是「聽題目、按大按鈕」，出題程式在下面的 KG ----
+      // ---- 水豚（幼兒園大班～一年級，第 57 版）：都是「聽題目、按大按鈕」，出題程式在下面的 KG ----
+      // 第 72 版（家長 2026-12-27：「大班應該注音還沒學，然後brown要他選咖啡色，他英文應該也還沒到這個程度，題目可以說中文"選出咖啡色"」；
+      //   大小寫字母問過家長也是「不會」；「可以考一些生活常識題。」）：注音、英文字母、英文顏色三組先關掉（off，上小學再到家長設定勾回來），
+      //   換成中文顏色、生活常識、比多少、找規律。新的內容放在新的題組，舊的紀錄才不會混在一起。
       { owner: 'capybara', set: { id: 'k-number', name: '大班：認識數字、數一數、比大小', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['knum', 'cmp'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'capybara', set: { id: 'k-shape', name: '大班：找形狀、比長短、認識左右', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kshape', 'len', 'lr'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
-      { owner: 'capybara', set: { id: 'k-zhuyin', name: '大班：注音符號（找一樣的、第一個聲音）', subject: 'zh', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kzy'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
-      { owner: 'capybara', set: { id: 'k-abc', name: '大班：英文字母（大小寫、聽字母）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kabc'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
-      { owner: 'capybara', set: { id: 'k-color', name: '大班：英文顏色（RED 是什麼顏色？）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kcolor'], max: 10, tmin: 2, tmax: 9 }, items: [] } }
+      { owner: 'capybara', off: true, set: { id: 'k-zhuyin', rev: 2, name: '大班：注音符號（先關掉，學了再開）', subject: 'zh', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kzy'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', off: true, set: { id: 'k-abc', rev: 2, name: '大班：英文字母大小寫（先關掉，學了再開）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kabc'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', off: true, set: { id: 'k-color', rev: 2, name: '大班：英文顏色（先關掉，學了再開）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kcolor'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-count', name: '大班：數一數（10 以內、兩種圖只數一種）', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kcount', 'kcount2'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-more', name: '大班：比多少、接下來是幾', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kmore', 'knext'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-addsub', name: '大班：10 以內加減法（看圖算）', subject: 'math', kind: 'gen', level: 'new', timeLimit: 50, speak: true, gen: { ops: ['kadd', 'ksub'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-logic', name: '大班：找規律、找影子、比大小', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kpat', 'kshadow', 'kbig'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-colorzh', name: '大班：認識顏色（聽中文選顏色）', subject: 'life', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kcolorzh'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-life', name: '大班：生活常識（聽題目、按圖回答）', subject: 'life', kind: 'choice', level: 'new', timeLimit: 40, speak: true, items: QF.parseItems(K_LIFE.join('\n'), 'choice').items } }
     ].concat(QF.schoolPacks ? QF.schoolPacks() : [])    // 照學校課本版本做的題組放在 packs.js
       // 下學期的題組各放在自己的檔（packs-g1b.js、packs-g4b.js），每個檔把一個函式放進 QF.morePacks；都是「先關掉」的，家長勾了才出題
       .concat((QF.morePacks || []).reduce(function (all, f) { return all.concat(f()); }, []));
@@ -3184,6 +3242,14 @@ window.QF = {};
   var K_COLORS = [['red', '紅色', '#ef4444'], ['blue', '藍色', '#3b82f6'], ['yellow', '黃色', '#facc15'], ['green', '綠色', '#22c55e'], ['orange', '橘色', '#fb923c'], ['purple', '紫色', '#a855f7'],
     ['pink', '粉紅色', '#f9a8d4'], ['black', '黑色', '#1f2937'], ['white', '白色', '#ffffff'], ['brown', '咖啡色', '#92400e'], ['gray', '灰色', '#9ca3af']];
   var K_CLASH = ['red pink', 'orange yellow', 'orange brown', 'gray white', 'gray black', 'purple pink', 'red orange'];      // 太像的兩個顏色不放在同一題
+  // 數一數、加減法用的東西：[圖, 名字, 量詞, 怎麼動]。怎麼動＝加減法的動畫（css\style.css 的 .kx-*）和念法（K_MOVE：[多了, 少了]）
+  var K_COUNT = [['🍎', '蘋果', '顆', 'roll'], ['🐱', '小貓', '隻', 'hop'], ['🐶', '小狗', '隻', 'hop'], ['🐟', '小魚', '隻', 'swim'], ['🚗', '車子', '台', 'drive'], ['⭐', '星星', '顆', 'fall'], ['🎈', '氣球', '個', 'rise'],
+    ['🍌', '香蕉', '根', 'roll'], ['🌸', '小花', '朵', 'grow'], ['⚽', '足球', '顆', 'roll'], ['🐰', '兔子', '隻', 'hop'], ['🍓', '草莓', '顆', 'roll'], ['🐸', '青蛙', '隻', 'hop']];
+  var K_MOVE = { swim: ['又游來', '游走了'], hop: ['又跑來', '跑走了'], drive: ['又開來', '開走了'], rise: ['又飛來', '飛走了'], fall: ['又出現', '不見了'], grow: ['又長出', '摘走了'], roll: ['再來', '拿走了'] };
+  // 東西的顏色：[東西, 顏色, 不能當錯誤選項的顏色（現實裡也有這種顏色）]
+  var K_THING = [['香蕉', '黃色', ['綠色']], ['草莓', '紅色', ['綠色', '白色']], ['青蛙', '綠色', ['咖啡色']], ['茄子', '紫色', ['黑色', '白色']], ['白雲', '白色', ['灰色', '黑色']], ['橘子', '橘色', ['綠色']],
+    ['巧克力', '咖啡色', ['黑色', '白色']], ['晴天的天空', '藍色', ['白色']], ['檸檬', '黃色', ['綠色']], ['消防車', '紅色', ['白色']]];
+  var K_SHADOW = [['🐘', '大象'], ['🦒', '長頸鹿'], ['🐢', '烏龜'], ['🐟', '小魚'], ['🦋', '蝴蝶'], ['🐌', '蝸牛'], ['🦀', '螃蟹'], ['🍌', '香蕉'], ['🍎', '蘋果'], ['🚗', '車子'], ['✂️', '剪刀'], ['🔑', '鑰匙'], ['⭐', '星星'], ['🎸', '吉他']];
   // [符號, 圖, 語詞（第一個聲音就是這個符號）, 容易搞混的符號]
   var K_ZY = [['ㄅ', '🥤', '杯子', 'ㄆㄉㄋ'], ['ㄆ', '🍎', '蘋果', 'ㄅㄈㄊ'], ['ㄇ', '🐱', '貓咪', 'ㄋㄈㄅ'], ['ㄈ', '✈️', '飛機', 'ㄏㄆㄇ'], ['ㄉ', '🐘', '大象', 'ㄊㄅㄌ'], ['ㄊ', '🐰', '兔子', 'ㄉㄆㄎ'],
     ['ㄋ', '🐮', '牛', 'ㄌㄇㄉ'], ['ㄌ', '🐯', '老虎', 'ㄋㄖㄉ'], ['ㄍ', '🐶', '狗', 'ㄎㄏㄉ'], ['ㄎ', '🦖', '恐龍', 'ㄍㄏㄊ'], ['ㄏ', '🐵', '猴子', 'ㄈㄎㄍ'], ['ㄐ', '🐔', '雞', 'ㄑㄒㄓ'],
@@ -3233,8 +3299,123 @@ window.QF = {};
       c = cs[0];
       cs.forEach(function (x) { arts[x[1]] = BOX + ' fill="' + x[2] + '"><rect x="12" y="12" width="96" height="96" rx="20"/></svg>'; });
       return { type: 'choice', prompt: c[0].toUpperCase() + ' 是什麼顏色？', answer: c[1], options: QF.shuffle(cs.map(function (x) { return x[1]; })), optionArt: arts, label: '英文顏色：' + c[0] + '＝' + c[1], say: 'en:' + c[0] };
+    },
+    // ---- 第 72 版：全部用中文問、按圖回答 ----
+    // 顏色：選出咖啡色｜香蕉是什麼顏色？｜紅綠燈
+    kcolorzh: function () {
+      var r = Math.random(), th = null, ask, label, names, c, i, pool, arts = {};
+      if (r < 0.12) {
+        var go = Math.random() < 0.5; c = go ? '綠色' : '紅色'; names = go ? ['綠色', '紅色', '黃色'] : ['紅色', '綠色', '藍色'];
+        ask = go ? '紅綠燈亮什麼顏色，才可以過馬路？' : '紅綠燈亮什麼顏色，要停下來？'; label = '顏色：' + ask.replace('？', '') + '＝' + c;
+      } else {
+        if (r < 0.4) th = QF.pick(K_THING);
+        c = th ? th[1] : QF.pick(K_COLORS)[1]; names = [c];
+        ask = th ? th[0] + '是什麼顏色？' : '選出' + c; label = th ? '顏色：' + th[0] + '是' + c : '認識顏色：選出' + c;
+        pool = QF.shuffle(K_COLORS.map(function (x) { return x[1]; })).filter(function (n) { return n !== c && !(th && th[2].indexOf(n) >= 0); });
+        for (i = 0; i < pool.length && names.length < K_OPTS; i++) if (!names.some(function (n) { return clash(n, pool[i]); })) names.push(pool[i]);
+      }
+      names.forEach(function (n) { arts[n] = BOX + ' fill="' + colorOf(n)[2] + '"><rect x="12" y="12" width="96" height="96" rx="20"/></svg>'; });
+      return { type: 'choice', prompt: ask, answer: c, options: QF.shuffle(names), optionArt: arts, label: label, say: ask };
+    },
+    // 數一數（家長 2026-12-27：「十位數內的數數題也可以出，或者有兩種圖片，問其中一種圖片的數量」）
+    kcount: function (max) {
+      var a = QF.pick(K_COUNT), n = QF.rand(2, Math.max(5, Math.min(max, 10))), ask = '數一數，' + a[1] + '有幾' + a[2] + '？', opts = nearNums(n, []);
+      return { type: 'choice', art: scatter([[a[0], n]]), artWide: true, prompt: ask, answer: String(n), options: opts, optionArt: cards(opts), label: '數一數：' + n + ' 個', say: ask };
+    },
+    kcount2: function (max) {
+      var p = QF.shuffle(K_COUNT.slice()).slice(0, 2), top = Math.max(5, Math.min(max, 10)), n = QF.rand(1, Math.min(6, top - 2)), m = QF.rand(2, Math.min(6, top - n)), a = p[0], ask = a[1] + '有幾' + a[2] + '？', opts = nearNums(n, [m]);
+      return { type: 'choice', art: scatter([[a[0], n], [p[1][0], m]]), artWide: true, prompt: ask, answer: String(n), options: opts, optionArt: cards(opts), label: '兩種圖只數一種：數到 ' + n, say: '數一數，' + ask };
+    },
+    // 比多少：三張卡片，哪一張最多／最少（1～6 個）
+    kmore: function () {
+      var ns = QF.shuffle([1, 2, 3, 4, 5, 6]).slice(0, K_OPTS), many = Math.random() < 0.6, e = QF.pick(THINGS), arts = {}, best = (many ? Math.max : Math.min).apply(null, ns), ask = '哪一張的東西最' + (many ? '多' : '少') + '？';
+      ns.forEach(function (n) { arts[n + ' 個'] = dots(e, n); });
+      return { type: 'choice', prompt: ask, answer: best + ' 個', options: ns.map(function (n) { return n + ' 個'; }), optionArt: arts, label: '比多少：選出最' + (many ? '多' : '少') + '的', say: ask };
+    },
+    // 接下來是幾：1、2、3，接下來？
+    knext: function (max) {
+      var top = Math.max(5, Math.min(max, 10)), a = QF.rand(1, top - 3), n = a + 3, opts = [n], w, guard = 0;
+      while (opts.length < K_OPTS && guard++ < 60) { w = QF.rand(Math.max(1, n - 4), Math.min(10, n + 2)); if (opts.indexOf(w) < 0) opts.push(w); }
+      opts = QF.shuffle(opts).map(String);
+      return { type: 'choice', pre: [a, a + 1, a + 2, '❓'].join('　'), prompt: '接下來是哪一個數字？', answer: String(n), options: opts, optionArt: cards(opts), label: '接著數：' + a + '、' + (a + 1) + '、' + (a + 2) + '，接下來是 ' + n,
+        say: K_NUM[a] + '、' + K_NUM[a + 1] + '、' + K_NUM[a + 2] + '，接下來是哪一個數字？' };
+    },
+    // 10 以內加減法（家長 2026-12-27：「加減法題可以出10位數內」「這種能給動畫嗎? 1隻魚，然後游來3隻?」）：
+    // 用圖算，題目念成一句話，數字按鈕作答。加法＝先有 a 個，b 個再一個一個進來；減法＝先有 n 個，b 個再離開
+    kadd: function (max) {
+      var top = Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), a = QF.rand(1, n - 1), b = n - a, k = QF.pick(K_COUNT), go = K_MOVE[k[3]][0], opts = nearNums(n, []);
+      return { type: 'choice', art: scene(k, a, b, false), artWide: true, prompt: a + ' ' + k[2] + k[1] + '，' + go + ' ' + b + ' ' + k[2] + '，一共有幾' + k[2] + '？', answer: String(n), options: opts, optionArt: cards(opts),
+        label: '10 以內加法：' + a + ' + ' + b + ' = ' + n, say: many(a) + k[2] + k[1] + '，' + go + many(b) + k[2] + '，一共有幾' + k[2] + '？' };
+    },
+    ksub: function (max) {
+      var top = Math.max(5, Math.min(max, 10)), n = QF.rand(2, top), b = QF.rand(1, n - 1), k = QF.pick(K_COUNT), go = K_MOVE[k[3]][1], opts = nearNums(n - b, []);
+      return { type: 'choice', art: scene(k, b, n - b, true), artWide: true, prompt: n + ' ' + k[2] + k[1] + '，' + go + ' ' + b + ' ' + k[2] + '，還剩幾' + k[2] + '？', answer: String(n - b), options: opts, optionArt: cards(opts),
+        label: '10 以內減法：' + n + ' − ' + b + ' = ' + (n - b), say: many(n) + k[2] + k[1] + '，' + go + many(b) + k[2] + '，還剩幾' + k[2] + '？' };
+    },
+    // 找規律：🍎🍌🍎🍌，接下來是誰
+    kpat: function () {
+      var p = QF.shuffle(LR_PICS.slice()).slice(0, 3), f = QF.pick([[0, 1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0, 0], [0, 1, 1, 0, 1], [0, 1, 2, 0, 1]]), next = { '01010': 1, '0101': 0, '00100': 1, '01101': 1, '01201': 2 }[f.join('')], arts = {};
+      p.forEach(function (x) { arts[x[1]] = pic(x[0]); });
+      var row = f.map(function (i) { return p[i][0]; }).concat('❓');
+      return { type: 'choice', art: '<svg viewBox="0 0 ' + row.length * 100 + ' 110" xmlns="http://www.w3.org/2000/svg">' + row.map(function (e, i) { return '<text x="' + (50 + i * 100) + '" y="84" font-size="72" text-anchor="middle">' + e + '</text>'; }).join('') + '</svg>', artWide: true,
+        prompt: '接下來是哪一個？', answer: p[next][1], options: QF.shuffle(p.map(function (x) { return x[1]; })), optionArt: arts, label: '找規律：接下來是哪一個', say: '看一看，接下來是哪一個？' };
+    },
+    // 找影子：這是誰的影子（濾鏡放在整張 svg 上，iPad 才會生效）
+    kshadow: function () {
+      var p = QF.shuffle(K_SHADOW.slice()).slice(0, K_OPTS), arts = {};
+      p.forEach(function (x) { arts[x[1]] = pic(x[0]); });
+      return { type: 'choice', art: '<div style="background:#fffdf5;border-radius:16px;padding:4px">' + pic(p[0][0]).replace('<svg ', '<svg style="filter:brightness(0)" ') + '</div>', prompt: '這是誰的影子？', answer: p[0][1],
+        options: QF.shuffle(p.map(function (x) { return x[1]; })), optionArt: arts, label: '找影子：' + p[0][1], say: '這是誰的影子？' };
+    },
+    // 比大小：同一個東西三種大小
+    kbig: function () {
+      var e = QF.pick(LR_PICS), big = Math.random() < 0.5, arts = { '大的': pic(e[0], 96), '中的': pic(e[0], 62), '小的': pic(e[0], 34) }, ask = '哪一個最' + (big ? '大' : '小') + '？';
+      return { type: 'choice', prompt: ask, answer: big ? '大的' : '小的', options: QF.shuffle(Object.keys(arts)), optionArt: arts, label: '比大小：選出最' + (big ? '大' : '小') + '的', say: ask };
     }
   };
+  function colorOf(name) { return K_COLORS.filter(function (x) { return x[1] === name; })[0]; }
+  function clash(a, b) { var x = colorOf(a)[0], y = colorOf(b)[0]; return K_CLASH.indexOf(x + ' ' + y) >= 0 || K_CLASH.indexOf(y + ' ' + x) >= 0; }
+  function pic(e, size) { var s = size || 84; return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><text x="60" y="' + (60 + s * 0.36).toFixed(1) + '" font-size="' + s + '" text-anchor="middle">' + e + '</text></svg>'; }
+  // 三個數字選項：答案、want 裡的（例如另一種圖的數量，最容易數錯成它），不夠再補答案附近的
+  function nearNums(n, want) {
+    var o = [n], w, guard = 0;
+    want.forEach(function (x) { if (x !== n && o.length < K_OPTS) o.push(x); });
+    while (o.length < K_OPTS && guard++ < 80) { w = QF.rand(Math.max(1, n - 3), Math.min(10, n + 3)); if (o.indexOf(w) < 0) o.push(w); }
+    return QF.shuffle(o).map(String);
+  }
+  // 把東西散在一張白底的卡片上（最多 10 個，兩排；每一個稍微歪一點點，但不會重疊）。list＝[[圖, 幾個], …]
+  function scatter(list) {
+    var all = [], s, cols, rows;
+    list.forEach(function (x) { for (var i = 0; i < x[1]; i++) all.push(x[0]); });
+    all = QF.shuffle(all); rows = all.length > 5 ? 2 : 1; cols = Math.ceil(all.length / rows);
+    s = '<svg viewBox="0 0 330 144" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="324" height="138" rx="16" fill="#fffdf5" stroke="#15132e" stroke-width="4"/>';
+    all.forEach(function (e, i) {
+      var r = Math.floor(i / cols), n = r ? all.length - cols : cols, w = 312 / n, x = 9 + w * (i - r * cols + 0.5) + QF.rand(-3, 3), y = (rows === 1 ? 72 : r ? 104 : 42) + QF.rand(-4, 4);
+      s += '<text x="' + x.toFixed(1) + '" y="' + (y + 16) + '" font-size="46" text-anchor="middle">' + e + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function many(n) { return n === 2 ? '兩' : K_NUM[n]; }      // 念數量：兩顆，不念「二顆」
+  // 加減法的動畫場景：左邊一群 l 個、右邊一群 r 個（一直行放兩個，單出來的那一個放中間，兩群之間留一點空）。
+  // away＝false（加法）：右邊那一群一個一個進來；true（減法）：左邊那一群一個一個離開（圖案大多朝左，所以往左走比較自然）。
+  // 動畫都寫在 CSS：外層 g 管進出（.kx-in／.kx-out），裡層 g 管動作（游、跳、滾…）。把整張圖換成新的一份就會從頭再播一次（battle.js 的「再聽一次」）。
+  function scene(k, l, r, away) {
+    var cl = Math.ceil(l / 2), cr = Math.ceil(r / 2), cw = Math.min(74, 392 / (cl + cr + 0.5)), size = Math.min(52, cw * 0.86), x0 = 210 - (cl + cr + 0.5) * cw / 2, move = away ? l : r, gap = Math.min(0.5, 2.6 / move);
+    var s = '<svg class="kanim" viewBox="0 0 420 140" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="414" height="134" rx="16" fill="#fffdf5" stroke="#15132e" stroke-width="4"/>';
+    function put(n, x, on) {
+      for (var i = 0; i < n; i++) {
+        var cx = x + (Math.floor(i / 2) + 0.5) * cw, cy = i === n - 1 && n % 2 ? 70 : i % 2 ? 100 : 40, one = '<text x="' + cx.toFixed(1) + '" y="' + (cy + size * 0.36).toFixed(1) + '" font-size="' + size.toFixed(1) + '" text-anchor="middle">' + k[0] + '</text>', d = (1.5 + i * gap).toFixed(2) + 's';
+        s += on ? '<g class="kx kx-' + (away ? 'out' : 'in') + ' kx-' + k[3] + '" style="animation-delay:' + d + '"><g class="km" style="animation-delay:' + d + '">' + one + '</g></g>' : one;
+      }
+    }
+    put(l, x0, away); put(r, x0 + (cl + 0.5) * cw, !away);
+    return s + '</svg>';
+  }
+  function dots(e, n) {      // 一張卡片上排 n 個東西（一排兩個）
+    var s = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="112" height="112" rx="16" fill="#fffdf5" stroke="#15132e" stroke-width="4"/>', rows = Math.ceil(n / 2), i, r, last;
+    for (i = 0; i < n; i++) { r = Math.floor(i / 2); last = i === n - 1 && n % 2 === 1; s += '<text x="' + (last ? 60 : i % 2 ? 84 : 36) + '" y="' + (60 + (r - (rows - 1) / 2) * 35 + 10) + '" font-size="28" text-anchor="middle">' + e + '</text>'; }
+    return s + '</svg>';
+  }
   Object.keys(KG).forEach(function (k) { EXTRA[k] = KG[k]; });
 
   // ---------- 把題庫裡的一筆資料變成一道可以作答的題目 ----------
@@ -3736,7 +3917,8 @@ window.QF = {};
         // 沒有自己寫錯誤選項的話，從同題組其他題的答案裡借
         var pool = item.choices && item.choices.length ? item.choices.slice()
           : set.items.map(function (x) { return x.answer; }).filter(function (a, i, arr) { return a !== item.answer && arr.indexOf(a) === i; });
-        q.options = QF.shuffle([q.answers[0]].concat(QF.shuffle(pool).slice(0, 3)));
+        q.options = QF.shuffle([q.answers[0]].concat(QF.shuffle(pool).slice(0, isKG(set) ? K_OPTS - 1 : 3)));      // 大班的題組一題三個選項
+        if (isKG(set) && q.options.every(function (o) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(o); })) { q.optionArt = {}; q.options.forEach(function (o) { q.optionArt[o] = pic(o); }); }      // 選項都是圖：排成大圖卡
       }
       q.type = q.options && q.options.length >= 2 ? 'choice' : (q.answers.every(function (a) { return NUM.test(a); }) ? 'number' : 'text');
       // 聽音選擇題（家長 2026-12-25：「英文題追加可以由你發音小寫音，或是組合音，然後用選擇題作，也可以加一些單字，小孩做聽音練習，以選擇題答。」）
@@ -3792,10 +3974,13 @@ window.QF = {};
   // 某一科沒有可出的題組時，它的比例照原本的比例分給其他幾科。答錯回鍋的題目不算在比例裡。
   QF.SUBJECT_MIX = { en: 40, math: 30, zh: 20, other: 10 };
   function mixOf(s) { return typeof QF.SUBJECT_MIX[s.subject] === 'number' ? s.subject : 'other'; }
+  // 第 72 版：大班的題組（代號 k- 開頭）用自己的比例：數學（數數、形狀、規律）和生活（顏色、常識）各一半左右；之後把注音、英文勾回來也只佔一小部分
+  QF.KG_MIX = { math: 50, other: 50, zh: 20, en: 10 };
+  function isKG(s) { return /^k-/.test(s.id); }
   function mixPick(sets) {
-    var by = {};
+    var by = {}, mix = sets.every(isKG) ? QF.KG_MIX : QF.SUBJECT_MIX;
     sets.forEach(function (s) { var g = mixOf(s); (by[g] = by[g] || []).push(s); });
-    return by[weighted(Object.keys(by), function (g) { return QF.SUBJECT_MIX[g]; })];
+    return by[weighted(Object.keys(by), function (g) { return mix[g]; })];
   }
 
   // 聽音題一定要出聲：這台裝置沒有語音功能、或家長把「語音」關掉的時候，聽音題組先不出
@@ -8262,7 +8447,7 @@ window.QF = {};
     'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
     'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
+    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -9409,15 +9594,20 @@ window.QF = {};
       }
       if (q.listen) hear(2, q.sayAsk && !q.redo);
       else if (q.say) {
+        var kg = /^k-/.test(q.setId || '');
         var plain = function (t) { return String(t).replace(/[^\u3400-\u9fff0-9A-Za-z，。？、：\s]/g, ' ').trim(); };
         var enSay = /^en:/.test(q.say) ? q.say.slice(3) : '';
         var optSay = q.options && !q.optionArt && !q.quiet ? q.options.filter(function (op) { return /[\u4e00-\u9fff]/.test(op); }).map(plain).join('、') : '';
         var spoken = enSay ? optSay : plain(q.say) + (optSay ? '。' + optSay : '');
         var sayIt = function () {
+          if (!enSay && kg) { QF.speakThen(spoken, 'zh-TW', true); return; }      // 大班：還不認得字，一定要念（不看「語音」開關）
           if (!enSay) { QF.speak(spoken, 'zh-TW'); return; }
           QF.speakThen(enSay).then(function () { if (alive && !locked && spoken) QF.speak(spoken, 'zh-TW'); });
         };
-        head.appendChild(h('button.spk.sm', { text: '🔊', title: '再聽一次', onclick: sayIt }));
+        // 第 72 版（家長 2026-12-27：「題目都要唸出來，因為他不認識字。並且要有再聽一次的播放鍵」）：大班的題目，題目左邊放一顆大喇叭，按了就再念一次
+        var row = kg ? body.querySelector('.mathrow') : null;
+        if (row) row.insertBefore(h('button.spk.big.again', { title: '再聽一次', onclick: function () { if (!locked) { replay(body); sayIt(); } } }, h('b', { text: '🔊' }), h('small', { text: '再聽一次' })), row.firstChild);
+        else head.appendChild(h('button.spk.sm', { text: '🔊', title: '再聽一次', onclick: sayIt }));
         sayIt();
       }
 
@@ -9684,6 +9874,8 @@ window.QF = {};
         if (res.ok) await answerPop(q, res, 700);         // 英文：照例跳出單字卡念一次；其他科目停一下
       }
     }
+    // 會動的題目圖（大班加減法）從頭再播一次：換成新的一份，CSS 動畫就會重跑
+    function replay(box) { [].forEach.call(box.querySelectorAll('svg.kanim'), function (v) { v.parentNode.replaceChild(v.cloneNode(true), v); }); }
     function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen; }
     // 聽音題的單字卡：把剛才聽到的字寫出來；問的是開頭或結尾的音時，答案那幾個字母標上顏色（ball 的 b、ship 的 sh、cat 的 at）
     function heardWord(q) {
@@ -9736,6 +9928,13 @@ window.QF = {};
           h('div.wpq', q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('span', QF.rich(q.prompt))),
           h('div.wpans', h('small', { text: '正確答案' }), pic ? h('span.optart', { html: pic }) : h('span', QF.rich(q.answerText + (q.suffix ? ' ' + q.suffix : ''))))];
         head = res.notyet ? '📖 沒關係，先看正確答案，等一下換你試試看' : res.timeout ? '⏰ 時間到，看一下正確答案' : '✘ 答錯了，看一下正確答案';
+        // 第 72 版：大班的正確答案也念出來（答案是表情符號的念「這一個」），卡片上也有大喇叭可以再聽
+        if (/^k-/.test(q.setId || '')) {
+          var ansSay = String(q.answerText).replace(/[^\u3400-\u9fff0-9]/g, ''), told = String(q.say || q.prompt).replace(/^en:/, '') + ' 正確答案是' + (ansSay || '這一個') + '。看好了，就按下面的按鈕。';
+          var tell = function () { QF.speakThen(told, 'zh-TW', true); };
+          body.unshift(h('button.spk.big.again', { title: '再聽一次', onclick: function () { replay(pop); tell(); } }, h('b', { text: '🔊' }), h('small', { text: '再聽一次' })));
+          setTimeout(tell, 250);
+        }
       }
       var minMs = (en ? QF.LOOK_SEC : QF.LOOK_OTHER) * 1000, bar = h('i'), num = h('b'), gotIt = false;
       var btn = ok ? null : h('button.btn.big.gotit', { text: '我會了', disabled: true, onclick: function () { gotIt = true; } });
@@ -12273,7 +12472,7 @@ window.QF = {};
   };
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
-    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'],
+    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'],
     ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
@@ -12382,7 +12581,7 @@ window.QF = {};
       accentBox(o),
       h('div.sub2', { text: '每一回合雙方的血量是 ' + QF.HP + ' 滴；連對 ' + QF.MORPH_AT + ' 題變身成動物型態之後，每一擊爆擊多 ' + Math.round((QF.BEAST_BONUS - 1) * 100) + '%；每答對 3 題攻擊題，下一題答對就是必殺技。這樣配是為了讓孩子每一回合大約答 10 題（正確率高的大約 8 題，正確率低的會多幾題）。' }),
       h('div.sub2', { text: '電腦對手選「強悍」時，電腦每一擊的傷害是原本的 ' + QF.CPU_POW.hard + ' 倍；選「地獄級」是 ' + QF.CPU_POW.hell + ' 倍（溫柔、普通不變）。孩子自己的攻擊力不變，所以對上這兩級，回合會比較快分出勝負。' }),
-      h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。' }),
+      h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各一半。' }),
       h('div.sub2', { text: '時間到了題目不會收走：孩子還是可以繼續作答，只是答對的攻擊力降到最低的 ' + QF.DMG_MIN + ' 滴（必殺技也只乘最低的 ' + QF.SKILL_MIN + ' 倍）。學習紀錄的作答時間最多記到時限為止，超過時限還沒作答的那一段也不算進練習時間（把畫面放著不會累積分鐘數）。口說題時間到之後還可以再按住念一次，那一次沒念對才算答錯。' }),
       h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。在時間內拖到最後一刻才答對時的攻擊力：' }),
       h('div.frow', ['new', 'practice', 'mastered'].map(function (lv) {
