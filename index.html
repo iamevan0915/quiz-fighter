@@ -635,6 +635,7 @@ input.textans { font-size: 28px; font-weight: 900; width: min(420px, 60vw); padd
 .wppic { font-size: clamp(44px, 8vw, 76px); line-height: 1; }
 .wptext { font-size: clamp(44px, 9vw, 96px); font-weight: 900; font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: .04em; line-height: 1.1; white-space: nowrap; }
 .wptext .b { color: #14803f; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; }   /* 剛才要填的字母 */
+.wptext.sent { font-size: clamp(26px, 4.6vw, 50px); letter-spacing: .01em; line-height: 1.25; white-space: normal; text-align: center; }   /* 第 82 版 英文句型：整句話，可以換行 */
 .wordpop.no .wptext .b { color: #d43a1c; }
 .wptext .sp { display: inline-block; width: .35em; }
 .wphint { font-size: clamp(20px, 3vw, 30px); font-weight: 800; color: #5b46c9; }
@@ -788,7 +789,9 @@ input.codein { max-width: 280px; letter-spacing: .3em; }
 .netgone h3 { font-size: 24px; }
 
 /* 連線對戰：開房間時選邀請連結的種類 */
+.skinpick { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .netkinds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.netkinds .btn.big { font-size: clamp(17px, 2.6vw, 21px); padding: 12px 18px; }
 
 /* ---------- 第 21 版：闖關冒險 ---------- */
 .advrow { display: flex; justify-content: center; }
@@ -1136,7 +1139,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '56', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '63', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1277,7 +1280,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(81)';
+  QF.VERSION = '2026.12.27(82)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1460,14 +1463,14 @@ window.QF = {};
   function loadClips() {
     if (clipsAsked || !QF.CLIPS) return;
     clipsAsked = true;
-    ['fast', 'slow'].forEach(function (n) {
+    ['fast', 'slow', 'sent'].forEach(function (n) {      // sent＝第 82 版的英文句子（只錄正常速度）
       try { var s = document.createElement('script'); s.src = clipBase() + 'clips-' + n + '.js'; s.async = true; document.head.appendChild(s); } catch (e) { /* 拿不到就用裝置語音 */ }
     });
   }
   try { window.addEventListener('load', function () { setTimeout(loadClips, 600); }); } catch (e) { /* 同上 */ }
   // 慢速那一包還沒下載完時先播正常速度的（聲音一致比較重要）
   function clipUrl(name, slow) {
-    var b = (slow && clipData.slow && clipData.slow[name]) || (clipData.fast && clipData.fast[name]);
+    var b = (slow && clipData.slow && clipData.slow[name]) || (clipData.fast && clipData.fast[name]) || (clipData.sent && clipData.sent[name]);
     return b ? 'data:audio/mpeg;base64,' + b : '';
   }
   // 這段話要播哪幾個音檔（'' ＝停一下）；沒有錄音（或還沒下載完）就回傳 null
@@ -1476,8 +1479,14 @@ window.QF = {};
     loadClips();
     var k = String(text == null ? '' : text).trim().toLowerCase().replace(/\s+/g, ' '), name = QF.CLIPS[k], list;
     if (name) list = [clipUrl(name, rate && rate <= 0.7)];
+    // 第 82 版：兩句以上（What is this? It is a cat.）一句一句接著播
+    else if (/[.?!] /.test(k)) {
+      var parts = k.match(/[^.?!]+[.?!]*/g).map(function (x) { return QF.CLIPS[x.trim()]; });
+      if (parts.every(Boolean)) { name = parts[0]; list = parts.map(function (x) { return clipUrl(x) || null; }); }
+    }
     // 「a, n, t」：答錯時一個字母一個字母念；「.」是單字中間的空格，連字號和撇號也只停一下
     else if (/^[a-z.'-](, [a-z.'-])+$/.test(k)) list = k.split(', ').map(function (c) { return /[a-z]/.test(c) ? clipUrl('letter-' + c) || null : ''; });
+    if (list && rate && rate <= 0.7 && clipData.sent && clipData.sent[name]) list.rate = 0.75;      // 句子沒有另外錄慢速：同一段錄音放慢播（音高不變）
     return list && list.every(function (u) { return u !== null; }) && list[0] ? list : null;
   }
   var player = null, playSeq = 0, unlocked = false;
@@ -1500,7 +1509,7 @@ window.QF = {};
         }
         a.onended = function () { end(true); }; a.onerror = function () { end(false); };
         timer = setTimeout(function () { end(false); }, 8000);      // 網路太慢、一直沒播完：不要卡住
-        try { a.src = u; var p = a.play(); if (p && p.catch) p.catch(function () { end(false); }); } catch (e) { end(false); }
+        try { a.src = u; a.defaultPlaybackRate = a.playbackRate = list.rate || 1; var p = a.play(); if (p && p.catch) p.catch(function () { end(false); }); } catch (e) { end(false); }
       }
       next();
     });
@@ -1581,7 +1590,7 @@ window.QF = {};
    Recorded English clips (audio\<name>.mp3, slow: <name>-s.mp3, letters: letter-a.mp3 ...). Read by QF.speak / QF.speakThen in core.js. */
 (function (QF) {
   'use strict';
-  QF.CLIPS = {"book":"book","apple":"apple","school":"school","teacher":"teacher","pencil":"pencil","water":"water","happy":"happy","friend":"friend","family":"family","tiger":"tiger","bookstore":"bookstore","pet shop":"pet-shop","temple":"temple","playground":"playground","swimming pool":"swimming-pool","market":"market","sports field":"sports-field","toy shop":"toy-shop","rulers":"rulers","spiders":"spiders","candles":"candles","jump ropes":"jump-ropes","boats":"boats","balls":"balls","flowers":"flowers","beetles":"beetles","banana":"banana","bear":"bear","blocks":"blocks","chair":"chair","elephant":"elephant","grape":"grape","guava":"guava","hippo":"hippo","jacket":"jacket","kite":"kite","koala":"koala","lion":"lion","orange":"orange","sunny":"sunny","rainy":"rainy","cloudy":"cloudy","windy":"windy","hot":"hot","warm":"warm","cool":"cool","cold":"cold","angry":"angry","sad":"sad","tired":"tired","hungry":"hungry","thirsty":"thirsty","full":"full","apples":"apples","bananas":"bananas","oranges":"oranges","watermelons":"watermelons","hamburgers":"hamburgers","hot dogs":"hot-dogs","sandwiches":"sandwiches","juice":"juice","milk":"milk","tea":"tea","cake":"cake","ice cream":"ice-cream","pizza":"pizza","rice":"rice","sixteen":"sixteen","seventeen":"seventeen","eighteen":"eighteen","nineteen":"nineteen","twenty":"twenty","big":"big","box":"box","pig":"pig","pen":"pen","dot":"dot","duck":"duck","dig":"dig","ten":"ten","gum":"gum","gap":"gap","cap":"cap","cut":"cut","van":"van","vet":"vet","fan":"fan","fat":"fat","fun":"fun","zip":"zip","sip":"sip","sock":"sock","moon cake":"moon-cake","pomelo":"pomelo","hello!":"hello","good morning.":"good-morning","goodbye.":"goodbye","see you.":"see-you","thank you.":"thank-you","you're welcome.":"you-re-welcome","who's next?":"who-s-next","it's my turn.":"it-s-my-turn","be quiet, please.":"be-quiet-please","listen!":"listen","look!":"look","stand up, please.":"stand-up-please","sit down, please.":"sit-down-please","how are you?":"how-are-you","i'm fine.":"i-m-fine","one":"one","two":"two","three":"three","four":"four","five":"five","six":"six","seven":"seven","eight":"eight","nine":"nine","ant":"ant","alligator":"alligator","ball":"ball","bus":"bus","cat":"cat","car":"car","cup":"cup","dog":"dog","door":"door","egg":"egg","elbow":"elbow","fish":"fish","fox":"fox","goat":"goat","girl":"girl","hen":"hen","hat":"hat","horse":"horse","insect":"insect","igloo":"igloo","ink":"ink","jet":"jet","jam":"jam","key":"key","king":"king","leg":"leg","lemon":"lemon","monkey":"monkey","moon":"moon","nose":"nose","net":"net","ox":"ox","octopus":"octopus","olive":"olive","ship":"ship","shop":"shop","sheep":"sheep","shoes":"shoes","chicken":"chicken","cheese":"cheese","chocolate":"chocolate","thin":"thin","thumb":"thumb","thank":"thank","whale":"whale","white":"white","wheel":"wheel","phone":"phone","photo":"photo","blue":"blue","black":"black","block":"block","bread":"bread","brown":"brown","brush":"brush","clock":"clock","cloud":"cloud","class":"class","crab":"crab","cry":"cry","crown":"crown","dress":"dress","drink":"drink","drum":"drum","flag":"flag","flower":"flower","fly":"fly","frog":"frog","fruit":"fruit","glass":"glass","glue":"glue","glove":"glove","green":"green","grass":"grass","plane":"plane","plate":"plate","play":"play","prince":"prince","present":"present","price":"price","tree":"tree","train":"train","truck":"truck","star":"star","stop":"stop","stone":"stone","spoon":"spoon","spider":"spider","sport":"sport","sky":"sky","skate":"skate","skirt":"skirt","sleep":"sleep","slide":"slide","slow":"slow","smile":"smile","small":"small","smell":"smell","snake":"snake","snow":"snow","snail":"snail","swim":"swim","sweet":"sweet","swing":"swing","bat":"bat","man":"man","map":"map","nap":"nap","bag":"bag","tag":"tag","pin":"pin","win":"win","chin":"chin","sit":"sit","hit":"hit","kit":"kit","lip":"lip","hop":"hop","mop":"mop","top":"top","pot":"pot","log":"log","bug":"bug","mug":"mug","hug":"hug","sun":"sun","run":"run","nut":"nut","hut":"hut","wet":"wet","bed":"bed","red":"red","rock":"rock","luck":"luck","lake":"lake","bake":"bake","ring":"ring","sing":"sing","tall":"tall","wall":"wall","day":"day","say":"say","bee":"bee","good afternoon.":"good-afternoon","come here, please.":"come-here-please","good job!":"good-job","are you ready?":"are-you-ready","yes.":"yes","no.":"no","queen":"queen","rabbit":"rabbit","turtle":"turtle","umbrella":"umbrella","vest":"vest","yo-yo":"yo-yo","zebra":"zebra","panda":"panda","pear":"pear","quiet":"quiet","quiz":"quiz","robot":"robot","rain":"rain","toy":"toy","up":"up","under":"under","uncle":"uncle","window":"window","watermelon":"watermelon","wolf":"wolf","yellow":"yellow","yes":"yes-2","zoo":"zoo","zero":"zero","pineapple":"pineapple","thirty":"thirty","forty":"forty","fifty":"fifty","twenty-five":"twenty-five","thirty-five":"thirty-five","forty-five":"forty-five","fifty-five":"fifty-five","drinking":"drinking","eating":"eating","reading":"reading","sleeping":"sleeping","writing":"writing","running":"running","swimming":"swimming","bathroom":"bathroom","bedroom":"bedroom","dining room":"dining-room","living room":"living-room","kitchen":"kitchen","yard":"yard","desk":"desk","table":"table","computer":"computer","on":"on","in":"in","by":"by","cape":"cape","tap":"tap","tape":"tape","hate":"hate","pet":"pet","web":"web","these":"these","chinese":"chinese","time":"time","bike":"bike","ride":"ride","not":"not","hope":"hope","note":"note","rose":"rose","tub":"tub","cute":"cute","tube":"tube","mute":"mute","cube":"cube","easter":"easter","bunny":"bunny","basket":"basket","name":"name"};
+  QF.CLIPS = {"book":"book","apple":"apple","school":"school","teacher":"teacher","pencil":"pencil","water":"water","happy":"happy","friend":"friend","family":"family","tiger":"tiger","bookstore":"bookstore","pet shop":"pet-shop","temple":"temple","playground":"playground","swimming pool":"swimming-pool","market":"market","sports field":"sports-field","toy shop":"toy-shop","rulers":"rulers","spiders":"spiders","candles":"candles","jump ropes":"jump-ropes","boats":"boats","balls":"balls","flowers":"flowers","beetles":"beetles","banana":"banana","bear":"bear","blocks":"blocks","chair":"chair","elephant":"elephant","grape":"grape","guava":"guava","hippo":"hippo","jacket":"jacket","kite":"kite","koala":"koala","lion":"lion","orange":"orange","sunny":"sunny","rainy":"rainy","cloudy":"cloudy","windy":"windy","hot":"hot","warm":"warm","cool":"cool","cold":"cold","angry":"angry","sad":"sad","tired":"tired","hungry":"hungry","thirsty":"thirsty","full":"full","apples":"apples","bananas":"bananas","oranges":"oranges","watermelons":"watermelons","hamburgers":"hamburgers","hot dogs":"hot-dogs","sandwiches":"sandwiches","juice":"juice","milk":"milk","tea":"tea","cake":"cake","ice cream":"ice-cream","pizza":"pizza","rice":"rice","sixteen":"sixteen","seventeen":"seventeen","eighteen":"eighteen","nineteen":"nineteen","twenty":"twenty","big":"big","box":"box","pig":"pig","pen":"pen","dot":"dot","duck":"duck","dig":"dig","ten":"ten","gum":"gum","gap":"gap","cap":"cap","cut":"cut","van":"van","vet":"vet","fan":"fan","fat":"fat","fun":"fun","zip":"zip","sip":"sip","sock":"sock","moon cake":"moon-cake","pomelo":"pomelo","hello!":"hello","good morning.":"good-morning","goodbye.":"goodbye","see you.":"see-you","thank you.":"thank-you","you're welcome.":"you-re-welcome","who's next?":"who-s-next","it's my turn.":"it-s-my-turn","be quiet, please.":"be-quiet-please","listen!":"listen","look!":"look","stand up, please.":"stand-up-please","sit down, please.":"sit-down-please","how are you?":"how-are-you","i'm fine.":"i-m-fine","one":"one","two":"two","three":"three","four":"four","five":"five","six":"six","seven":"seven","eight":"eight","nine":"nine","ant":"ant","alligator":"alligator","ball":"ball","bus":"bus","cat":"cat","car":"car","cup":"cup","dog":"dog","door":"door","egg":"egg","elbow":"elbow","fish":"fish","fox":"fox","goat":"goat","girl":"girl","hen":"hen","hat":"hat","horse":"horse","insect":"insect","igloo":"igloo","ink":"ink","jet":"jet","jam":"jam","key":"key","king":"king","leg":"leg","lemon":"lemon","monkey":"monkey","moon":"moon","nose":"nose","net":"net","ox":"ox","octopus":"octopus","olive":"olive","ship":"ship","shop":"shop","sheep":"sheep","shoes":"shoes","chicken":"chicken","cheese":"cheese","chocolate":"chocolate","thin":"thin","thumb":"thumb","thank":"thank","whale":"whale","white":"white","wheel":"wheel","phone":"phone","photo":"photo","blue":"blue","black":"black","block":"block","bread":"bread","brown":"brown","brush":"brush","clock":"clock","cloud":"cloud","class":"class","crab":"crab","cry":"cry","crown":"crown","dress":"dress","drink":"drink","drum":"drum","flag":"flag","flower":"flower","fly":"fly","frog":"frog","fruit":"fruit","glass":"glass","glue":"glue","glove":"glove","green":"green","grass":"grass","plane":"plane","plate":"plate","play":"play","prince":"prince","present":"present","price":"price","tree":"tree","train":"train","truck":"truck","star":"star","stop":"stop","stone":"stone","spoon":"spoon","spider":"spider","sport":"sport","sky":"sky","skate":"skate","skirt":"skirt","sleep":"sleep","slide":"slide","slow":"slow","smile":"smile","small":"small","smell":"smell","snake":"snake","snow":"snow","snail":"snail","swim":"swim","sweet":"sweet","swing":"swing","bat":"bat","man":"man","map":"map","nap":"nap","bag":"bag","tag":"tag","pin":"pin","win":"win","chin":"chin","sit":"sit","hit":"hit","kit":"kit","lip":"lip","hop":"hop","mop":"mop","top":"top","pot":"pot","log":"log","bug":"bug","mug":"mug","hug":"hug","sun":"sun","run":"run","nut":"nut","hut":"hut","wet":"wet","bed":"bed","red":"red","rock":"rock","luck":"luck","lake":"lake","bake":"bake","ring":"ring","sing":"sing","tall":"tall","wall":"wall","day":"day","say":"say","bee":"bee","good afternoon.":"good-afternoon","come here, please.":"come-here-please","good job!":"good-job","are you ready?":"are-you-ready","yes.":"yes","no.":"no","queen":"queen","rabbit":"rabbit","turtle":"turtle","umbrella":"umbrella","vest":"vest","yo-yo":"yo-yo","zebra":"zebra","panda":"panda","pear":"pear","quiet":"quiet","quiz":"quiz","robot":"robot","rain":"rain","toy":"toy","up":"up","under":"under","uncle":"uncle","window":"window","watermelon":"watermelon","wolf":"wolf","yellow":"yellow","yes":"yes-2","zoo":"zoo","zero":"zero","pineapple":"pineapple","thirty":"thirty","forty":"forty","fifty":"fifty","twenty-five":"twenty-five","thirty-five":"thirty-five","forty-five":"forty-five","fifty-five":"fifty-five","drinking":"drinking","eating":"eating","reading":"reading","sleeping":"sleeping","writing":"writing","running":"running","swimming":"swimming","bathroom":"bathroom","bedroom":"bedroom","dining room":"dining-room","living room":"living-room","kitchen":"kitchen","yard":"yard","desk":"desk","table":"table","computer":"computer","on":"on","in":"in","by":"by","cape":"cape","tap":"tap","tape":"tape","hate":"hate","pet":"pet","web":"web","these":"these","chinese":"chinese","time":"time","bike":"bike","ride":"ride","not":"not","hope":"hope","note":"note","rose":"rose","tub":"tub","cute":"cute","tube":"tube","mute":"mute","cube":"cube","easter":"easter","bunny":"bunny","basket":"basket","name":"name","eraser":"eraser","notebook":"notebook","ruler":"ruler","pencil box":"pencil-box","marker":"marker","crayon":"crayon","book bag":"book-bag","poster":"poster","board":"board","sick":"sick","i":"x-i","you":"x-you","we":"x-we","he":"x-he","she":"x-she","it":"x-it","they":"x-they","this is a pencil.":"x-this-is-a-pencil","it is a pencil.":"x-it-is-a-pencil","there is a pencil.":"x-there-is-a-pencil","is it a pencil?":"x-is-it-a-pencil-q","it's a pencil.":"x-its-a-pencil","the pencil is big.":"x-the-pencil-is-big","the pencils are big.":"x-the-pencils-are-big","they're pencils.":"x-theyre-pencils","there are two pencils.":"x-there-are-two-pencils","are there two pencils?":"x-are-there-two-pencils-q","there are three pencils.":"x-there-are-three-pencils","are there three pencils?":"x-are-there-three-pencils-q","there are four pencils.":"x-there-are-four-pencils","are there four pencils?":"x-are-there-four-pencils-q","there are five pencils.":"x-there-are-five-pencils","are there five pencils?":"x-are-there-five-pencils-q","this is a ruler.":"x-this-is-a-ruler","it is a ruler.":"x-it-is-a-ruler","there is a ruler.":"x-there-is-a-ruler","is it a ruler?":"x-is-it-a-ruler-q","it's a ruler.":"x-its-a-ruler","the ruler is big.":"x-the-ruler-is-big","the rulers are big.":"x-the-rulers-are-big","they're rulers.":"x-theyre-rulers","there are two rulers.":"x-there-are-two-rulers","are there two rulers?":"x-are-there-two-rulers-q","there are three rulers.":"x-there-are-three-rulers","are there three rulers?":"x-are-there-three-rulers-q","there are four rulers.":"x-there-are-four-rulers","are there four rulers?":"x-are-there-four-rulers-q","there are five rulers.":"x-there-are-five-rulers","are there five rulers?":"x-are-there-five-rulers-q","this is a pen.":"x-this-is-a-pen","it is a pen.":"x-it-is-a-pen","there is a pen.":"x-there-is-a-pen","is it a pen?":"x-is-it-a-pen-q","it's a pen.":"x-its-a-pen","the pen is big.":"x-the-pen-is-big","the pens are big.":"x-the-pens-are-big","they're pens.":"x-theyre-pens","there are two pens.":"x-there-are-two-pens","are there two pens?":"x-are-there-two-pens-q","there are three pens.":"x-there-are-three-pens","are there three pens?":"x-are-there-three-pens-q","there are four pens.":"x-there-are-four-pens","are there four pens?":"x-are-there-four-pens-q","there are five pens.":"x-there-are-five-pens","are there five pens?":"x-are-there-five-pens-q","this is a notebook.":"x-this-is-a-notebook","it is a notebook.":"x-it-is-a-notebook","there is a notebook.":"x-there-is-a-notebook","is it a notebook?":"x-is-it-a-notebook-q","it's a notebook.":"x-its-a-notebook","the notebook is big.":"x-the-notebook-is-big","the notebooks are big.":"x-the-notebooks-are-big","they're notebooks.":"x-theyre-notebooks","there are two notebooks.":"x-there-are-two-notebooks","are there two notebooks?":"x-are-there-two-notebooks-q","there are three notebooks.":"x-there-are-three-notebooks","are there three notebooks?":"x-are-there-three-notebooks-q","there are four notebooks.":"x-there-are-four-notebooks","are there four notebooks?":"x-are-there-four-notebooks-q","there are five notebooks.":"x-there-are-five-notebooks","are there five notebooks?":"x-are-there-five-notebooks-q","this is a crayon.":"x-this-is-a-crayon","it is a crayon.":"x-it-is-a-crayon","there is a crayon.":"x-there-is-a-crayon","is it a crayon?":"x-is-it-a-crayon-q","it's a crayon.":"x-its-a-crayon","the crayon is big.":"x-the-crayon-is-big","the crayons are big.":"x-the-crayons-are-big","they're crayons.":"x-theyre-crayons","there are two crayons.":"x-there-are-two-crayons","are there two crayons?":"x-are-there-two-crayons-q","there are three crayons.":"x-there-are-three-crayons","are there three crayons?":"x-are-there-three-crayons-q","there are four crayons.":"x-there-are-four-crayons","are there four crayons?":"x-are-there-four-crayons-q","there are five crayons.":"x-there-are-five-crayons","are there five crayons?":"x-are-there-five-crayons-q","this is a clock.":"x-this-is-a-clock","it is a clock.":"x-it-is-a-clock","there is a clock.":"x-there-is-a-clock","is it a clock?":"x-is-it-a-clock-q","it's a clock.":"x-its-a-clock","the clock is big.":"x-the-clock-is-big","the clocks are big.":"x-the-clocks-are-big","they're clocks.":"x-theyre-clocks","there are two clocks.":"x-there-are-two-clocks","are there two clocks?":"x-are-there-two-clocks-q","there are three clocks.":"x-there-are-three-clocks","are there three clocks?":"x-are-there-three-clocks-q","there are four clocks.":"x-there-are-four-clocks","are there four clocks?":"x-are-there-four-clocks-q","there are five clocks.":"x-there-are-five-clocks","are there five clocks?":"x-are-there-five-clocks-q","this is a book bag.":"x-this-is-a-book-bag","it is a book bag.":"x-it-is-a-book-bag","there is a book bag.":"x-there-is-a-book-bag","is it a book bag?":"x-is-it-a-book-bag-q","it's a book bag.":"x-its-a-book-bag","the book bag is big.":"x-the-book-bag-is-big","the book bags are big.":"x-the-book-bags-are-big","they're book bags.":"x-theyre-book-bags","there are two book bags.":"x-there-are-two-book-bags","are there two book bags?":"x-are-there-two-book-bags-q","there are three book bags.":"x-there-are-three-book-bags","are there three book bags?":"x-are-there-three-book-bags-q","there are four book bags.":"x-there-are-four-book-bags","are there four book bags?":"x-are-there-four-book-bags-q","there are five book bags.":"x-there-are-five-book-bags","are there five book bags?":"x-are-there-five-book-bags-q","this is a cat.":"x-this-is-a-cat","it is a cat.":"x-it-is-a-cat","there is a cat.":"x-there-is-a-cat","is it a cat?":"x-is-it-a-cat-q","it's a cat.":"x-its-a-cat","the cat is big.":"x-the-cat-is-big","the cats are big.":"x-the-cats-are-big","they're cats.":"x-theyre-cats","there are two cats.":"x-there-are-two-cats","are there two cats?":"x-are-there-two-cats-q","there are three cats.":"x-there-are-three-cats","are there three cats?":"x-are-there-three-cats-q","there are four cats.":"x-there-are-four-cats","are there four cats?":"x-are-there-four-cats-q","there are five cats.":"x-there-are-five-cats","are there five cats?":"x-are-there-five-cats-q","this is a dog.":"x-this-is-a-dog","it is a dog.":"x-it-is-a-dog","there is a dog.":"x-there-is-a-dog","is it a dog?":"x-is-it-a-dog-q","it's a dog.":"x-its-a-dog","the dog is big.":"x-the-dog-is-big","the dogs are big.":"x-the-dogs-are-big","they're dogs.":"x-theyre-dogs","there are two dogs.":"x-there-are-two-dogs","are there two dogs?":"x-are-there-two-dogs-q","there are three dogs.":"x-there-are-three-dogs","are there three dogs?":"x-are-there-three-dogs-q","there are four dogs.":"x-there-are-four-dogs","are there four dogs?":"x-are-there-four-dogs-q","there are five dogs.":"x-there-are-five-dogs","are there five dogs?":"x-are-there-five-dogs-q","this is an apple.":"x-this-is-an-apple","it is an apple.":"x-it-is-an-apple","there is an apple.":"x-there-is-an-apple","is it an apple?":"x-is-it-an-apple-q","it's an apple.":"x-its-an-apple","the apple is big.":"x-the-apple-is-big","the apples are big.":"x-the-apples-are-big","they're apples.":"x-theyre-apples","there are two apples.":"x-there-are-two-apples","are there two apples?":"x-are-there-two-apples-q","there are three apples.":"x-there-are-three-apples","are there three apples?":"x-are-there-three-apples-q","there are four apples.":"x-there-are-four-apples","are there four apples?":"x-are-there-four-apples-q","there are five apples.":"x-there-are-five-apples","are there five apples?":"x-are-there-five-apples-q","this is a fish.":"x-this-is-a-fish","it is a fish.":"x-it-is-a-fish","there is a fish.":"x-there-is-a-fish","is it a fish?":"x-is-it-a-fish-q","it's a fish.":"x-its-a-fish","the fish is big.":"x-the-fish-is-big","the fish are big.":"x-the-fish-are-big","they're fish.":"x-theyre-fish","there are two fish.":"x-there-are-two-fish","are there two fish?":"x-are-there-two-fish-q","there are three fish.":"x-there-are-three-fish","are there three fish?":"x-are-there-three-fish-q","there are four fish.":"x-there-are-four-fish","are there four fish?":"x-are-there-four-fish-q","there are five fish.":"x-there-are-five-fish","are there five fish?":"x-are-there-five-fish-q","this is a ball.":"x-this-is-a-ball","it is a ball.":"x-it-is-a-ball","there is a ball.":"x-there-is-a-ball","is it a ball?":"x-is-it-a-ball-q","it's a ball.":"x-its-a-ball","the ball is big.":"x-the-ball-is-big","the balls are big.":"x-the-balls-are-big","they're balls.":"x-theyre-balls","there are two balls.":"x-there-are-two-balls","are there two balls?":"x-are-there-two-balls-q","there are three balls.":"x-there-are-three-balls","are there three balls?":"x-are-there-three-balls-q","there are four balls.":"x-there-are-four-balls","are there four balls?":"x-are-there-four-balls-q","there are five balls.":"x-there-are-five-balls","are there five balls?":"x-are-there-five-balls-q","this is an egg.":"x-this-is-an-egg","it is an egg.":"x-it-is-an-egg","there is an egg.":"x-there-is-an-egg","is it an egg?":"x-is-it-an-egg-q","it's an egg.":"x-its-an-egg","the egg is big.":"x-the-egg-is-big","the eggs are big.":"x-the-eggs-are-big","they're eggs.":"x-theyre-eggs","there are two eggs.":"x-there-are-two-eggs","are there two eggs?":"x-are-there-two-eggs-q","there are three eggs.":"x-there-are-three-eggs","are there three eggs?":"x-are-there-three-eggs-q","there are four eggs.":"x-there-are-four-eggs","are there four eggs?":"x-are-there-four-eggs-q","there are five eggs.":"x-there-are-five-eggs","are there five eggs?":"x-are-there-five-eggs-q","this is a car.":"x-this-is-a-car","it is a car.":"x-it-is-a-car","there is a car.":"x-there-is-a-car","is it a car?":"x-is-it-a-car-q","it's a car.":"x-its-a-car","the car is big.":"x-the-car-is-big","the cars are big.":"x-the-cars-are-big","they're cars.":"x-theyre-cars","there are two cars.":"x-there-are-two-cars","are there two cars?":"x-are-there-two-cars-q","there are three cars.":"x-there-are-three-cars","are there three cars?":"x-are-there-three-cars-q","there are four cars.":"x-there-are-four-cars","are there four cars?":"x-are-there-four-cars-q","there are five cars.":"x-there-are-five-cars","are there five cars?":"x-are-there-five-cars-q","this is a bear.":"x-this-is-a-bear","it is a bear.":"x-it-is-a-bear","there is a bear.":"x-there-is-a-bear","is it a bear?":"x-is-it-a-bear-q","it's a bear.":"x-its-a-bear","the bear is big.":"x-the-bear-is-big","the bears are big.":"x-the-bears-are-big","they're bears.":"x-theyre-bears","there are two bears.":"x-there-are-two-bears","are there two bears?":"x-are-there-two-bears-q","there are three bears.":"x-there-are-three-bears","are there three bears?":"x-are-there-three-bears-q","there are four bears.":"x-there-are-four-bears","are there four bears?":"x-are-there-four-bears-q","there are five bears.":"x-there-are-five-bears","are there five bears?":"x-are-there-five-bears-q","this is a duck.":"x-this-is-a-duck","it is a duck.":"x-it-is-a-duck","there is a duck.":"x-there-is-a-duck","is it a duck?":"x-is-it-a-duck-q","it's a duck.":"x-its-a-duck","the duck is big.":"x-the-duck-is-big","the ducks are big.":"x-the-ducks-are-big","they're ducks.":"x-theyre-ducks","there are two ducks.":"x-there-are-two-ducks","are there two ducks?":"x-are-there-two-ducks-q","there are three ducks.":"x-there-are-three-ducks","are there three ducks?":"x-are-there-three-ducks-q","there are four ducks.":"x-there-are-four-ducks","are there four ducks?":"x-are-there-four-ducks-q","there are five ducks.":"x-there-are-five-ducks","are there five ducks?":"x-are-there-five-ducks-q","this is a lion.":"x-this-is-a-lion","it is a lion.":"x-it-is-a-lion","there is a lion.":"x-there-is-a-lion","is it a lion?":"x-is-it-a-lion-q","it's a lion.":"x-its-a-lion","the lion is big.":"x-the-lion-is-big","the lions are big.":"x-the-lions-are-big","they're lions.":"x-theyre-lions","there are two lions.":"x-there-are-two-lions","are there two lions?":"x-are-there-two-lions-q","there are three lions.":"x-there-are-three-lions","are there three lions?":"x-are-there-three-lions-q","there are four lions.":"x-there-are-four-lions","are there four lions?":"x-are-there-four-lions-q","there are five lions.":"x-there-are-five-lions","are there five lions?":"x-are-there-five-lions-q","this is a monkey.":"x-this-is-a-monkey","it is a monkey.":"x-it-is-a-monkey","there is a monkey.":"x-there-is-a-monkey","is it a monkey?":"x-is-it-a-monkey-q","it's a monkey.":"x-its-a-monkey","the monkey is big.":"x-the-monkey-is-big","the monkeys are big.":"x-the-monkeys-are-big","they're monkeys.":"x-theyre-monkeys","there are two monkeys.":"x-there-are-two-monkeys","are there two monkeys?":"x-are-there-two-monkeys-q","there are three monkeys.":"x-there-are-three-monkeys","are there three monkeys?":"x-are-there-three-monkeys-q","there are four monkeys.":"x-there-are-four-monkeys","are there four monkeys?":"x-are-there-four-monkeys-q","there are five monkeys.":"x-there-are-five-monkeys","are there five monkeys?":"x-are-there-five-monkeys-q","this is a chair.":"x-this-is-a-chair","it is a chair.":"x-it-is-a-chair","there is a chair.":"x-there-is-a-chair","is it a chair?":"x-is-it-a-chair-q","it's a chair.":"x-its-a-chair","the chair is big.":"x-the-chair-is-big","the chairs are big.":"x-the-chairs-are-big","they're chairs.":"x-theyre-chairs","there are two chairs.":"x-there-are-two-chairs","are there two chairs?":"x-are-there-two-chairs-q","there are three chairs.":"x-there-are-three-chairs","are there three chairs?":"x-are-there-three-chairs-q","there are four chairs.":"x-there-are-four-chairs","are there four chairs?":"x-are-there-four-chairs-q","there are five chairs.":"x-there-are-five-chairs","are there five chairs?":"x-are-there-five-chairs-q","this is a hen.":"x-this-is-a-hen","it is a hen.":"x-it-is-a-hen","there is a hen.":"x-there-is-a-hen","is it a hen?":"x-is-it-a-hen-q","it's a hen.":"x-its-a-hen","the hen is big.":"x-the-hen-is-big","the hens are big.":"x-the-hens-are-big","they're hens.":"x-theyre-hens","there are two hens.":"x-there-are-two-hens","are there two hens?":"x-are-there-two-hens-q","there are three hens.":"x-there-are-three-hens","are there three hens?":"x-are-there-three-hens-q","there are four hens.":"x-there-are-four-hens","are there four hens?":"x-are-there-four-hens-q","there are five hens.":"x-there-are-five-hens","are there five hens?":"x-are-there-five-hens-q","this is a kite.":"x-this-is-a-kite","it is a kite.":"x-it-is-a-kite","there is a kite.":"x-there-is-a-kite","is it a kite?":"x-is-it-a-kite-q","it's a kite.":"x-its-a-kite","the kite is big.":"x-the-kite-is-big","the kites are big.":"x-the-kites-are-big","they're kites.":"x-theyre-kites","there are two kites.":"x-there-are-two-kites","are there two kites?":"x-are-there-two-kites-q","there are three kites.":"x-there-are-three-kites","are there three kites?":"x-are-there-three-kites-q","there are four kites.":"x-there-are-four-kites","are there four kites?":"x-are-there-four-kites-q","there are five kites.":"x-there-are-five-kites","are there five kites?":"x-are-there-five-kites-q","this is an orange.":"x-this-is-an-orange","it is an orange.":"x-it-is-an-orange","there is an orange.":"x-there-is-an-orange","is it an orange?":"x-is-it-an-orange-q","it's an orange.":"x-its-an-orange","the orange is big.":"x-the-orange-is-big","the oranges are big.":"x-the-oranges-are-big","they're oranges.":"x-theyre-oranges","there are two oranges.":"x-there-are-two-oranges","are there two oranges?":"x-are-there-two-oranges-q","there are three oranges.":"x-there-are-three-oranges","are there three oranges?":"x-are-there-three-oranges-q","there are four oranges.":"x-there-are-four-oranges","are there four oranges?":"x-are-there-four-oranges-q","there are five oranges.":"x-there-are-five-oranges","are there five oranges?":"x-are-there-five-oranges-q","this is a cake.":"x-this-is-a-cake","it is a cake.":"x-it-is-a-cake","there is a cake.":"x-there-is-a-cake","is it a cake?":"x-is-it-a-cake-q","it's a cake.":"x-its-a-cake","the cake is big.":"x-the-cake-is-big","the cakes are big.":"x-the-cakes-are-big","they're cakes.":"x-theyre-cakes","there are two cakes.":"x-there-are-two-cakes","are there two cakes?":"x-are-there-two-cakes-q","there are three cakes.":"x-there-are-three-cakes","are there three cakes?":"x-are-there-three-cakes-q","there are four cakes.":"x-there-are-four-cakes","are there four cakes?":"x-are-there-four-cakes-q","there are five cakes.":"x-there-are-five-cakes","are there five cakes?":"x-are-there-five-cakes-q","this is a key.":"x-this-is-a-key","it is a key.":"x-it-is-a-key","there is a key.":"x-there-is-a-key","is it a key?":"x-is-it-a-key-q","it's a key.":"x-its-a-key","the key is big.":"x-the-key-is-big","the keys are big.":"x-the-keys-are-big","they're keys.":"x-theyre-keys","there are two keys.":"x-there-are-two-keys","are there two keys?":"x-are-there-two-keys-q","there are three keys.":"x-there-are-three-keys","are there three keys?":"x-are-there-three-keys-q","there are four keys.":"x-there-are-four-keys","are there four keys?":"x-are-there-four-keys-q","there are five keys.":"x-there-are-five-keys","are there five keys?":"x-are-there-five-keys-q","this is an elephant.":"x-this-is-an-elephant","it is an elephant.":"x-it-is-an-elephant","there is an elephant.":"x-there-is-an-elephant","is it an elephant?":"x-is-it-an-elephant-q","it's an elephant.":"x-its-an-elephant","the elephant is big.":"x-the-elephant-is-big","the elephants are big.":"x-the-elephants-are-big","they're elephants.":"x-theyre-elephants","there are two elephants.":"x-there-are-two-elephants","are there two elephants?":"x-are-there-two-elephants-q","there are three elephants.":"x-there-are-three-elephants","are there three elephants?":"x-are-there-three-elephants-q","there are four elephants.":"x-there-are-four-elephants","are there four elephants?":"x-are-there-four-elephants-q","there are five elephants.":"x-there-are-five-elephants","are there five elephants?":"x-are-there-five-elephants-q","this is a goat.":"x-this-is-a-goat","it is a goat.":"x-it-is-a-goat","there is a goat.":"x-there-is-a-goat","is it a goat?":"x-is-it-a-goat-q","it's a goat.":"x-its-a-goat","the goat is big.":"x-the-goat-is-big","the goats are big.":"x-the-goats-are-big","they're goats.":"x-theyre-goats","there are two goats.":"x-there-are-two-goats","are there two goats?":"x-are-there-two-goats-q","there are three goats.":"x-there-are-three-goats","are there three goats?":"x-are-there-three-goats-q","there are four goats.":"x-there-are-four-goats","are there four goats?":"x-are-there-four-goats-q","there are five goats.":"x-there-are-five-goats","are there five goats?":"x-are-there-five-goats-q","this is a banana.":"x-this-is-a-banana","it is a banana.":"x-it-is-a-banana","there is a banana.":"x-there-is-a-banana","is it a banana?":"x-is-it-a-banana-q","it's a banana.":"x-its-a-banana","the banana is big.":"x-the-banana-is-big","the bananas are big.":"x-the-bananas-are-big","they're bananas.":"x-theyre-bananas","there are two bananas.":"x-there-are-two-bananas","are there two bananas?":"x-are-there-two-bananas-q","there are three bananas.":"x-there-are-three-bananas","are there three bananas?":"x-are-there-three-bananas-q","there are four bananas.":"x-there-are-four-bananas","are there four bananas?":"x-are-there-four-bananas-q","there are five bananas.":"x-there-are-five-bananas","are there five bananas?":"x-are-there-five-bananas-q","this is a pig.":"x-this-is-a-pig","it is a pig.":"x-it-is-a-pig","there is a pig.":"x-there-is-a-pig","is it a pig?":"x-is-it-a-pig-q","it's a pig.":"x-its-a-pig","the pig is big.":"x-the-pig-is-big","the pigs are big.":"x-the-pigs-are-big","they're pigs.":"x-theyre-pigs","there are two pigs.":"x-there-are-two-pigs","are there two pigs?":"x-are-there-two-pigs-q","there are three pigs.":"x-there-are-three-pigs","are there three pigs?":"x-are-there-three-pigs-q","there are four pigs.":"x-there-are-four-pigs","are there four pigs?":"x-are-there-four-pigs-q","there are five pigs.":"x-there-are-five-pigs","are there five pigs?":"x-are-there-five-pigs-q","this is a bus.":"x-this-is-a-bus","it is a bus.":"x-it-is-a-bus","there is a bus.":"x-there-is-a-bus","is it a bus?":"x-is-it-a-bus-q","it's a bus.":"x-its-a-bus","the bus is big.":"x-the-bus-is-big","the buses are big.":"x-the-buses-are-big","they're buses.":"x-theyre-buses","there are two buses.":"x-there-are-two-buses","are there two buses?":"x-are-there-two-buses-q","there are three buses.":"x-there-are-three-buses","are there three buses?":"x-are-there-three-buses-q","there are four buses.":"x-there-are-four-buses","are there four buses?":"x-are-there-four-buses-q","there are five buses.":"x-there-are-five-buses","are there five buses?":"x-are-there-five-buses-q","i am hungry.":"x-i-am-hungry","you are hungry.":"x-you-are-hungry","we are hungry.":"x-we-are-hungry","they are hungry.":"x-they-are-hungry","he is hungry.":"x-he-is-hungry","she is hungry.":"x-she-is-hungry","dad is hungry.":"x-dad-is-hungry","mom is hungry.":"x-mom-is-hungry","mom and dad are hungry.":"x-mom-and-dad-are-hungry","you and i are hungry.":"x-you-and-i-are-hungry","tom and amy are hungry.":"x-tom-and-amy-are-hungry","i'm hungry.":"x-im-hungry","you're hungry.":"x-youre-hungry","they're hungry.":"x-theyre-hungry","we're hungry.":"x-were-hungry","are you hungry?":"x-are-you-hungry-q","are they hungry?":"x-are-they-hungry-q","i am thirsty.":"x-i-am-thirsty","you are thirsty.":"x-you-are-thirsty","we are thirsty.":"x-we-are-thirsty","they are thirsty.":"x-they-are-thirsty","he is thirsty.":"x-he-is-thirsty","she is thirsty.":"x-she-is-thirsty","dad is thirsty.":"x-dad-is-thirsty","mom is thirsty.":"x-mom-is-thirsty","mom and dad are thirsty.":"x-mom-and-dad-are-thirsty","you and i are thirsty.":"x-you-and-i-are-thirsty","tom and amy are thirsty.":"x-tom-and-amy-are-thirsty","i'm thirsty.":"x-im-thirsty","you're thirsty.":"x-youre-thirsty","they're thirsty.":"x-theyre-thirsty","we're thirsty.":"x-were-thirsty","are you thirsty?":"x-are-you-thirsty-q","are they thirsty?":"x-are-they-thirsty-q","i am full.":"x-i-am-full","you are full.":"x-you-are-full","we are full.":"x-we-are-full","they are full.":"x-they-are-full","he is full.":"x-he-is-full","she is full.":"x-she-is-full","dad is full.":"x-dad-is-full","mom is full.":"x-mom-is-full","mom and dad are full.":"x-mom-and-dad-are-full","you and i are full.":"x-you-and-i-are-full","tom and amy are full.":"x-tom-and-amy-are-full","i'm full.":"x-im-full","you're full.":"x-youre-full","they're full.":"x-theyre-full","we're full.":"x-were-full","are you full?":"x-are-you-full-q","are they full?":"x-are-they-full-q","i am sick.":"x-i-am-sick","you are sick.":"x-you-are-sick","we are sick.":"x-we-are-sick","they are sick.":"x-they-are-sick","he is sick.":"x-he-is-sick","she is sick.":"x-she-is-sick","dad is sick.":"x-dad-is-sick","mom is sick.":"x-mom-is-sick","mom and dad are sick.":"x-mom-and-dad-are-sick","you and i are sick.":"x-you-and-i-are-sick","tom and amy are sick.":"x-tom-and-amy-are-sick","i'm sick.":"x-im-sick","you're sick.":"x-youre-sick","they're sick.":"x-theyre-sick","we're sick.":"x-were-sick","are you sick?":"x-are-you-sick-q","are they sick?":"x-are-they-sick-q","i am angry.":"x-i-am-angry","you are angry.":"x-you-are-angry","we are angry.":"x-we-are-angry","they are angry.":"x-they-are-angry","he is angry.":"x-he-is-angry","she is angry.":"x-she-is-angry","dad is angry.":"x-dad-is-angry","mom is angry.":"x-mom-is-angry","mom and dad are angry.":"x-mom-and-dad-are-angry","you and i are angry.":"x-you-and-i-are-angry","tom and amy are angry.":"x-tom-and-amy-are-angry","i'm angry.":"x-im-angry","you're angry.":"x-youre-angry","they're angry.":"x-theyre-angry","we're angry.":"x-were-angry","are you angry?":"x-are-you-angry-q","are they angry?":"x-are-they-angry-q","i am tired.":"x-i-am-tired","you are tired.":"x-you-are-tired","we are tired.":"x-we-are-tired","they are tired.":"x-they-are-tired","he is tired.":"x-he-is-tired","she is tired.":"x-she-is-tired","dad is tired.":"x-dad-is-tired","mom is tired.":"x-mom-is-tired","mom and dad are tired.":"x-mom-and-dad-are-tired","you and i are tired.":"x-you-and-i-are-tired","tom and amy are tired.":"x-tom-and-amy-are-tired","i'm tired.":"x-im-tired","you're tired.":"x-youre-tired","they're tired.":"x-theyre-tired","we're tired.":"x-were-tired","are you tired?":"x-are-you-tired-q","are they tired?":"x-are-they-tired-q","i am happy.":"x-i-am-happy","you are happy.":"x-you-are-happy","we are happy.":"x-we-are-happy","they are happy.":"x-they-are-happy","he is happy.":"x-he-is-happy","she is happy.":"x-she-is-happy","dad is happy.":"x-dad-is-happy","mom is happy.":"x-mom-is-happy","mom and dad are happy.":"x-mom-and-dad-are-happy","you and i are happy.":"x-you-and-i-are-happy","tom and amy are happy.":"x-tom-and-amy-are-happy","i'm happy.":"x-im-happy","you're happy.":"x-youre-happy","they're happy.":"x-theyre-happy","we're happy.":"x-were-happy","are you happy?":"x-are-you-happy-q","are they happy?":"x-are-they-happy-q","i am sad.":"x-i-am-sad","you are sad.":"x-you-are-sad","we are sad.":"x-we-are-sad","they are sad.":"x-they-are-sad","he is sad.":"x-he-is-sad","she is sad.":"x-she-is-sad","dad is sad.":"x-dad-is-sad","mom is sad.":"x-mom-is-sad","mom and dad are sad.":"x-mom-and-dad-are-sad","you and i are sad.":"x-you-and-i-are-sad","tom and amy are sad.":"x-tom-and-amy-are-sad","i'm sad.":"x-im-sad","you're sad.":"x-youre-sad","they're sad.":"x-theyre-sad","we're sad.":"x-were-sad","are you sad?":"x-are-you-sad-q","are they sad?":"x-are-they-sad-q","i am cold.":"x-i-am-cold","you are cold.":"x-you-are-cold","we are cold.":"x-we-are-cold","they are cold.":"x-they-are-cold","he is cold.":"x-he-is-cold","she is cold.":"x-she-is-cold","dad is cold.":"x-dad-is-cold","mom is cold.":"x-mom-is-cold","mom and dad are cold.":"x-mom-and-dad-are-cold","you and i are cold.":"x-you-and-i-are-cold","tom and amy are cold.":"x-tom-and-amy-are-cold","i'm cold.":"x-im-cold","you're cold.":"x-youre-cold","they're cold.":"x-theyre-cold","we're cold.":"x-were-cold","are you cold?":"x-are-you-cold-q","are they cold?":"x-are-they-cold-q","i am hot.":"x-i-am-hot","you are hot.":"x-you-are-hot","we are hot.":"x-we-are-hot","they are hot.":"x-they-are-hot","he is hot.":"x-he-is-hot","she is hot.":"x-she-is-hot","dad is hot.":"x-dad-is-hot","mom is hot.":"x-mom-is-hot","mom and dad are hot.":"x-mom-and-dad-are-hot","you and i are hot.":"x-you-and-i-are-hot","tom and amy are hot.":"x-tom-and-amy-are-hot","i'm hot.":"x-im-hot","you're hot.":"x-youre-hot","they're hot.":"x-theyre-hot","we're hot.":"x-were-hot","are you hot?":"x-are-you-hot-q","are they hot?":"x-are-they-hot-q","he is a boy.":"x-he-is-a-boy","he's a boy.":"x-hes-a-boy","is he a boy?":"x-is-he-a-boy-q","he is a king.":"x-he-is-a-king","he's a king.":"x-hes-a-king","is he a king?":"x-is-he-a-king-q","he is a man.":"x-he-is-a-man","he's a man.":"x-hes-a-man","is he a man?":"x-is-he-a-man-q","she is a girl.":"x-she-is-a-girl","she's a girl.":"x-shes-a-girl","is she a girl?":"x-is-she-a-girl-q","she is a queen.":"x-she-is-a-queen","she's a queen.":"x-shes-a-queen","is she a queen?":"x-is-she-a-queen-q","she is a woman.":"x-she-is-a-woman","she's a woman.":"x-shes-a-woman","is she a woman?":"x-is-she-a-woman-q","this is an eraser.":"x-this-is-an-eraser","this is a marker.":"x-this-is-a-marker","it is a desk.":"x-it-is-a-desk","it is big.":"x-it-is-big","they are big.":"x-they-are-big","tom is a boy.":"x-tom-is-a-boy","amy is a girl.":"x-amy-is-a-girl","what is this?":"x-what-is-this-q","who is he?":"x-who-is-he-q","who is she?":"x-who-is-she-q","yes, it is.":"x-yes-it-is","yes, he is.":"x-yes-he-is","yes, she is.":"x-yes-she-is","yes, i am.":"x-yes-i-am","yes, they are.":"x-yes-they-are","yes, there are.":"x-yes-there-are"};
 })(window.QF);
 
 </script>
@@ -2962,6 +2971,9 @@ window.QF = {};
     // 道虎的英文目前只學到字母 O：先只出 A～O 開頭的單字。之後學到哪裡，把 EN_UPTO 改成那個字母、題組的 rev 加 1 就會自動換新。
     var EN_UPTO = 'o';
     en = en.split('\n').filter(function (line) { return line.charAt(0).toLowerCase() <= EN_UPTO; }).join('\n');
+    // 第 82 版（家長 2026-12-27 給的照片：道虎自己寫、貼在牆上的 20 張單字卡；chair 上面已經有了）：不管開頭字母，全部加進來
+    en += '\neraser | 橡皮擦\nnotebook | 筆記本\npencil | 鉛筆\nruler | 尺\npencil box | 鉛筆盒\nmarker | 馬克筆\ncrayon | 蠟筆\npen | 原子筆\ndesk | 書桌\nbook bag | 書包\nclock | 時鐘\nposter | 海報\nboard | 白板\n' +
+      'thirsty | 口渴\nfull | 吃飽了\nsick | 生病\nhungry | 肚子餓\nangry | 生氣\ntired | 累';
     var order = [['過生日', '🎵 唱生日歌', '🕯️ 吹蠟燭', '🎂 切蛋糕'], ['早上', '🛏️ 起床', '👕 穿衣服', '🏫 上學'], ['去超市', '🛒 進超市', '🍎 挑水果', '💰 付錢'],
       ['煮晚餐', '🥬 買菜', '🍳 炒菜', '🍚 吃飯'], ['下午到晚上', '🎒 放學', '✏️ 寫作業', '😴 睡覺'], ['搭公車', '🚏 等公車', '🚌 搭公車', '🚶 下車'], ['看電影', '🎫 買票', '🎬 看電影', '🚪 離開電影院']];
     var longer = [['👕 穿衣服', '🧺 洗衣服'], ['🧼 洗手', '🛁 洗澡'], ['⚽ 下課', '📖 上課'], ['🙂 擦臉', '🧴 洗頭'], ['🧧 貼春聯', '🖌️ 寫春聯'], ['📷 拍照', '🎨 畫圖']];
@@ -3032,7 +3044,7 @@ window.QF = {};
       { owner: 'deer', drop: demo, set: { id: 'hess-u7-words', name: '何嘉仁 U7：單字（地點與物品）', subject: 'en', kind: 'spell', level: 'new', timeLimit: 35, speak: true, items: QF.parseItems(hessWords, 'spell').items } },
       { owner: 'deer', set: { id: 'hess-u7-grammar', name: '何嘉仁 U7：句型（in／on／at、Is／Does／Do）', subject: 'en', kind: 'choice', level: 'new', timeLimit: 30, items: QF.parseItems(hessGrammar.join('\n'), 'choice').items } },
       { owner: 'deer', set: { id: 'hess-u7-longo', name: '何嘉仁 U7：長母音 o（oa／ow／o_e）', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: QF.parseItems(hessLongO.join('\n'), 'choice').items } },
-      { owner: 'tiger', drop: demo, set: { id: 'g1a-en-words', rev: 3, name: '一上英文：單字（A～O 開頭）', subject: 'en', kind: 'spell', level: 'new', timeLimit: 30, speak: true, items: QF.parseItems(en, 'spell').items } },
+      { owner: 'tiger', drop: demo, set: { id: 'g1a-en-words', rev: 4, name: '一上英文：單字（課本 A～O、文具、教室、感覺）', subject: 'en', kind: 'spell', level: 'new', timeLimit: 30, speak: true, items: QF.parseItems(en, 'spell').items } },
       { owner: 'tiger', set: { id: 'g1a-zhuyin', name: '一上國語：看圖選注音', subject: 'zh', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: QF.parseItems(zy.join('\n'), 'choice').items } },
       { owner: 'tiger', set: { id: 'g1a-poly', name: '一上國語：多音字（看句子選對的音）', subject: 'zh', kind: 'choice', level: 'new', timeLimit: 30, speak: true, quiet: true, items: poly } },
       { owner: 'tiger', set: { id: 'g1a-number', name: '一上數學：數一數、第幾個、接著數', subject: 'math', kind: 'gen', level: 'mastered', timeLimit: 25, speak: true, gen: { ops: ['count', 'nth', 'seq'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
@@ -3074,6 +3086,9 @@ window.QF = {};
     var top = topVer(s);
     if (top < VER) { s.seeded = s.seeded.filter(function (x) { return !/^v\d+$/.test(x); }); s.seeded.push('v' + VER); }
     QF.packs().forEach(function (p) {
+      // 階梯題組（第 82 版）：題目一律用這一版程式裡的，不存進存檔、也不同步（不可列舉的屬性，JSON 不會帶）。
+      // 還沒更新的舊網頁拿到這一組時會看到「沒有題目」而跳過，不會把還沒填好的句型 {a} 直接秀給孩子看
+      if (p.set.steps) s.sets.concat(p.set).forEach(function (x) { if (x.id === p.set.id) { x.steps = p.set.steps; Object.defineProperty(x, 'items', { value: p.set.items, enumerable: false, configurable: true, writable: true }); } });
       if (p.off && s.seeded.indexOf('off:' + p.set.id) < 0) {
         s.seeded.push('off:' + p.set.id);
         s.players.forEach(function (pl) { var k = (pl.sets || []).indexOf(p.set.id); if (k >= 0) pl.sets.splice(k, 1); });
@@ -3678,7 +3693,63 @@ window.QF = {};
   function notYet(st, key) { var r = st[key]; return !!r && r.r > r.w; }
   function itemPart(set, it) { return set.kind === 'spell' ? it.answer : it.prompt; }
   // 扣掉「還沒學到」之後，這個題組還能出的題目／運算
-  function openItems(set, st) { return (set.items || []).filter(function (it) { return !notYet(st, set.id + '|⏳' + itemPart(set, it)); }); }
+  function openItems(set, st) { var top = QF.stepOf(set, st); return (set.items || []).filter(function (it) { return (!top || (it.lv || 1) <= top) && !notYet(st, set.id + '|⏳' + itemPart(set, it)); }); }
+  // ---------- 階梯題組：一階一階開放（第 82 版） ----------
+  // 家長 2026-12-27：「道虎也在練習It is、This is 、There...；He She I They...，可以讓他練習，漸進式變強」「要逐步開放，題庫才不會單調。」
+  // 題組寫了 steps（每一階的名字）、題目寫了 lv（第幾階）的才算。一開始只出第 1 階；這一階練熟了，下一階才打開，前面幾階照熟練格慢慢變少、但還是會回來複習。
+  // 練熟＝下面任一個：(1) 四分之三的題目答對過，而且答對率九成以上（本來就會的很快就過去）；(2) 七成的題目答對過 2 次以上，答對率七成以上；(3) 七成的題目又快又對 2 次（熟練格 2 以上）。
+  // 進度直接從作答紀錄算，不另外存（兩台裝置同步才不會互相蓋掉）；已經出過下一階的題目，就不會再關回去。
+  QF.stepOf = function (set, st) {
+    if (!set.steps) return 0;
+    var lv = {}, n = set.steps.length, k;
+    (set.items || []).forEach(function (it) {
+      var o = lv[it.lv || 1] || (lv[it.lv || 1] = { n: 0, hit: 0, twice: 0, box: 0, r: 0, w: 0 }), x = st[set.id + '|' + it.prompt], b = st[set.id + '|📈' + it.prompt];
+      o.n++;
+      if (x) { o.r += x.r; o.w += x.w; if (x.r) o.hit++; if (x.r > 1) o.twice++; }
+      if (b && b.r - b.w > 1) o.box++;
+    });
+    for (k = 1; k < n; k++) {
+      var a = lv[k], next = lv[k + 1], all = a ? a.r + a.w : 0, acc = all ? a.r / all : 0;
+      if (!a || (next && next.r + next.w)) continue;
+      if (!(a.hit >= a.n * 0.75 && acc >= 0.9 || a.twice >= a.n * 0.7 && acc >= 0.7 || a.box >= a.n * 0.7)) return k;
+    }
+    return n;
+  };
+  // 句子裡的東西每次都換（貓、狗、蘋果…），才不會一直看到同一題；學習紀錄照「句型」記，換了東西還是同一個句型。
+  // [英文, 複數, a／an, 中文, 量詞, 圖]：排前面的先出，越後面的階段用得到越多。最前面是他牆上單字卡的文具，再來是課本的單字和幾個常見的。
+  var ST_N = [['pencil', 'pencils', 'a', '鉛筆', '枝', '✏️'], ['ruler', 'rulers', 'a', '尺', '把', '📏'], ['pen', 'pens', 'a', '原子筆', '枝', '🖊️'], ['notebook', 'notebooks', 'a', '筆記本', '本', '📓'], ['crayon', 'crayons', 'a', '蠟筆', '枝', '🖍️'], ['clock', 'clocks', 'a', '時鐘', '個', '🕒'], ['book bag', 'book bags', 'a', '書包', '個', '🎒'],
+    ['cat', 'cats', 'a', '貓', '隻', '🐱'], ['dog', 'dogs', 'a', '狗', '隻', '🐶'], ['apple', 'apples', 'an', '蘋果', '顆', '🍎'], ['fish', 'fish', 'a', '魚', '隻', '🐟'], ['ball', 'balls', 'a', '球', '顆', '⚽'], ['egg', 'eggs', 'an', '蛋', '顆', '🥚'],
+    ['car', 'cars', 'a', '車子', '台', '🚗'], ['bear', 'bears', 'a', '熊', '隻', '🐻'], ['duck', 'ducks', 'a', '鴨子', '隻', '🦆'], ['lion', 'lions', 'a', '獅子', '隻', '🦁'], ['monkey', 'monkeys', 'a', '猴子', '隻', '🐵'], ['chair', 'chairs', 'a', '椅子', '張', '🪑'],
+    ['hen', 'hens', 'a', '母雞', '隻', '🐔'], ['kite', 'kites', 'a', '風箏', '個', '🪁'], ['orange', 'oranges', 'an', '柳橙', '顆', '🍊'], ['cake', 'cakes', 'a', '蛋糕', '塊', '🍰'], ['key', 'keys', 'a', '鑰匙', '把', '🔑'], ['elephant', 'elephants', 'an', '大象', '隻', '🐘'],
+    ['goat', 'goats', 'a', '山羊', '隻', '🐐'], ['banana', 'bananas', 'a', '香蕉', '根', '🍌'], ['pig', 'pigs', 'a', '豬', '隻', '🐷'], ['bus', 'buses', 'a', '公車', '台', '🚌']];
+  var ST_A = [['hungry', '很餓', '😋'], ['thirsty', '很渴', '🥤'], ['full', '很飽', '🍽️😊'], ['sick', '生病了', '🤒'], ['angry', '很生氣', '😠'], ['tired', '很累', '😴'], ['happy', '很開心', '😀'], ['sad', '很難過', '😢'], ['cold', '很冷', '🥶'], ['hot', '很熱', '🥵']];
+  var ST_M = [['boy', '男生', '👦'], ['king', '國王', '🤴'], ['man', '男人', '👨']], ST_F = [['girl', '女生', '👧'], ['queen', '女王', '👸'], ['woman', '女人', '👩']];
+  var ST_K = ['', '', 'two', 'three', 'four', 'five'], ST_KZ = ['', '一', '兩', '三', '四', '五'];
+  function stepVals(lv) {
+    var n = QF.shuffle(ST_N.slice(0, 10 + 3 * (lv || 1))), a = QF.shuffle(ST_A.slice()), k = QF.shuffle([2, 3, 4, 5]), m = QF.pick(ST_M), f = QF.pick(ST_F), v = {};
+    function rep(e, c) { return new Array(c + 1).join(e); }
+    [0, 1, 2].forEach(function (i) {
+      var x = n[i], t = i || '';      // {a}＝a cat、{n}＝cat、{ns}＝cats、{z}＝一隻貓、{zn}＝貓、{e}＝圖；後面加 1、2＝另外兩種東西（錯誤選項用）
+      v['a' + t] = x[2] + ' ' + x[0]; v['n' + t] = x[0]; v['ns' + t] = x[1]; v['z' + t] = '一' + x[4] + x[3]; v['zn' + t] = x[3]; v['e' + t] = x[5];
+      v['k' + t] = ST_K[k[i]]; v['zk' + t] = ST_KZ[k[i]] + n[0][4] + n[0][3]; v['ek' + t] = rep(n[0][5], k[i]);      // {k}＝three、{zk}＝三隻貓、{ek}＝三隻貓的圖；k1、k2＝另外兩種數量
+      v['adj' + t] = a[i][0]; v['zadj' + t] = a[i][1]; v['face' + t] = a[i][2];
+    });
+    v.art = n[0][2]; v.art2 = v.art === 'a' ? 'an' : 'a'; v.mw = n[0][4];
+    v.m = m[0]; v.zm = m[1]; v.mp = m[2]; v.f = f[0]; v.zf = f[1]; v.fp = f[2];
+    return v;
+  }
+  function stepFill(t, v) { return String(t == null ? '' : t).replace(/\{(\w+)\}/g, function (all, k) { return v[k] == null ? all : v[k]; }); }
+  function stepText(t) { return String(t).replace(/這?\{(z|zk|zn|mw)\}/g, '…').replace(/\{\w+\}/g, '…').replace(/…+/g, '…'); }      // 給家長看的清單：句型裡會換的地方寫成「…」
+  // 圖片選項：一個東西放一張大圖，好幾個就排在同一張卡片上
+  function stepCard(o) {
+    var list = Array.from(o).reduce(function (s, c) { if (c === '\ufe0f' && s.length) s[s.length - 1] += c; else s.push(c); return s; }, []), n = list.length;
+    if (n === 1) return pic(o);
+    var rows = n > 2 ? 2 : 1, cols = Math.ceil(n / rows), size = n > 4 ? 34 : n > 2 ? 44 : 50;
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' + list.map(function (e, i) {
+      var r = Math.floor(i / cols), inRow = r ? n - cols : cols, x = 60 + (i - r * cols - (inRow - 1) / 2) * (size + 3), y = 60 + (r - (rows - 1) / 2) * (size + 8) + size * 0.36;
+      return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + size + '" text-anchor="middle">' + e + '</text>';
+    }).join('') + '</svg>';
+  }
   function openOps(set, st) { return knownOps(set).filter(function (op) { return !notYet(st, set.id + '|⏳#' + op); }); }
   function openCount(set, st) { return set.kind === 'gen' ? openOps(set, st).length : openItems(set, st).length; }
   // 一道題目按下「還沒學到」時要記哪幾筆：自動出題的數學記「這一類運算」，口說題兩個單字都記，其他記這一題
@@ -3898,7 +3969,8 @@ window.QF = {};
     phone: '📱', bread: '🍞', brush: '🖌️', clock: '🕒', cloud: '☁️', crab: '🦀', cry: '😢', crown: '👑', dress: '👗', drink: '🥤', drum: '🥁', flag: '🚩', frog: '🐸',
     glove: '🧤', grass: '🌱', plane: '✈️', plate: '🍽️', prince: '🤴', present: '🎁', tree: '🌳', train: '🚆', truck: '🚚', stop: '🛑', spoon: '🥄', skate: '⛸️', sleep: '😴',
     smile: '😊', snake: '🐍', snow: '❄️', snail: '🐌', swim: '🏊', sweet: '🍬', bat: '🦇', van: '🚐', man: '👨', map: '🗺️', bag: '👜', pig: '🐷', pin: '📌', lip: '👄',
-    pot: '🍲', bug: '🐛', hug: '🤗', run: '🏃', nut: '🥜', pen: '🖊️', bed: '🛏️', sock: '🧦', ring: '💍', sing: '🎤', bee: '🐝', box: '📦', dig: '⛏️'
+    pot: '🍲', bug: '🐛', hug: '🤗', run: '🏃', nut: '🥜', pen: '🖊️', bed: '🛏️', sock: '🧦', ring: '💍', sing: '🎤', bee: '🐝', box: '📦', dig: '⛏️',
+    notebook: '📓', crayon: '🖍️', 'book bag': '🎒', sick: '🤒'      // 第 82 版
   };
   QF.wordPic = function (word) {
     var w = String(word).toLowerCase().trim();
@@ -4160,6 +4232,7 @@ window.QF = {};
     return v;
   };
 
+  function wordy(s) { return /[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(s); }
   function build(set, item, seen, ops) {
     var q = { setId: set.id, subject: set.subject, level: set.level, timeLimit: set.timeLimit || 15, speak: false };
     if (set.kind === 'gen') {
@@ -4173,6 +4246,15 @@ window.QF = {};
       q.type = 'spell'; q.word = item.answer; q.hint = item.hint; q.answers = [item.answer]; q.mask = item.mask;
       q.seen = seen || 0;                               // 這一份用的是第幾批空格（重考時 QF.again 會往下一批換）
       q.slots = makeSlots(item, set.level, seen); q.speak = !!set.speak; q.key = itemKey(set, item);
+    } else if (set.steps && item.full) {      // 階梯題組：先決定這一次用哪些東西，再把整題的空位填好
+      var v = stepVals(item.lv), f = function (t) { return stepFill(t, v); };
+      q.type = 'choice'; q.key = itemKey(set, item); q.prompt = f(item.prompt); q.answers = [f(item.answer)];
+      q.options = QF.shuffle([q.answers[0]].concat(QF.shuffle(item.choices.map(f)).slice(0, 3)));
+      if (item.pic) q.pre = f(item.pic);
+      if (set.speak) q.say = f(item.say || item.prompt);
+      q.full = f(item.full); q.hint = f(item.zh); q.step = item.lv || 1;      // 答完的卡片：完整的句子和中文意思
+      q.label = q.full + '（' + q.hint + '）';
+      if (q.options.every(function (o) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(o); })) { q.optionArt = {}; q.options.forEach(function (o) { q.optionArt[o] = stepCard(o); }); }
     } else {
       q.prompt = item.prompt; q.key = itemKey(set, item);
       if (set.speak) q.say = item.say || item.prompt;   // 還不太認得國字的孩子：出題時把題目念出來
@@ -4181,7 +4263,7 @@ window.QF = {};
       if (set.kind === 'choice') {
         // 沒有自己寫錯誤選項的話，從同題組其他題的答案裡借
         var pool = item.choices && item.choices.length ? item.choices.slice()
-          : set.items.map(function (x) { return x.answer; }).filter(function (a, i, arr) { return a !== item.answer && arr.indexOf(a) === i; });
+          : set.items.map(function (x) { return x.answer; }).filter(function (a, i, arr) { return a !== item.answer && arr.indexOf(a) === i && wordy(a) === wordy(item.answer); });      // 答案是圖就只借圖、是字就只借字（第 82 版）
         q.options = QF.shuffle([q.answers[0]].concat(QF.shuffle(pool).slice(0, isKG(set) ? K_OPTS - 1 : 3)));      // 大班的題組一題三個選項
         if (isKG(set) && q.options.every(function (o) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(o); })) { q.optionArt = {}; q.options.forEach(function (o) { q.optionArt[o] = pic(o); }); }      // 選項都是圖：排成大圖卡
       }
@@ -4378,9 +4460,12 @@ window.QF = {};
     }
     var list = marks ? openItems(set, st) : set.items || [];
     if (!list.length) return 0.05;
+    // 階梯題組（第 82 版）：看「現在這一階」熟不熟，不把前面已經練熟的幾階平均進來，不然新的一階剛打開，整組反而很少出
+    var count = list.length, top = !show && QF.stepOf(set, st), now = top ? list.filter(function (it) { return (it.lv || 1) === top; }) : [];
+    if (now.length) list = now;
     var hard = 0, sum = list.reduce(function (s, it) { var b = boxOf(st, itemKey(set, it), limitMs(player, set)); if (b != null && b < 2) hard++; return s + itemWeight(player, set, it, st, ago, show, gone); }, 0);
     // 題目少的題組打折，但裡面還不熟的題目越多就越不打折（還不熟的要常出）
-    var few = Math.min(1, Math.sqrt(list.length / QF.BOX.size)); few += (1 - few) * hard / list.length;
+    var few = Math.min(1, Math.sqrt(count / QF.BOX.size)); few += (1 - few) * hard / list.length;
     return Math.max(0.05, Math.min(2, sum / list.length / (show ? 0.7 : 1.5) * few));
   }
   // 家長看的：這個題組現在的出題比重（不算「剛出過」的影響）
@@ -4391,7 +4476,7 @@ window.QF = {};
   // 家長看的：{ less: 又快又對、正在減少出現的題目, more: 出過 3 次以上還不熟、會繼續出的題目, gone: 明確在能力以下、不再出的 }
   QF.boxReport = function (player) {
     // 只有一個字或一張圖的題目，補上考的是什麼（拼字、聽音、注音），清單上才分得出來
-    function name(s, it) { var a = String(itemPart(s, it)); return /[？?]/.test(a) || a.length > 14 ? a : s.kind === 'spell' ? a + ' 拼字' : /聽/.test(s.name) ? a + ' 聽音' : /注音/.test(s.name) && !/[\u3105-\u3129]/.test(a) ? a + ' 注音' : a; }
+    function name(s, it) { var a = String(itemPart(s, it)); if (s.steps) return stepText(a); return /[？?]/.test(a) || a.length > 14 ? a : s.kind === 'spell' ? a + ' 拼字' : /聽/.test(s.name) ? a + ' 聽音' : /注音/.test(s.name) && !/[\u3105-\u3129]/.test(a) ? a + ' 注音' : a; }
     var st = QF.state.stats[player.id] || {}, out = { less: [], more: [], gone: [] }, mine = QF.playerSets(player), gone = outgrownOf(player, mine, st, QF.statsBySet(player));
     mine.forEach(function (s) {
       if (s.kind === 'gen') { openOps(s, st).forEach(function (op) { if (gone.ops[s.id + '|' + op]) out.gone.push({ label: (QF.opName ? QF.opName(op) : op) + '（' + s.name + '）' }); }); return; }
@@ -4611,6 +4696,7 @@ window.QF = {};
 
   QF.recordAnswer = function (player, q, ok, ms, ses) {
     var slowAt = QF.slowLimit(player, q);      // 先算門檻（還沒把這一題加進平均）
+    var stSet = q.step ? QF.findSet(q.setId) : null, was = stSet ? QF.stepOf(stSet, QF.state.stats[player.id] || {}) : 0;
     boxMove(player, q, ok, ms <= slowAt * 0.75);      // 「夠快」＝不超過自己平常的 1.5 倍（紀錄還少時：時限的 37%），比「很慢」的門檻再嚴一點
     QF.answerEntries(q, ok, ms).forEach(function (e) { QF.addStat(player, e.key, e.ok ? 1 : 0, e.ok ? 0 : 1, e.ms, e.label); });
     // 自動出題的數學：另外記「這一類運算」對錯各幾題（之後孩子想把這一類標成「還沒學到」時用來檢查）
@@ -4633,6 +4719,7 @@ window.QF = {};
       else if (left > 0) QF.addStat(player, rk, 1, 0, 0, '🔄 輪流複習：' + label);
     }
     if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + (q.tries > 1 ? 6 : 4) }); }      // 第 74 版：隔 3 題再考，又錯就隔 5 題（原本都是隔 2 題）
+    if (stSet) { var now = QF.stepOf(stSet, QF.state.stats[player.id] || {}); if (now > was && QF.toast) QF.toast('🪜 英文句型升級！打開第 ' + now + ' 階：' + stSet.steps[now - 1]); }
     QF.save();
   };
 })(window.QF);
@@ -4851,6 +4938,60 @@ window.QF = {};
         ['eight', 8, '9, 7, 3'], ['nine', 9, '5, 8, 10'], ['ten', 10, '1, 2, 9']]
         .map(function (a) { return '🔊 ' + a[0] + ' 是多少？ | ' + a[1] + ' | ' + a[2] + ' | en:' + a[0]; })));
 
+    // ================= 道虎：英文句型階梯（第 82 版，家長 2026-12-27 指定：It is、This is、There…、He She I They…，漸進式變強、逐步開放） =================
+    // 一階一階開放（規則在 questions.js 的 QF.stepOf）；句子裡的 {…} 每次出題都換成別的東西、人、數量（代號在 stepVals），所以同一個句型不會一直長一樣。
+    // 每一句都有錄音（tools\audio-sentences.ps1 產生清單）；改了句型或加了單字，要重跑一次再重錄。
+    // gap：挖空格選字｜hear：聽句子選圖｜mean：聽句子選中文｜pick：看中文選整句｜who：認人稱｜cut：縮短說法
+    function gap(lv, pic, en, a, bad, zh) { return { lv: lv, pic: pic, prompt: en + '（' + zh + '）', answer: a, choices: bad.split(', '), say: zh + '。空格要選哪一個？', full: en.replace('___', a), zh: zh }; }
+    function hear(lv, en, a, bad, zh) { return { lv: lv, prompt: '🔊 ' + en, answer: a, choices: bad, say: 'en:' + en, full: en, zh: zh }; }
+    function mean(lv, en, a, bad) { return { lv: lv, prompt: '🔊 ' + en + ' 是什麼意思？', answer: a, choices: bad, say: 'en:' + en, full: en, zh: a }; }
+    function pick(lv, zh, a, bad) { return { lv: lv, prompt: '「' + zh + '」英文怎麼說？', answer: a, choices: bad, full: a, zh: zh }; }
+    function who(pic, ask, a, bad, zh) { return { lv: 1, pic: pic, prompt: ask + '，英文是哪一個？', answer: a, choices: bad.split(', '), full: a, zh: zh }; }
+    function cut(a, b, bad, full, zh) { return { lv: 8, prompt: a + ' 可以縮短成哪一個？', answer: b, choices: bad.split(', '), full: full, zh: zh }; }
+    var g1step = [
+      // 1 你、我、他
+      hear(1, 'he', '👦', ['👧', '{e}'], '他（男生）'), hear(1, 'she', '👧', ['👦', '{e}'], '她（女生）'), hear(1, 'it', '{e}', ['👦', '👧'], '它（東西或動物）'), hear(1, 'they', '👦👧', ['👦', '{e}'], '他們（兩個人以上）'),
+      who('👦', '男生的「他」', 'He', 'She, It, They', '他（男生）'), who('👧', '女生的「她」', 'She', 'He, It, They', '她（女生）'), who('{e}', '東西或動物的「它」', 'It', 'He, She, They', '它（東西或動物）'),
+      who('👦👧', '「他們」', 'They', 'He, She, It', '他們'), who('', '「我」', 'I', 'You, He, They', '我'), who('', '「你」', 'You', 'I, She, It', '你'), who('', '「我們」', 'We', 'They, He, You', '我們'),
+      // 2 This is／It is
+      hear(2, 'This is {a}.', '{e}', ['{e1}', '{e2}'], '這是{z}'), hear(2, 'It is {a}.', '{e}', ['{e1}', '{e2}'], '它是{z}'),
+      gap(2, '{e}', '___ is {a}.', 'This', 'He, They, You', '這是{z}'), gap(2, '{e}', '___ is {a}.', 'It', 'They, You, I', '它是{z}'),
+      gap(2, '{e}', 'This ___ {a}.', 'is', 'am, are', '這是{z}'), gap(2, '{e}', 'It ___ {a}.', 'is', 'am, are', '它是{z}'),
+      gap(2, '{e}', 'This is {art} ___.', '{n}', '{n1}, {n2}', '這是{z}'), gap(2, '{e}', 'It is {art} ___.', '{n}', '{n1}, {n2}', '它是{z}'),
+      gap(2, '', 'This is ___ eraser.', 'an', 'a, two', '這是一個橡皮擦'), gap(2, '', 'This is ___ marker.', 'a', 'an, two', '這是一枝馬克筆'), gap(2, '', 'It is ___ desk.', 'a', 'an, two', '它是一張書桌'), gap(2, '', 'This is an ___.', 'eraser', 'marker, poster', '這是一個橡皮擦'),
+      mean(2, 'This is {a}.', '這是{z}', ['這是{z1}', '這是{z2}']), mean(2, 'It is {a}.', '它是{z}', ['它是{z1}', '它是{z2}']),
+      // 3 am、is、are
+      gap(3, '{face}', 'I ___ {adj}.', 'am', 'is, are', '我{zadj}'), gap(3, '{face}', 'You ___ {adj}.', 'are', 'am, is', '你{zadj}'), gap(3, '{face}', 'We ___ {adj}.', 'are', 'am, is', '我們{zadj}'), gap(3, '{face}', 'They ___ {adj}.', 'are', 'am, is', '他們{zadj}'),
+      gap(3, '{mp}', 'He ___ a {m}.', 'is', 'am, are', '他是{zm}'), gap(3, '{fp}', 'She ___ a {f}.', 'is', 'am, are', '她是{zf}'), gap(3, '{mp}', '___ is a {m}.', 'He', 'She, They, You', '他是{zm}'), gap(3, '{fp}', '___ is a {f}.', 'She', 'He, They, I', '她是{zf}'),
+      gap(3, '{face}', '___ am {adj}.', 'I', 'He, They, You', '我{zadj}'), gap(3, '{face}', '___ are {adj}.', 'They', 'He, She, I', '他們{zadj}'),
+      hear(3, 'He is a {m}.', '{mp}', ['{fp}', '{e}'], '他是{zm}'), hear(3, 'She is a {f}.', '{fp}', ['{mp}', '{e}'], '她是{zf}'), mean(3, 'I am {adj}.', '我{zadj}', ['我{zadj1}', '我{zadj2}']),
+      // 4 There is／There are
+      hear(4, 'There is {a}.', '{e}', ['{ek}', '{e1}'], '有{z}'), hear(4, 'There are {k} {ns}.', '{ek}', ['{e}', '{ek2}'], '有{zk}'),
+      gap(4, '{e}', 'There ___ {a}.', 'is', 'are, am', '有{z}'), gap(4, '{ek}', 'There ___ {k} {ns}.', 'are', 'is, am', '有{zk}'), gap(4, '{e}', '___ is {a}.', 'There', 'He, They, We', '有{z}'), gap(4, '{ek}', '___ are {k} {ns}.', 'There', 'He, It, I', '有{zk}'),
+      gap(4, '{ek}', 'There are ___ {ns}.', '{k}', '{k1}, {k2}', '有{zk}'), gap(4, '{ek}', 'There are {k} ___.', '{ns}', '{ns1}, {ns2}', '有{zk}'),
+      mean(4, 'There is {a}.', '有{z}', ['有{z1}', '有{zk}']), mean(4, 'There are {k} {ns}.', '有{zk}', ['有{zk1}', '有{zk2}']),
+      // 5 換成 he、she、it、we、they
+      gap(5, '👨', 'Dad is {adj}. ___ is {adj}.', 'He', 'She, It, They', '爸爸{zadj}，他{zadj}'), gap(5, '👩', 'Mom is {adj}. ___ is {adj}.', 'She', 'He, It, They', '媽媽{zadj}，她{zadj}'),
+      gap(5, '👨👩', 'Mom and Dad are {adj}. ___ are {adj}.', 'They', 'He, She, It', '爸爸媽媽{zadj}，他們{zadj}'), gap(5, '👫', 'You and I are {adj}. ___ are {adj}.', 'We', 'He, She, It', '你和我{zadj}，我們{zadj}'),
+      gap(5, '{e}', 'The {n} is big. ___ is big.', 'It', 'They, I, We', '這{mw}{zn}很大，它很大'), gap(5, '{ek}', 'The {ns} are big. ___ are big.', 'They', 'He, She, It', '這些{zn}很大，它們很大'),
+      gap(5, '👦', 'Tom is a boy. ___ is {adj}.', 'He', 'She, It, They', '湯姆是男生，他{zadj}'), gap(5, '👧', 'Amy is a girl. ___ is {adj}.', 'She', 'He, It, They', '艾咪是女生，她{zadj}'),
+      gap(5, '👦👧', 'Tom and Amy are {adj}. ___ are {adj}.', 'They', 'He, She, It', '湯姆和艾咪{zadj}，他們{zadj}'),
+      // 6 選出整句話、a 和 an
+      pick(6, '這是{z}', 'This is {a}.', ['There is {a}.', 'They are {ns}.', 'He is {a}.']), pick(6, '有{z}', 'There is {a}.', ['This is {a}.', 'They are {ns}.', 'It is {a}.']), pick(6, '有{zk}', 'There are {k} {ns}.', ['There is {a}.', 'This is {a}.', 'They are {ns}.']),
+      pick(6, '他是{zm}', 'He is a {m}.', ['She is a {f}.', 'It is {a}.', 'I am a {m}.']), pick(6, '她是{zf}', 'She is a {f}.', ['He is a {m}.', 'It is {a}.', 'I am a {f}.']),
+      pick(6, '我{zadj}', 'I am {adj}.', ['He is {adj}.', 'They are {adj}.', 'You are {adj}.']), pick(6, '他們{zadj}', 'They are {adj}.', ['I am {adj}.', 'She is {adj}.', 'We are {adj}.']), pick(6, '我們{zadj}', 'We are {adj}.', ['They are {adj}.', 'I am {adj}.', 'You are {adj}.']),
+      gap(6, '{e}', 'This is ___ {n}.', '{art}', '{art2}, two', '這是{z}'),
+      // 7 問一問、答一答
+      gap(7, '{e}', 'Is it {a}? Yes, it ___.', 'is', 'am, are', '它是{z}嗎？對，它是'), gap(7, '{e}', '___ it {a}? Yes, it is.', 'Is', 'Am, Are', '它是{z}嗎？對，它是'),
+      gap(7, '{mp}', 'Is he a {m}? Yes, ___ is.', 'he', 'she, it, they', '他是{zm}嗎？對，他是'), gap(7, '{fp}', 'Is she a {f}? Yes, ___ is.', 'she', 'he, it, they', '她是{zf}嗎？對，她是'),
+      gap(7, '{face}', 'Are you {adj}? Yes, I ___.', 'am', 'is, are', '你{zadj}嗎？對，我{zadj}'), gap(7, '{face}', '___ they {adj}? Yes, they are.', 'Are', 'Is, Am', '他們{zadj}嗎？對，他們{zadj}'),
+      gap(7, '{e}', 'What is this? ___ is {a}.', 'It', 'He, She, They', '這是什麼？它是{z}'), gap(7, '{mp}', 'Who is he? ___ is a {m}.', 'He', 'She, It, They', '他是誰？他是{zm}'), gap(7, '{fp}', 'Who is she? ___ is a {f}.', 'She', 'He, It, They', '她是誰？她是{zf}'),
+      gap(7, '{ek}', 'Are there {k} {ns}? Yes, ___ are.', 'there', 'it, he, she', '有{zk}嗎？對，有'),
+      // 8 縮短的說法
+      cut('I am', 'I\'m', 'He\'s, It\'s, You\'re', 'I\'m {adj}.', '我{zadj}'), cut('It is', 'It\'s', 'I\'m, He\'s, They\'re', 'It\'s {a}.', '它是{z}'), cut('He is', 'He\'s', 'She\'s, It\'s, I\'m', 'He\'s a {m}.', '他是{zm}'), cut('She is', 'She\'s', 'He\'s, It\'s, You\'re', 'She\'s a {f}.', '她是{zf}'),
+      cut('You are', 'You\'re', 'We\'re, They\'re, I\'m', 'You\'re {adj}.', '你{zadj}'), cut('They are', 'They\'re', 'We\'re, You\'re, It\'s', 'They\'re {adj}.', '他們{zadj}'), cut('We are', 'We\'re', 'They\'re, You\'re, I\'m', 'We\'re {adj}.', '我們{zadj}'),
+      hear(8, 'It\'s {a}.', '{e}', ['{e1}', '{e2}'], '它是{z}'), hear(8, 'They\'re {ns}.', '{ek}', ['{e}', '{e1}'], '它們是{zn}'), gap(8, '{e}', '___ {a}.', 'It\'s', 'They\'re, I\'m, We\'re', '它是{z}')
+    ];
     // ================= 英文聽音選擇題（2026-12-25 加的） =================
     // 瀏覽器的語音只會把單一字母念成「字母名稱」（b 念成 bee），念不出單獨的字母音，所以字母音和組合音都是「念一個單字，問開頭或結尾的音」。
     // 道虎（字母學到 O）：答案和錯誤選項都只用 a～o。c 和 k 的音一樣，互相不當錯誤選項；g 和 j 也不放在一起（g 的字母名稱開頭就是 j 的音）。
@@ -4864,7 +5005,11 @@ window.QF = {};
     // 道虎：聽單字、選圖（A～O 開頭的單字：課本的代表單字，加上他在練的單字和幾個常見的字）
     var g1hear = heard('apple=🍎=蘋果, ant=🐜=螞蟻, bear=🐻=熊, banana=🍌=香蕉, ball=⚽=球, cat=🐱=貓, car=🚗=車子, cake=🍰=蛋糕, chair=🪑=椅子, duck=🦆=鴨子, dog=🐶=狗, egg=🥚=蛋, elephant=🐘=大象, ' +
       'fish=🐟=魚, goat=🐐=山羊, grape=🍇=葡萄, hen=🐔=母雞, hippo=🦛=河馬, insect=🐞=昆蟲, jet=✈️=噴射機, jacket=🧥=夾克, kite=🪁=風箏, koala=🐨=無尾熊, key=🔑=鑰匙, ' +
-      'lion=🦁=獅子, lemon=🍋=檸檬, monkey=🐵=猴子, milk=🥛=牛奶, moon=🌙=月亮, nose=👃=鼻子, ox=🐂=公牛, orange=🍊=柳橙, octopus=🐙=章魚');
+      'lion=🦁=獅子, lemon=🍋=檸檬, monkey=🐵=猴子, milk=🥛=牛奶, moon=🌙=月亮, nose=👃=鼻子, ox=🐂=公牛, orange=🍊=柳橙, octopus=🐙=章魚')
+      // 第 82 版：道虎牆上的單字卡。有圖的選圖，沒有合適小圖的（橡皮擦、馬克筆…）選中文意思
+      .concat(heard('pencil=✏️=鉛筆, ruler=📏=尺, pen=🖊️=原子筆, notebook=📓=筆記本, crayon=🖍️=蠟筆, book bag=🎒=書包, clock=🕒=時鐘, sick=🤒=生病, angry=😠=生氣, tired=😴=累, hungry=😋=肚子餓, thirsty=🥤=口渴'))
+      .concat(choice([['eraser', '橡皮擦', '鉛筆, 尺, 蠟筆'], ['marker', '馬克筆', '橡皮擦, 筆記本, 尺'], ['pencil box', '鉛筆盒', '書包, 鉛筆, 筆記本'], ['desk', '書桌', '椅子, 白板, 時鐘'], ['poster', '海報', '書桌, 時鐘, 書包'], ['board', '白板', '椅子, 海報, 書桌'], ['full', '吃飽了', '肚子餓, 口渴, 生病']]
+        .map(function (a) { return a[0] + ' | ' + a[1] + ' | ' + a[2]; })));
     // 欣鹿：聽音選單字。前 20 個是 Here We Go 3 字母拼讀的單字（b／p、d／t、g／c、v／f、z／s），錯誤選項是只差一個音的字；後面是課本單字和數字（sixteen／sixty 這一類）
     var g4pair = pairs(['big=大的: pig, dig, bag', 'pig=豬: big, dig, pin', 'box=盒子: fox, bus, books', 'pen=筆: ten, hen, pin', 'ten=十: pen, hen, tin', 'dot=圓點: hot, pot, dog',
       'duck=鴨子: truck, dog, deck', 'dig=挖: big, pig, dog', 'gum=口香糖: come, gun, mug', 'gap=縫隙: cap, gas, map', 'cap=帽子: gap, cat, cup', 'cut=切: cat, cup, but',
@@ -5424,9 +5569,10 @@ window.QF = {};
       { owner: 'tiger', set: math('g1a-leftright', '一年級補充：認識左右邊（看圖、動手按）', ['lr'], 'practice', 30, 10, true) },
       { owner: 'tiger', set: { id: 'g1a-abc', rev: 4, name: '英語 Hooray 1：字母 Aa～Oo 和單字', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: choice(abc) } },
       { owner: 'tiger', set: { id: 'g1a-en-talk', name: '英語 Hooray 1：聽英文選意思（日常用語、數字 1～10）', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: hooTalk } },
+      { owner: 'tiger', set: { id: 'g1a-en-step', name: '英文句型階梯：he／she／they、This is、It is、There is', subject: 'en', kind: 'choice', level: 'new', timeLimit: 30, speak: true, steps: ['你、我、他', 'This is／It is', 'am、is、are', 'There is／There are', '換成 he、she、it、they', '選出整句話', '問一問、答一答', '縮短的說法'], items: g1step } },
       // 英文聽音選擇題。道虎的兩組 speak＝出題時先用中文把問句念一次
       listen('g1a-en-sound', '英語聽音：聽開頭的音選字母（a～o）', 'tiger', g1sound, '開頭是哪一個字母的音？', { level: 'new', timeLimit: 30, speak: true, mark: 'start' }),
-      listen('g1a-en-hear', '英語聽音：聽單字選圖（A～O 開頭的單字）', 'tiger', g1hear, '聽到的是哪一個？', { timeLimit: 30, speak: true, rev: 2 }),   // rev 2：加 chair（家長指定多練）
+      listen('g1a-en-hear', '英語聽音：聽單字選圖（課本 A～O、文具、教室、感覺）', 'tiger', g1hear, '聽到的是哪一個？', { timeLimit: 30, speak: true, rev: 3 }),   // rev 2：加 chair（家長指定多練）
       listen('g4a-en-pair', '英語聽音：聽音選單字（b／p、d／t、g／c、v／f、z／s 和數字）', 'deer', g4pair, '聽到的是哪一個單字？'),
       listen('g4a-en-blend', '英語聽音：開頭的組合音（sh、ch、th、bl、tr、st…）', 'deer', g4blend, '開頭是哪一個組合音？', { level: 'new', mark: 'start' }),
       listen('g4a-en-rime', '英語聽音：結尾的組合音（-at、-ig、-op、-ock…）', 'deer', g4rime, '結尾是哪一個組合音？', { mark: 'end' }),
@@ -6417,6 +6563,8 @@ window.QF = {};
   //   裝飾品＝爆擊倍數再加 decoUp（家長 2026-12-26：「如果是骰到裝飾品則是每骰中獲得，就永久增加0.1的傷害」：×1.1 → ×1.2 → ×1.3…）。
   //   紀錄：'🎁⬆<道具代號>' 的答對欄＝升了幾級。
   QF.GEAR = { atk: 2, freshAtk: 2, def: 1, defCats: ['hat', 'top', 'pants', 'shield'], freshNeed: 2, freshDef: 1, decoCrit: 1.1, up: 1, decoUp: 0.1 };
+  // 這把武器打對方多扣幾滴（還沒算升級）：道具自己寫了 atk 就用它的（練習木劍），沒寫的一律 GEAR.atk
+  QF.weaponAtk = function (it) { return it.atk != null ? it.atk : QF.GEAR.atk; };
   // 這件裝飾品現在的爆擊倍數（lv＝升了幾級）
   QF.decoCrit = function (lv) { return Math.round((QF.GEAR.decoCrit + (lv || 0) * QF.GEAR.decoUp) * 100) / 100; };
   // 第 7 版內容的總開關（家長 2026-12-25 分版：道具攻防加成、每週新套裝都歸第 7 版）。
@@ -6619,7 +6767,8 @@ window.QF = {};
     // ── 配件：武器、盾牌、裝飾品（照這個順序發）
     // 武器的 type 決定出招的動畫（battle.js 的 armed）：sword 劍＝揮舞｜blade 刀＝砍｜axe 斧＝劈砍｜spear 矛＝刺｜bow 弓＝射箭｜staff 魔杖＝發出星星｜hammer 木槌＝敲
     // aim＝出招姿勢時武器轉幾度（預設 68，斜斜往前；弓要立著、矛要打橫往前指）
-    { id: 'wp-wood', cat: 'weapon', type: 'sword', name: '練習木劍', art: { weapon: function () {
+    { id: 'wp-wood', cat: 'weapon', type: 'sword', name: '練習木劍', atk: 1,      // 第 82 版（家長 2026-12-27：「木劍數值只+1」）：一開始就送的，攻擊加成比別的武器少一滴；升級照樣每級再加
+       art: { weapon: function () {
       return P('M-4.5,-8 L-4.5,-52 L0,-63 L4.5,-52 L4.5,-8 Z', '#d2a468') + L('M0,-14 L0,-50', '#b98a52', 2) +
         P('M-11,-11 L11,-11 L11,-5 L-11,-5 Z', '#7a4a2a') + L('M0,-4 L0,11', '#7a4a2a', 6);
     } } },
@@ -6958,10 +7107,11 @@ window.QF = {};
   QF.weaponOf = function (fid) { var w = QF.wearOf(fid); return w && w.weapon ? w.weapon : null; };
   // 道具庫裡的小圖：只畫道具本身，鏡頭對準那一類道具所在的位置
   var VIEW = { hat: '22 -8 164 172', top: '46 126 116 108', pants: '44 186 120 82', weapon: '-34 -80 68 102', shield: '26 144 64 72', back: '0 122 208 144', neck: '62 126 84 66' };
-  QF.itemIcon = function (it) {
+  QF.GIRLS = ['deer', 'cat', 'capybara', 'giraffe', 'mouse', 'pig', 'unicorn'];      // 女生角色（和 fighters.js 有睫毛的那幾個一樣）
+  QF.itemIcon = function (it) {      // 第 82 版：和服分男女款，圖示跟著正在看的那個角色（QF.iconWho）
     var real = QF.ART && QF.ART.icon ? QF.ART.icon(it.id) : '';      // 第 68 版：整顆頭套、忍者頭帶直接用穿在身上的那張圖當圖示，圖示才會和實際一樣
     if (real) return real;
-    var a = it.art, fake = { legW: 16, body: function () { return ''; } }, s = '', view = it.view || VIEW[it.cat];
+    var a = it.art, fake = { legW: 16, icon: true, lash: QF.GIRLS.indexOf(QF.iconWho) >= 0, body: function () { return ''; } }, s = '', view = it.view || VIEW[it.cat];
     if (it.cat === 'deco') view = a.back ? VIEW.back : VIEW.neck;
     if (a.back) s += a.back(fake);
     if (a.legs) s += a.legs(fake);
@@ -7358,7 +7508,7 @@ window.QF = {};
         return;
       }
       if (isNew) out.fresh.push(it);
-      if (cat === 'weapon') out.atk += G.atk + (isNew ? G.freshAtk : 0) + up;
+      if (cat === 'weapon') out.atk += QF.weaponAtk(it) + (isNew ? G.freshAtk : 0) + up;
       if (G.defCats.indexOf(cat) >= 0) out.def += G.def + up;
       if (cat === 'deco') out.crit = QF.decoCrit(lv);
     });
@@ -7368,7 +7518,7 @@ window.QF = {};
   };
   // 第 70 版：夢魘級的魔王帶的道具有多少加成（照道具的基本數值：武器多扣幾滴、盾牌少扣幾滴、裝飾品爆擊幾倍）
   QF.foeGear = function (wear) {
-    var G = QF.GEAR, o = { atk: wear.weapon ? G.atk : 0, def: wear.shield ? G.def : 0, crit: wear.deco ? QF.decoCrit(0) : 1, fresh: [] };
+    var G = QF.GEAR, o = { atk: wear.weapon ? QF.weaponAtk(wear.weapon) : 0, def: wear.shield ? G.def : 0, crit: wear.deco ? QF.decoCrit(0) : 1, fresh: [] };
     o.text = [o.atk ? '⚔+' + o.atk : '', o.def ? '🛡+' + o.def : '', o.crit > 1 ? '💥×' + o.crit : ''].filter(Boolean).join(' ');
     return o;
   };
@@ -7383,11 +7533,11 @@ window.QF = {};
   QF.itemPower = function (it, player) {
     if (!QF.V7) return '';
     var G = QF.GEAR, lv = player ? QF.itemLevel(player, it.id) : 0, up = lv * G.up;
-    return it.cat === 'weapon' ? '⚔+' + (G.atk + up) : G.defCats.indexOf(it.cat) >= 0 ? '🛡+' + (G.def + up) : it.cat === 'deco' ? '💥×' + QF.decoCrit(lv) : '';
+    return it.cat === 'weapon' ? '⚔+' + (QF.weaponAtk(it) + up) : G.defCats.indexOf(it.cat) >= 0 ? '🛡+' + (G.def + up) : it.cat === 'deco' ? '💥×' + QF.decoCrit(lv) : '';
   };
   QF.gearRule = function () {
     var G = QF.GEAR;
-    return '防禦道具（帽子／頭套、衣服、褲子、盾牌）每穿一件，被打時少扣 ' + G.def + ' 滴血；手上拿武器，打對方多扣 ' + G.atk + ' 滴；戴著裝飾品，爆擊（動物型態的每一擊）傷害 ×' + G.decoCrit + '。' +
+    return '防禦道具（帽子／頭套、衣服、褲子、盾牌）每穿一件，被打時少扣 ' + G.def + ' 滴血；手上拿武器，打對方多扣 ' + G.atk + ' 滴（練習木劍 ' + QF.weaponAtk(QF.findItem('wp-wood')) + ' 滴）；戴著裝飾品，爆擊（動物型態的每一擊）傷害 ×' + G.decoCrit + '。' +
       '闖關擲骰子骰到已經有的永久道具，那一件永久升一級（標 ⬆）：武器、防禦道具每一級多 ' + G.up + ' 滴，裝飾品每一級爆擊倍數再 +' + G.decoUp + '。' +
       '「上週拿到的道具」（標 ⭐）這一週特別強：武器再多扣 ' + G.freshAtk + ' 滴（合計 ' + (G.atk + G.freshAtk) + ' 滴）；身上穿著其中任 ' + G.freshNeed + ' 件，再少扣 ' + G.freshDef + ' 滴。每一擊最少還是扣 1 滴';
   };
@@ -7700,6 +7850,7 @@ window.QF = {};
       arm = it.id; armAt = Date.now(); tryOn[it.cat] = it.id; render();
     }
     function render() {
+      QF.iconWho = p.fighter;
       var s = QF.itemStatus(p), d = s.day, wear = p.wear || {}, min = Math.floor(d.ms / 60000), pct = Math.round(d.rate * 100);
       function bar(label, w, ok, text) {
         return h('div.goal' + (ok ? '.ok' : ''), h('span.glabel', { text: label }), h('div.gbar', h('i', { style: 'width:' + Math.max(0, Math.min(100, w)) + '%' })), h('span.gtext', { text: text }));
@@ -7976,11 +8127,20 @@ window.QF = {};
     return o + '35 ' + x + ' ' + y + ')"/>' + o + '-35 ' + x + ' ' + y + ')"/>' + C(x, y, 1.8, '#ffd23f', true);
   }
 
+  // 和服的小花樣：櫻花（五片花瓣）、海浪紋
+  function bloom(x, y, r, col) {
+    var s = '', i, a;
+    for (i = 0; i < 5; i++) { a = Math.PI * (i * 0.4 - 0.5); s += C((x + Math.cos(a) * r * 0.62).toFixed(1), (y + Math.sin(a) * r * 0.62).toFixed(1), r * 0.5, col, true); }
+    return s + C(x, y, r * 0.24, '#f2b632', true);
+  }
+  function wave(x, y) { return L('M' + x + ',' + y + ' q3.5,-6 7,0 q3.5,-6 7,0', '#8fb0de', 1.8); }
+
   // ---------- 套裝：[代號, 名稱, 上架日]（每週一上架一套） ----------
   QF.SETS.push(
     ['astro', '太空人套裝', '2027-01-18'], ['pirate', '海盜套裝', '2027-01-25'], ['lunar', '新年舞獅套裝', '2027-02-01'], ['ninja', '忍者套裝', '2027-02-08'],
     ['fire', '消防員套裝', '2027-02-15'], ['chef', '小廚師套裝', '2027-02-22'], ['diver', '潛水員套裝', '2027-03-01'], ['science', '小科學家套裝', '2027-03-08'],
-    ['straw', '草帽小海賊套裝'], ['lizard', '蜥蜴戰士套裝'], ['angel', '天使套裝'], ['royal', '國王套裝']);      // 這兩套沒有上架日＝一做好就可以挑（家長 2026-12-26 指定要的）
+    ['straw', '草帽小海賊套裝'], ['lizard', '蜥蜴戰士套裝'], ['angel', '天使套裝'], ['royal', '國王套裝'],      // 這幾套沒有上架日＝一做好就可以挑（家長 2026-12-26 指定要的）
+    ['kimono', '日式和服套裝']);      // 第 82 版（家長 2026-12-27：「道具增加一套日式和服套裝(不需要頭部)，分男女款式」）：只有上衣和褲裙兩件，沒有帽子
 
   // ---------- 道具：每套照 帽子→衣服→褲子 ----------
   QF.ITEMS.push(
@@ -8227,7 +8387,26 @@ window.QF = {};
     } } },
     { id: 'pants-lizard', cat: 'pants', set: 'lizard', name: '蜥蜴戰士護腿', art: bottoms('#3f5fd0', '#c9a24a', '#3f5fd0', function (skirt) {
       return skirt ? '' : S('M97,225 L104,214 L111,225 Z', '#f08a3c', 2);
-    }, function (c) { return bands(c, [0.6], '#c9a24a', 4); }) }
+    }, function (c) { return bands(c, [0.6], '#c9a24a', 4); }) },
+
+    // ── 日式和服套裝（第 82 版）：不用帽子，兩件。男生角色＝深藍短羽織＋灰條紋褲裙；女生角色＝緋紅櫻花和服、金色腰帶＋深梅紫褲裙。
+    //    道具只有一種，款式跟著角色換：角色身上是各自畫好的圖（js\art.js 的 OUTFITS），這裡程式畫的看 c.lash（女生角色才有睫毛）；小圖示看 QF.itemIcon 給的 lash
+    { id: 'top-kimono', cat: 'top', set: 'kimono', name: '日式和服', art: { top: function (c) {
+      var g = c && c.lash, red = '#d2354a', navy = '#2c4478', s = '';
+      if (c && c.icon) s = P('M74,142 L52,150 L48,204 L72,208 Z', g ? red : navy) + P('M134,142 L156,150 L160,204 L136,208 Z', g ? red : navy) + (g ? bloom(61, 188, 6, '#ffffff') + bloom(147, 178, 6, '#ffc9dc') : wave(51, 197) + wave(139, 197));      // 寬袖子只畫在圖示上，穿在身上時手臂在別的圖層
+      if (g) return s + P(D.TORSO, red) + bloom(80, 160, 6.5, '#ffc9dc') + bloom(127, 170, 7, '#ffffff') + bloom(84, 180, 5, '#ffffff') +
+        L('M88,143 L108,180', '#ffffff', 6) + L('M120,143 L100,180', OL, 8) + L('M120,143 L100,180', '#ffffff', 5) +      // 左襟在上（看的人眼裡是小寫 y）；反過來是喪服的穿法
+        P('M67,184 L139,184 L139,208 L67,208 Z', '#e8b83a') + L('M68,196 L138,196', '#8fd0a0', 4) + C(104, 196, 4.5, '#ffffff');
+      return s + P(D.TORSO, '#b9c8dc') + L('M90,142 L107,184', '#ffffff', 4.5) + L('M118,142 L100,184', OL, 6.5) + L('M118,142 L100,184', '#ffffff', 4) +
+        P('M70,152 Q70,138 84,138 L90,138 L95,216 L83,216 Q67,216 67,200 Z', navy) + P('M118,138 L122,138 Q136,138 136,152 L139,200 Q139,216 123,216 L113,216 Z', navy) + wave(71, 204) + wave(117, 204) +
+        L('M93,178 Q104,186 115,178', '#ffffff', 3) + C(104, 183, 4, '#ffffff') + L('M103,186 L99,200', '#ffffff', 2.5) + L('M105,186 L109,200', '#ffffff', 2.5);      // 白色的羽織繩結
+    } } },
+    { id: 'pants-kimono', cat: 'pants', set: 'kimono', name: '和服褲裙', art: { pants: function (c) {
+      if (c && c.lash) return P('M66,196 L142,196 L154,246 Q104,257 54,246 Z', '#6b2f5e') + L('M84,206 L76,247', '#4e1f45', 2) + L('M97,206 L95,251', '#4e1f45', 2) + L('M111,206 L113,251', '#4e1f45', 2) + L('M124,206 L132,247', '#4e1f45', 2) +
+        L('M66,200 L142,200', '#8a4579', 5) + bloom(70, 236, 5.5, '#ffc9dc') + bloom(104, 241, 5, '#ffffff') + bloom(137, 234, 5.5, '#ffc9dc');
+      return P('M66,196 L142,196 L152,248 L109,251 L104,220 L99,251 L56,248 Z', '#8d95a6') + [[78, 68], [88, 81], [120, 127], [130, 140]].map(function (p) { return L('M' + p[0] + ',206 L' + p[1] + ',247', '#646c7e', 2); }).join('') +
+        L('M66,201 L142,201', '#ffffff', 5) + L('M104,201 L96,214', '#ffffff', 3.5) + L('M104,201 L112,214', '#ffffff', 3.5);      // 腰上的白帶子打結
+    } } }
   );
   // 第 69 版（家長 2026-12-27：「恐龍裝跟蜥蜴戰士裝的褲子加尾巴」）：道具庫的小圖也畫出尾巴，鏡頭往左拉開一點
   [['pants-dino', '#5fca7b', '#e5484d'], ['pants-lizard', '#3f5fd0', '#c9a24a']].forEach(function (r) {
@@ -9009,9 +9188,9 @@ window.QF = {};
     'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68] },
     'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48] },
     // 水豚（第 57 版）。本人型態的頭寬含連帽（帽子、頭套要罩得住帽兜）；動物型態的頭中心不含頭頂的橘子（戴帽子會蓋住橘子）
-    'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], cb: 0.4, hn: [0.905, 0.44, -40], tl: [0.24, 0.72, 0] },
-    'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], cb: 0.4, hn: [0.93, 0.495, 68], tl: [0.24, 0.72, 0] },
-    'capybara-human-hit': { hd: [0.34, 0.235, 0.41, -12], cb: 0.4, hn: [0.80, 0.41, -48], tl: [0.36, 0.74, -8] },
+    'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], cb: 0.4, hang: [0.8, 0.04], hn: [0.905, 0.44, -40], wl: [0.685, 0.685], tl: [0.24, 0.72, 0] },
+    'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], cb: 0.4, hang: [0.8, 0.04], hn: [0.93, 0.495, 68], wl: [0.695, 0.695], tl: [0.24, 0.72, 0] },
+    'capybara-human-hit': { hd: [0.34, 0.235, 0.41, -12], cb: 0.4, hang: [0.8, 0.04], hn: [0.80, 0.41, -48], wl: [0.775, 0.505], tl: [0.36, 0.74, -8] },
     'capybara-beast-idle': { hd: [0.505, 0.25, 0.33, 0], cb: 0.8, hn: [0.915, 0.40, -40] },
     'capybara-beast-atk': { hd: [0.475, 0.28, 0.35, 0], cb: 0.8, hn: [0.92, 0.415, 68] },
     'capybara-beast-hit': { hd: [0.35, 0.25, 0.35, -12], cb: 0.8, hn: [0.89, 0.41, -48] },
@@ -9091,9 +9270,9 @@ window.QF = {};
     'bear-king-atk': { hd: [0.49, 0.245, 0.33, 3], hn: [0.91, 0.34, 68], wl: [0.665, 0.665], tl: [0.22, 0.70, 0] },
     'bear-king-hit': { hd: [0.34, 0.22, 0.31, -12], hn: [0.81, 0.345, -48], wl: [0.69, 0.54], tl: [0.32, 0.72, -8] },
     // 水豚女生版。動物型態的頭中心不含頭頂的橘子；公主的頭中心不含后冠
-    'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40], tl: [0.27, 0.74, 0] },
-    'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68], tl: [0.23, 0.74, 0] },
-    'capygirl-beast-hit': { hd: [0.37, 0.26, 0.34, -12], hn: [0.90, 0.42, -48], tl: [0.36, 0.75, -8] },
+    'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40], wl: [0.685, 0.685], tl: [0.27, 0.74, 0] },
+    'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68], wl: [0.685, 0.685], tl: [0.23, 0.74, 0] },
+    'capygirl-beast-hit': { hd: [0.37, 0.26, 0.34, -12], hn: [0.90, 0.42, -48], wl: [0.673, 0.522], tl: [0.36, 0.75, -8] },
     'capygirl-king-idle': { hd: [0.53, 0.23, 0.33, 0], hn: [0.90, 0.39, -40] },
     'capygirl-king-atk': { hd: [0.51, 0.25, 0.35, 0], hn: [0.94, 0.34, 68] },
     'capygirl-king-hit': { hd: [0.36, 0.24, 0.33, -10], hn: [0.90, 0.41, -48] },
@@ -9121,11 +9300,12 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
-    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
+    'tiger-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'tiger-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'deer-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'wolf-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
+    'cat-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'capybara-human': ['kimono'], 'capygirl-beast': ['kimono'],      /* 豚妞：其他套裝畫好再加 */
+    'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -9563,31 +9743,31 @@ window.QF = {};
   wing('balloon', '彩色氣球束', '#ff8fc0', { a: 0.894, w: 3.0, down: 0.16, out: 0.95, ay: 0.90 });
   wing('gearring', '黃銅齒輪光環', '#d9a441', { a: 1.000, w: 4.4, down: -0.02, out: 0.12, ay: 0.5, lean: 0.6, fx: { c: '#ffb347', k: '#fff3b0', s: [[0.27, 0.07, 0.07, 'star'], [0.93, 0.27, 0.07, 'star'], [0.07, 0.27, 0.07, 'star'], [0.73, 0.07, 0.07, 'star']] } });
   // ── 第 9 批
-  W('sign', '木製路標牌', 'hammer', 'wood', { a: 0, len: 0.78, heavy: true, ax: 0.50, ay: 0.80, fx: { c: '#ffe08a', g: [0.50, 0.18, 0.22], s: [[0.06, 0.08, 0.035, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.03, 'star']] } });
-  W('flag', '星星旗槍', 'spear', 'star', { a: 0, len: 0.92, heavy: true, ax: 0.20, ay: 0.68, fx: { c: '#ffe066', g: [0.60, 0.18, 0.18], s: [[0.20, 0.01, 0.04], [0.60, 0.16, 0.035, 'star'], [0.95, 0.20, 0.03, 'star']] } });
-  W('book', '魔法書', 'staff', 'page', { a: 0, len: 0.62, ax: 0.50, ay: 0.86, fx: { c: '#b9a6ff', k: '#ffe066', g: [0.50, 0.34, 0.30], orbit: 0.28, s: [[0.50, 0.34, 0.04, 'star'], [0.50, 0.34, 0.03, 'star'], [0.50, 0.34, 0.035, 'star']] } });
-  W('baton', '指揮棒', 'staff', 'music', { a: 0, len: 0.72, ax: 0.50, ay: 0.84, fx: { c: '#ffd23f', k: '#fff6c8', g: [0.50, 0.10, 0.18], orbit: 0.13, s: [[0.50, 0.10, 0.035], [0.50, 0.10, 0.03], [0.50, 0.10, 0.03]] } });
-  H('firering', '火焰環盾', '#ff7a1a', { a: 0, sz: 0.39 });
-  H('water', '水波盾', '#4fb8f0', { a: 0, sz: 0.37 });
-  H('rune', '閃電符文盾', '#6a5acd', { a: 0, sz: 0.38 });
-  H('phase', '月相盾', '#cdbbff', { a: 0, sz: 0.37 });
-  neck('fang', '獠牙項鍊', '#f4ead2', { a: 0, w: 0.85, top: 0.02 });
-  neck('whistle', '哨子', '#4fb8f0', { a: 0, w: 0.62, top: 0.10 });
-  neck('compass', '指南針', '#d9a441', { a: 0, w: 0.62, top: 0.10 });
-  neck('watch', '懷錶', '#ffd23f', { a: 0, w: 0.62, top: 0.10 });
+  W('sign', '木製路標牌', 'hammer', 'wood', { a: 0.507, len: 0.78, heavy: true, ax: 0.49, ay: 0.80, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.22], s: [[0.02, 0.24, 0.035, 'star'], [0.98, 0.08, 0.035, 'star'], [0.48, 0.00, 0.03, 'star']] } });
+  W('flag', '星星旗槍', 'spear', 'star', { a: 0.427, len: 0.92, heavy: true, ax: 0.08, ay: 0.68, fx: { c: '#ffe066', g: [0.08, 0.06, 0.13], s: [[0.08, 0.01, 0.04], [0.48, 0.30, 0.035, 'star'], [0.92, 0.29, 0.03, 'star']] } });
+  W('book', '魔法書', 'staff', 'page', { a: 0.367, len: 0.72, ax: 0.49, ay: 0.80, fx: { c: '#b9a6ff', k: '#ffe066', g: [0.50, 0.18, 0.24], orbit: 0.22, s: [[0.50, 0.18, 0.04, 'star'], [0.50, 0.18, 0.03, 'star'], [0.50, 0.18, 0.035, 'star']] } });
+  W('baton', '指揮棒', 'staff', 'music', { a: 0.200, len: 0.76, ax: 0.36, ay: 0.82, fx: { c: '#ffd23f', k: '#fff6c8', g: [0.50, 0.14, 0.18], orbit: 0.13, s: [[0.50, 0.14, 0.035], [0.50, 0.14, 0.03], [0.50, 0.14, 0.03]] } });
+  H('firering', '火焰環盾', '#ff7a1a', { a: 0.919, sz: 0.40, ay: 0.54 });
+  H('water', '水波盾', '#4fb8f0', { a: 1.000, sz: 0.37 });
+  H('rune', '閃電符文盾', '#6a5acd', { a: 1.000, sz: 0.38 });
+  H('phase', '月相盾', '#cdbbff', { a: 1.000, sz: 0.37 });
+  neck('fang', '獠牙項鍊', '#f4ead2', { a: 0.487, w: 0.72, top: 0.16 });
+  neck('whistle', '哨子', '#ffd23f', { a: 0.494, w: 0.66, top: 0.18 });
+  neck('compass', '指南針', '#d9a441', { a: 0.506, w: 0.66, top: 0.18 });
+  neck('watch', '懷錶', '#ffd23f', { a: 0.477, w: 0.62, top: 0.18 });
   // ── 第 10 批
-  W('sling', '彈弓', 'staff', 'rock', { a: 0, len: 0.58, ax: 0.50, ay: 0.82, fx: { c: '#ffd9a0', g: [0.50, 0.16, 0.16], s: [[0.08, 0.06, 0.035], [0.92, 0.06, 0.035], [0.50, 0.24, 0.03]] } }, 'stone');
-  W('boomerang', '迴力鏢', 'ball', 'wind', { a: 0, len: 0.50, small: true, aim: true, thrown: true, ax: 0.50, ay: 0.85, fx: { c: '#9fe0ff', g: [0.50, 0.40, 0.30], s: [[0.10, 0.10, 0.04], [0.92, 0.16, 0.035], [0.50, 0.60, 0.03]] } });
-  W('crossbow', '玩具十字弓', 'staff', 'wind', { a: 0, len: 0.62, ax: 0.50, ay: 0.82, fx: { c: '#ffe9a8', g: [0.50, 0.04, 0.14], s: [[0.50, 0.00, 0.04], [0.06, 0.18, 0.03], [0.94, 0.18, 0.03]] } }, 'arrow');
-  W('bubble', '泡泡槍', 'staff', 'bubble', { a: 0, len: 0.58, ax: 0.50, ay: 0.80, fx: { c: '#ffc1dc', k: '#bfefff', g: [0.50, 0.06, 0.18], s: [[0.40, 0.00, 0.026, 'ember'], [0.66, 0.05, 0.02, 'ember'], [0.20, 0.10, 0.03]] } }, 'bubble');
-  H('circle', '魔法陣盾', '#7fd6ff', { a: 0, sz: 0.38 });
-  H('tiger', '虎紋盾', '#f7a035', { a: 0, sz: 0.38 });
-  H('wolf', '狼頭盾', '#8a97a8', { a: 0, sz: 0.39 });
-  H('antler', '鹿角盾', '#a8703a', { a: 0, sz: 0.42 });
-  neck('starbadge', '星星徽章', '#ffd23f', { a: 0, w: 0.62, top: 0.10 });
-  neck('sheriff', '警長徽章', '#d9a441', { a: 0, w: 0.62, top: 0.10 });
-  neck('heart', '愛心徽章', '#ff6b9d', { a: 0, w: 0.62, top: 0.10 });
-  neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0, w: 0.62, top: 0.10 });
+  W('sling', '彈弓', 'staff', 'rock', { a: 0.560, len: 0.58, ax: 0.50, ay: 0.78, fx: { c: '#ffd9a0', g: [0.50, 0.16, 0.20], s: [[0.12, 0.04, 0.04], [0.88, 0.04, 0.04], [0.50, 0.44, 0.035]] } }, 'stone');
+  W('boomerang', '迴力鏢', 'ball', 'wind', { a: 0.555, len: 0.50, small: true, aim: true, thrown: true, ax: 0.36, ay: 0.78, fx: { c: '#9fe0ff', g: [0.28, 0.36, 0.26], s: [[0.90, 0.05, 0.04], [0.06, 0.38, 0.035], [0.60, 0.22, 0.03]] } });
+  W('crossbow', '玩具十字弓', 'staff', 'wind', { a: 0.744, len: 0.62, ax: 0.50, ay: 0.84, fx: { c: '#ffe9a8', g: [0.50, 0.08, 0.16], s: [[0.50, 0.01, 0.04], [0.06, 0.34, 0.03], [0.94, 0.34, 0.03]] } }, 'arrow');
+  W('bubble', '泡泡槍', 'staff', 'bubble', { a: 0.495, len: 0.62, ax: 0.77, ay: 0.88, fx: { c: '#ffc1dc', k: '#bfefff', g: [0.28, 0.15, 0.20], s: [[0.44, 0.05, 0.026, 'ember'], [0.20, 0.13, 0.02, 'ember'], [0.42, 0.20, 0.03]] } }, 'bubble');
+  H('circle', '魔法陣盾', '#7fd6ff', { a: 0.992, sz: 0.37 });
+  H('tiger', '虎紋盾', '#f7a035', { a: 1.000, sz: 0.37 });
+  H('wolf', '狼頭盾', '#8a97a8', { a: 0.844, sz: 0.40, ay: 0.48, ax: 0.5 });
+  H('antler', '鹿角盾', '#a8703a', { a: 1.008, sz: 0.38 });
+  neck('starbadge', '星星徽章', '#ffd23f', { a: 0.503, w: 0.70, top: 0.16 });
+  neck('sheriff', '警長徽章', '#d9a441', { a: 0.500, w: 0.70, top: 0.16 });
+  neck('heart', '愛心徽章', '#ff6b9d', { a: 0.503, w: 0.70, top: 0.16 });
+  neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0.503, w: 0.70, top: 0.16 });
   // ── 第 11 批
   W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0, len: 0.76, heavy: true, ax: 0.50, ay: 0.84, fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
   W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0, len: 0.72, ax: 0.50, ay: 0.82, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
@@ -10916,7 +11096,7 @@ window.QF = {};
     }
     // 會動的題目圖（大班加減法）從頭再播一次：換成新的一份，CSS 動畫就會重跑
     function replay(box) { [].forEach.call(box.querySelectorAll('svg.kanim'), function (v) { v.parentNode.replaceChild(v.cloneNode(true), v); }); }
-    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen || !!q.read || !!q.echo; }
+    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen || !!q.read || !!q.echo || !!q.full; }
     // 聽音題的單字卡：把剛才聽到的字寫出來；問的是開頭或結尾的音時，答案那幾個字母標上顏色（ball 的 b、ship 的 sh、cat 的 at）
     function heardWord(q) {
       var w = q.hear, a = String(q.answers[0]).replace(/^-/, '').toLowerCase(), lw = w.toLowerCase();
@@ -10937,11 +11117,18 @@ window.QF = {};
       if (ok && !en) { await wait(other); return; }
       var body, plan = [], head;
       // 第 74 版：熟悉的單字答對了，電腦不念，換他自己念（自己念題、口說題剛剛念過了，卡片停 2 秒就好）
-      var said = voice || !!q.read, self = ok && (voice ? q.words.every(function (w) { return w.stage >= 2; }) : q.read ? q.stage >= 2 : QF.quietStage(res.who, q) > 0);
+      var said = voice || !!q.read, self = ok && (voice ? q.words.every(function (w) { return w.stage >= 2; }) : q.read ? q.stage >= 2 : q.full ? false : QF.quietStage(res.who, q) > 0);
       if (q.read) {
         body = [h('div.wpword', q.pic ? h('span.wppic', { text: q.pic }) : null, h('span.wptext', { style: 'font-size:min(clamp(44px, 9vw, 96px), ' + (105 / Math.max(6, q.word.length)).toFixed(1) + 'vw)', text: q.word }), q.hint ? h('span.wphint', { text: q.hint }) : null)];
         plan = [[0, q.word], [2600, q.word]];
         head = ok ? '✔ 念對了！' : res.notyet ? '📖 沒關係，先學起來：聽電腦念，跟著念一次' : '🔊 聽電腦念，跟著念一次';
+      } else if (q.full) {
+        // 第 82 版 英文句型：完整的句子（剛才空格要填的字用顏色標出來）、圖和中文意思，念給孩子聽；答錯的再慢慢念一次
+        var gap = q.type === 'choice' ? q.prompt.indexOf('___') : -1, fill = String(q.answers[0]), sPic = q.pre || (/[A-Za-z0-9\u3400-\u9fff]/.test(fill) ? '' : fill);
+        var parts = gap >= 0 && q.full.substr(gap, fill.length) === fill ? [q.full.slice(0, gap), h('span.b', { text: fill }), q.full.slice(gap + fill.length)] : [q.full];
+        body = [h('div.wpword', sPic ? h('span.wppic', { text: sPic }) : null, h('span.wptext.sent', parts), q.hint ? h('span.wphint', { text: q.hint }) : null)];
+        plan = ok ? [[0, q.full]] : [[0, q.full], [Math.max(2600, q.full.length * 110), q.full]];
+        head = ok ? '✔ 答對了！聽一次，跟著念' : res.notyet ? '📖 沒關係，先學起來：聽電腦念，跟著念一次' : (res.timeout ? '⏰ 時間到！' : '') + '🔊 看一下完整的句子，跟著念一次';
       } else if (q.echo) {
         // 大班「跟著念」：圖、單字、中文，電腦再念兩次。答錯的話用中文說「這是蘋果」，再請孩子按按鈕（還不認得字，全部用念的）
         body = [h('div.wpword', h('span.wppic', { text: q.pic }), h('span.wptext', { text: q.word }), h('span.wphint', { text: q.hint }))];
@@ -11001,7 +11188,7 @@ window.QF = {};
       try {
         for (;;) {
           el = performance.now() - t0;
-          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.listen || q.read || q.echo) QF.speakThen(plan[step][1], null, true, (q.listen || q.read || q.echo) && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }   // 聽音題的單字卡：第二次放慢念
+          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.listen || q.read || q.echo || q.full) QF.speakThen(plan[step][1], null, true, (q.listen || q.read || q.echo || q.full) && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }   // 聽音題的單字卡：第二次放慢念
           if (ok) {
             if (el >= minMs) break;
             bar.style.width = (100 - el / minMs * 100).toFixed(1) + '%';
@@ -13147,17 +13334,17 @@ window.QF = {};
     document.querySelector('#app .screen').appendChild(shade);
   };
   function askPin(p, ok, show) {
-    var typed = '', dots = h('div.pindots'), note = h('div.msg'), shade;
+    var typed = '', dots = h('div.pindots'), note = h('div.msg'), shade, len = p.check ? p.len : p.pin.length, busy = false;      /* p.check＝這台裝置沒有存密碼，要問後端（第 82 版，net.js 的 guestPin） */
     function draw() {
       dots.textContent = '';
-      for (var i = 0; i < p.pin.length; i++) dots.appendChild(h('i' + (i < typed.length ? '.on' : '')));
+      for (var i = 0; i < len; i++) dots.appendChild(h('i' + (i < typed.length ? '.on' : '')));
     }
     function close() { document.removeEventListener('keydown', onKey, true); shade.remove(); }
     function press(k) {
-      if (k === '⌫') typed = typed.slice(0, -1);
-      else if (typed.length < p.pin.length) typed += k;
+      if (busy) return; if (k === '⌫') typed = typed.slice(0, -1);
+      else if (typed.length < len) typed += k;
       note.textContent = '';
-      if (typed.length === p.pin.length) {
+      if (p.check && typed.length === len) { busy = true; note.textContent = '核對中…'; p.check(typed).then(function (bad) { busy = false; typed = ''; if (!shade.isConnected) return; if (!bad) { close(); QF.sfx('ok'); ok(); return; } note.textContent = bad; QF.sfx('bad'); draw(); }); } else if (typed.length === len) {
         if (typed === p.pin) { close(); QF.sfx('ok'); ok(); return; }
         typed = ''; note.textContent = '密碼不對，再試一次。'; QF.sfx('bad');
       }
@@ -13171,7 +13358,7 @@ window.QF = {};
     var pad = [
       h('div.pinwho', h('div.portrait', { html: QF.fighterSVG(p.fighter, { portrait: true }), style: '--pc:' + QF.FIGHTERS[p.fighter].color }),
         h('h3', { text: '🔒 ' + QF.fighterName(p.fighter) + ' 的密碼' })),
-      h('div.dim', { text: show ? '輸入 ' + p.name + ' 的密碼，才會真的拿這一件。' : '這個角色的學習紀錄和道具是 ' + p.name + ' 的，輸入密碼才能用。' }),
+      h('div.dim', { text: p.check ? '這是家人的本命角色，輸入密碼就可以使用。' : show ? '輸入 ' + p.name + ' 的密碼，才會真的拿這一件。' : '這個角色的學習紀錄和道具是 ' + p.name + ' 的，輸入密碼才能用。' }),
       dots,
       h('div.pinpad', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '取消', '0', '⌫'].map(function (k) {
         return h('button.btn' + (k === '取消' ? '.cancel' : ''), { text: k, onclick: function () { if (k === '取消') close(); else press(k); } });
@@ -13183,7 +13370,7 @@ window.QF = {};
     document.addEventListener('keydown', onKey, true);
     document.querySelector('#app .screen').appendChild(shade);
   }
-  // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
+  QF.askPinBy = askPin;      // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
   QF.TESTER = window.QF_GUEST ? 'none' : 'monkey';      // 訪客版沒有測試角色（道具不會全部開放、也沒有 GM 設置）      // 第 59 版：家長的本命角色從灰狼換成猴子
   QF.testerOf = function (kids) {
     return QF.state.players.filter(function (p) { return p.fighter === QF.TESTER && kids.indexOf(p) < 0; })[0] || null;
@@ -13500,23 +13687,23 @@ window.QF = {};
     function others(not) { return QF.SKIN_IDS.filter(function (id) { return id !== not; }); }
     var last = (st.options.last || {})[mode] || [], l0 = (last[0] || {}).fighter, l1 = (last[1] || {}).fighter;
     var sides = [{ fighter: LEFT.indexOf(l0) >= 0 ? l0 : LEFT[0] }, { fighter: null }];
-    if (mode !== 'pvp') sides[1].fighter = QF.pick(others(sides[0].fighter));          // 電腦：從全部外型裡隨機挑一個
+    sides[1].bank = (last[1] || {}).bank || ''; if (mode !== 'pvp') sides[1].fighter = QF.pick(others(sides[0].fighter));          // 電腦：從全部外型裡隨機挑一個
     else if (QF.SKIN_IDS.indexOf(l1) >= 0) sides[1].fighter = l1;                      // 上次選的（舊版的男生款／女生款代號已經沒有了，就不沿用）
     else sides[1].fighter = LEFT.filter(function (id) { return id !== sides[0].fighter; })[0] || others(sides[0].fighter)[0];   // 預設：另一個孩子
 
-    // 這一邊出哪位玩家的題目；null＝電腦
+    function picked() { return mode === 'pvp' && sides[1].bank ? kids.filter(function (p) { return p.id === sides[1].bank; })[0] || null : null; }      /* 第 82 版（家長 2026-12-27：「雙人對戰時右邊角色也可以選擇難度題庫」）：右邊自己選的那一份題目；沒選＝照角色 */    // 這一邊出哪位玩家的題目；null＝電腦
     function bank(i) {
       if (i === 0) return testing() ? tester : ownerOf(sides[0].fighter) || kids[0];
       if (mode !== 'pvp') return null;
-      return ownerOf(sides[1].fighter) || bank(0);
+      return picked() || ownerOf(sides[1].fighter) || bank(0);
     }
     // 右邊出的是左邊那位的題目（選了其他角色，或兩邊選同一個孩子）→ 右邊當陪玩：學習紀錄只記左邊，免得分析被別人的作答弄亂
-    function guest() { return mode === 'pvp' && bank(1) === bank(0); }
+    function guest() { return mode === 'pvp' && (bank(1) === bank(0) || bank(1) !== ownerOf(sides[1].fighter)); }      /* 第 82 版：右邊自己選了別份題目，也算陪玩 */
 
     function col(i) {
       var sd = sides[i], m = QF.FIGHTERS[sd.fighter], head, player = bank(i), left = i === 0, play = i === 1 && guest();
       var test = player && player === tester, lend = test ? lender() : null, bare = player ? {} : { wear: null };      // bare：電腦的角色不穿本人的道具（第 74 版）
-      if (player) {
+      if (player && !left) {      /* 右邊：選單選要出哪一份題目。第一個選項＝照角色（孩子的本命角色出自己的進度，其他角色和左邊同一份） */ var own = ownerOf(sd.fighter), b0 = bank(0), base = own || (b0 === tester && lender()) || b0; head = lab('右邊出題', sel([['', (own ? '自己的進度' : '和左邊同一份') + '（' + (base.grade || QF.fighterName(base.fighter)) + '）']].concat(kids.filter(function (k) { return k !== base || k.id === sd.bank; }).map(function (k) { return [k.id, QF.bankName(k)]; })), picked() ? sd.bank : '', function (v) { sd.bank = v; msg = ''; render(); })); } else if (player) {
         head = h('div.bankline', { text: (mode === 'pvp' ? (left ? '左邊・' : '右邊・') : '') + '出題：' + (test ? (lend ? QF.bankName(lend) : '測試角色自己勾的題組') + '・測試' : QF.bankName(player)) });
       } else {
         head = lab('電腦對手', sel(CPU_LEVELS, st.options.cpu, function (v) { st.options.cpu = v; QF.save(); render(); }));   // 換強度要重畫：武器類能不能帶上場跟著變
@@ -13534,7 +13721,7 @@ window.QF = {};
           onclick: function () { choose(id); } },
           h('span.fpic', { html: QF.fighterSVG(id, { portrait: true }) }), h('span.keyicon', { text: '🔒' })));
       }
-      function choose(id) { sd.fighter = id; msg = ''; render(); }
+      function choose(id) { sd.fighter = id; if (!left && ownerOf(id)) sd.bank = ''; msg = ''; render(); }      /* 選到孩子的本命角色：題目回到自己的進度，免得上次選的別份題目還留著、作答沒記到 */
       var locked = QF.isLocked(sd.fighter);
       var grid = left
         // 左邊：點角色＝選這個孩子，題目就是他的進度
@@ -13549,13 +13736,13 @@ window.QF = {};
         h('div.ftag', { text: '「' + m.tag + '」' }),
         h('div.ftag', { text: '必殺技：' + m.move }),
         locked ? h('div.msg.sm.lockmsg', { text: '🔒 特殊角色，還沒解鎖：現在只能看、不能出戰。' }) :
-        play ? h('div.msg.sm', { text: (ownerOf(sd.fighter) ? '和左邊選了同一個角色' : '選了其他角色：題目和左邊同一份') + '，右邊算「陪玩」，作答不列入學習紀錄。' }) : null,
+        play ? h('div.msg.sm', { text: (picked() ? '右邊出' + QF.bankName(picked()) : ownerOf(sd.fighter) ? '和左邊選了同一個角色' : '選了其他角色：題目和左邊同一份') + '，右邊算「陪玩」，作答不列入學習紀錄。' }) : null,
         gearNote(sd.fighter, left),
         powNote(left, player),
         left && test ? lab('測試哪一份題目', sel(kids.map(function (k) { return [k.id, QF.bankName(k)]; }).concat([['own', '測試角色自己勾的題組']]), lend ? lend.id : 'own',
           function (v) { st.options.testBank = v; QF.save(); render(); })) : null,
         left && test ? h('div.msg.sm', { text: '🧪 測試角色：作答、時間和道具都記在' + QF.fighterName(tester.fighter) + '自己的紀錄，不會動到孩子的學習紀錄。' }) : null,
-        h('div.dim', { text: left ? '選角色（題目就是這位的學習進度' + (tester ? '；' + QF.fighterName(tester.fighter) + '是家長測試用' : '') + '）' : player ? '選角色：選孩子的本命角色＝出他自己的進度；其他角色＝和左邊同一份題目' : '電腦的角色' }),
+        h('div.dim', { text: left ? '選角色（題目就是這位的學習進度' + (tester ? '；' + QF.fighterName(tester.fighter) + '是家長測試用' : '') + '）' : player ? '選角色：選孩子的本命角色＝出他自己的進度；其他角色＝和左邊同一份題目，也可以在上面換一份' : '電腦的角色' }),
         grid);
     }
     // 第十版 更新6（家長 2026-12-25）：對手電腦在「普通」以下時，武器、盾牌、裝飾品先收起來——左邊的角色身上有這幾類道具才提醒
@@ -13573,7 +13760,7 @@ window.QF = {};
     }
     function go(mic) {
       st.options.last = st.options.last || {};
-      st.options.last[mode] = sides.map(function (s) { return { fighter: s.fighter }; });
+      st.options.last[mode] = sides.map(function (s) { return { fighter: s.fighter, bank: s.bank || '' }; });
       QF.save();
       QF.startBattle({ mode: mode, cpu: st.options.cpu, mic: !!mic,
         sides: sides.map(function (s, i) {
@@ -13591,7 +13778,7 @@ window.QF = {};
       var canVoice = st.options.mic !== 'off' && QF.mic && !QF.mic.blocked() &&
         [0, 1].some(function (i) { var p = asked(i); return p && QF.micUse(p); });
       // 有設角色密碼的玩家：先輸入密碼才開打（剛輸入過、沒換角色、沒有待機太久就不用再輸）
-      QF.needPin([bank(0), bank(1)], function () { var echo = [0, 1].every(function (i) { var p = asked(i); return !p || QF.micUse(p) !== 'voice'; }), pick = echo && QF.echoMic(); if (!canVoice) go(false); else if (pick) go(pick === 'on'); else askMic(go, echo); });
+      QF.needPin([bank(0), guest() ? ownerOf(sides[1].fighter) : bank(1)], function () { var echo = [0, 1].every(function (i) { var p = asked(i); return !p || QF.micUse(p) !== 'voice'; }), pick = echo && QF.echoMic(); if (!canVoice) go(false); else if (pick) go(pick === 'on'); else askMic(go, echo); });
     }
     function render() {
       if (QF.lockGear) QF.lockGear(QF.gearLocked(mode, st.options.cpu));   // 預覽的角色照這一場能不能帶武器類來畫
@@ -13687,7 +13874,7 @@ window.QF = {};
 
   function tabPlayers(body) {
     var st = QF.state, o = st.options;
-    body.appendChild(h('div.dim', { text: '每位玩家是一份學習進度（勾選的題組＋學習紀錄），並有一個本命角色；角色的名字＝玩家名字的最後一個字換成動物（例：王小明 → 王小狼）。題目跟著本命角色走：選角畫面左邊只有孩子（有填年級的玩家）的本命角色，選誰就出誰的進度；雙人對戰的右邊選孩子的本命角色＝出那個孩子自己的進度，選其他角色＝出和左邊同一份題目（算陪玩，作答不列入學習紀錄）。' }));
+    body.appendChild(h('div.dim', { text: '每位玩家是一份學習進度（勾選的題組＋學習紀錄），並有一個本命角色；角色的名字＝玩家名字的最後一個字換成動物（例：王小明 → 王小狼）。題目跟著本命角色走：選角畫面左邊只有孩子（有填年級的玩家）的本命角色，選誰就出誰的進度；雙人對戰的右邊選孩子的本命角色＝出那個孩子自己的進度，選其他角色＝出和左邊同一份題目，也可以在右邊上方的「右邊出題」換成別的年級（都算陪玩，作答不列入學習紀錄）。' }));
     st.players.forEach(function (p) {
       var m = QF.FIGHTERS[p.fighter], prev = h('div.nameprev');
       function showPrev() { prev.textContent = '對戰時的角色名：' + QF.fighterName(p.fighter); }
@@ -13791,7 +13978,7 @@ window.QF = {};
     var st = QF.state, editor = h('div.editor');
     function openEditor() {
       editor.textContent = '';
-      var msg = h('div.msg'), ta, g;
+      var msg = h('div.msg'), ta, g; if (s.steps) { editor.appendChild(h('div.help', { text: '這一組一階一階開放，前一階練熟了，下一階才會出現；句子裡的東西、人和數量每次都會自動換，所以不能在這裡改題目。' + s.steps.map(function (t, i) { return '第 ' + (i + 1) + ' 階：' + t; }).join('；') + '。' + st.players.filter(function (p) { return p.sets.indexOf(s.id) >= 0; }).map(function (p) { return QF.fighterName(p.fighter) + '現在在第 ' + QF.stepOf(s, st.stats[p.id] || {}) + ' 階。'; }).join('') })); return; }
       if (s.kind === 'gen') { g = JSON.parse(JSON.stringify(s.gen)); editor.appendChild(genFields(g)); }
       else {
         // 聽音題組：畫面上顯示的問句是整個題組共用的，可以在這裡改
@@ -13890,7 +14077,7 @@ window.QF = {};
       var rows = list.map(function (x) {
         var voice = x.a.vr + x.a.vw;
         return h('tr.v-' + x.v[0],
-          h('td', { text: x.s.name + (x.on ? '' : '（目前沒勾選）') }),
+          h('td', { text: x.s.name + (x.s.steps ? '（練到第 ' + QF.stepOf(x.s, st.stats[p.id] || {}) + '／' + x.s.steps.length + ' 階）' : '') + (x.on ? '' : '（目前沒勾選）') }),
           h('td', { text: String(x.n) }),
           h('td', { text: x.n ? Math.round(x.a.r / x.n * 100) + '%' : '—' }),
           h('td', { text: x.n ? (x.a.ms / x.n / 1000).toFixed(1) + ' 秒' : '—' }),
@@ -14781,6 +14968,7 @@ window.QF = {};
     var p = pid ? QF.findPlayer(pid) : null;
     if (QF.lockGear) QF.lockGear(false);
     if (!p) { showPick(); return; }
+    QF.iconWho = p.fighter;
     var A = QF.ADV, t = dayNo(), nd = nextDay(p);
     // 隨機抽的限定裝備：昨天以前的先抽好；今天的那一件，等昨天拿到三顆星（或今天已經開打）才揭曉——
     // 昨天還在補星的話先不抽，這樣昨天補到的套裝道具才來得及幫今天「同一套比較容易出現」加分。真的開打時（startStage）一定會抽。
@@ -15541,25 +15729,24 @@ window.QF = {};
     var kids = kidsOf(), pick = kids[0], busy = false;
     var who = h('div.fname', { text: QF.fighterName(pick.fighter) }), note = h('div.msg');
     // 家長 2026-12-26：「開啟房間者，可以選擇開啟固定邀請連結與觀賽者，或是本次開啟房間使用隨機連結，給不熟悉的朋友。」
-    var fixed = true, kindNote = h('div.dim');
-    var kindA = h('button.btn', { text: '🔗 固定連結（可以觀賽）', onclick: function () { fixed = true; paintKind(); } });
-    var kindB = h('button.btn', { text: '🎲 這次用隨機連結', onclick: function () { fixed = false; paintKind(); } });
-    function paintKind() {
-      kindA.classList.toggle('cyan', fixed); kindB.classList.toggle('cyan', !fixed);
-      kindNote.textContent = fixed ? '固定連結：這位玩家每次開房間都是同一條連結，給熟的同學存起來就好。第二個進來的人是挑戰者，之後進來的人都是觀賽者。'
-        : '隨機連結：只有這一次能用，適合給不熟的朋友。只能一個人加入，不能觀賽。';
-    }
-    function go() {
+    // 第 82 版（家長 2026-12-27：「點固定連結或隨機，剪貼簿會直接複製好連結」）：點哪一種就直接開房間，連結同時放進剪貼簿，不用再按「開房間」和「複製」
+    var kindA = h('button.btn.big.cyan', { text: '🔗 固定連結（可以觀賽）', onclick: function () { go(true); } });
+    var kindB = h('button.btn.big', { text: '🎲 這次用隨機連結', onclick: function () { go(false); } });
+    function go(fixed) {
       if (busy) return;
       if (!hostSets(pick).length) { note.textContent = '這位玩家沒有學校進度的題組可以出，請先到「家長設定 → 題庫」看一下。'; return; }
       QF.needPin([pick], function () {
         busy = true; note.textContent = '開房間中…';
-        var fix = fixed ? roomKey(pick) : '';
+        var fix = fixed ? roomKey(pick) : '', give, copied;
+        // 剪貼簿只認「手指剛點下去」的那一刻（iPad 尤其嚴格），所以現在就先跟它要，連結晚一點再給：固定連結馬上就有，隨機連結要等房號
+        if (ownExec() && QF.cloudKey && QF.cloudKey()) copied = copySoon(fix ? Promise.resolve(inviteLink('f' + fix)) : new Promise(function (ok, no) { give = function (code) { if (code) ok(inviteLink(code)); else no(new Error('no room')); }; }));
         rpc(null, { act: 'new', key: QF.cloudKey ? QF.cloudKey() : '', fix: fix, cfg: { v: 1, host: me, watch: fixed } }).then(function (res) {
           busy = false;
-          if (res && res.ok && /^\d{5}$/.test(String(res.code))) { showRoom(pick, String(res.code), !!res.locked, fix); return; }
+          var good = res && res.ok && /^\d{5}$/.test(String(res.code));
+          if (give) give(good && res.locked ? String(res.code) : '');
+          if (good) { showRoom(pick, String(res.code), !!res.locked, fix, copied); return; }
           note.textContent = res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
-        }, function () { busy = false; note.textContent = '連不上雲端，請檢查網路後再試。'; });
+        }, function () { busy = false; if (give) give(''); note.textContent = '連不上雲端，請檢查網路後再試。'; });
       });
     }
     QF.show(h('div.screen.netlobby',
@@ -15572,10 +15759,33 @@ window.QF = {};
         }, true),
         who,
         h('div.dim', { text: '題目出這位玩家勾選的學校題組，作答照常記進他的學習紀錄。' }),
-        h('b', { text: '邀請連結要用哪一種？' }),
-        h('div.netkinds', kindA, kindB), kindNote,
-        h('button.btn.big.pink', { text: '開房間', onclick: go }), note)));
-    paintKind();
+        h('b', { text: '點一種邀請連結，就會開房間並複製好連結' }),
+        h('div.netkinds', kindA, kindB), note,
+        h('div.dim', { text: '🔗 固定連結：這位玩家每次開房間都是同一條，給熟的同學存起來就好。第二個進來的人是挑戰者，之後進來的人都是觀賽者。' }),
+        h('div.dim', { text: '🎲 隨機連結：只有這一次能用，適合給不熟的朋友。只能一個人加入，不能觀賽。' }))));
+  }
+  // 給同學的邀請連結：tok＝'f'＋固定代號，或這一次的房號
+  function inviteLink(tok) { return String(window.QF_PUBLIC_URL || (location.origin + location.pathname)) + '#join=' + encodeURIComponent(ownExec()) + '~' + tok; }
+  // 放進剪貼簿，回傳有沒有成功（Promise）。新的寫法不行（例如包在別的網頁裡）就用舊的方法
+  function copyNow(text) {
+    function old() {
+      var a = h('textarea', { readonly: 'readonly', style: 'position:fixed;left:0;top:0;opacity:0' }), ok = false;
+      a.value = text; document.body.appendChild(a);
+      try { a.focus(); a.select(); a.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) { /* 這台不給複製 */ }
+      a.remove(); return ok;
+    }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { return true; }, old); } catch (e) { /* 改用舊的方法 */ }
+    return Promise.resolve(old());
+  }
+  // p＝晚一點才拿得到的文字
+  function copySoon(p) {
+    function later() { return p.then(copyNow, function () { return false; }); }
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(function (t) { return new Blob([t], { type: 'text/plain' }); }) })]).then(function () { return true; }, later);
+      }
+    } catch (e) { /* 舊的瀏覽器：等拿到文字再複製 */ }
+    return later();
   }
   // 固定邀請連結用的代號：每位玩家一個，第一次用到的時候產生，跟著玩家設定一起存（各台裝置同步之後是同一個）
   function roomKey(p) {
@@ -15591,25 +15801,22 @@ window.QF = {};
 
   // 房間開好了：秀出房號，等人加入。locked＝後端回報「有設通關密語」，這時才給邀請連結
   // fix＝固定邀請連結的代號（有的話連結用它，沒有就用這一次的房號）
-  function showRoom(player, code, locked, fix) {
+  // done＝開房間時已經先複製了（Promise，有沒有成功）
+  function showRoom(player, code, locked, fix, done) {
     var conn = open(code, null, true), handed = false, joins = [], left = {};
-    var exec = ownExec(), pub = String(window.QF_PUBLIC_URL || (location.origin + location.pathname));
+    var exec = ownExec();
     var status = h('div.msg', { text: '⏳ 等同學加入…' }), share;
     if (locked && exec) {
-      var link = pub + '#join=' + encodeURIComponent(exec) + '~' + (fix ? 'f' + fix : code), copied = h('div.dim');
+      var link = inviteLink(fix ? 'f' + fix : code), copied = h('div.msg');
       var box = h('input', { type: 'text', readonly: 'readonly', value: link, onclick: function () { box.select(); } });
       share = [h('b', { text: fix ? '給同學的固定邀請連結（每次開房間都是這一條）' : '給同學的邀請連結（只有這一次能用）' }),
         h('div.netlink', box, h('button.btn', { text: '複製', onclick: function () {
-          function ok() { copied.textContent = '已經複製了，貼給同學就可以。'; }
-          function byHand() {
-            try { box.focus(); box.select(); if (document.execCommand('copy')) { ok(); return; } } catch (e) { /* 這台不給複製 */ }
-            copied.textContent = '這台裝置不能自動複製：請長按上面的連結，自己複製。';
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, byHand); else byHand();
+          copyNow(link).then(function (ok) { copied.textContent = ok ? '✔ 已經複製了，貼給同學就可以。' : '這台裝置不能自動複製：請長按上面的連結，自己複製。'; });
         } })),
         copied,
         h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' +
           (fix ? '第二個進來的人是挑戰者，之後進來的人都是觀賽者；房間沒開的時候，連結進不來。' : '') })];
+      if (done) done.then(function (ok) { copied.textContent = ok ? '✔ 連結已經複製好了，直接貼給同學就可以。' : '這台裝置沒辦法自動複製，請按「複製」。'; });
     } else if (locked) {
       share = h('div.dim', { text: '這個版本的遊戲不知道自己的雲端網址，沒辦法產生給同學的連結；家裡的另一台裝置可以直接輸入房號加入。' });
     } else {
@@ -15658,6 +15865,15 @@ window.QF = {};
     var nameIn = guest ? h('input.passin', { type: 'text', maxlength: 8, autocomplete: 'off', placeholder: '你的暱稱（最多 8 個字）' }) : null;
     var who = h('div.fname', { text: guest ? QF.FIGHTERS[look].animal : QF.fighterName(look) }), note = h('div.msg');
     var btn = h('button.btn.big.pink', { text: '加入', onclick: go }), finding = false;
+    // 第 82 版（家長 2026-12-27：「收到連接的對方可以任選角色」）：家裡的裝置加入時，除了選「誰要上場」（題目、紀錄跟著這位），角色外型也可以任選；訪客本來就可以
+    var skins = guest ? null : h('div.skinpick');
+    function paintSkins() {
+      if (!skins) return;
+      skins.textContent = '';
+      skins.appendChild(h('b', { text: '用哪個角色出場？（可以任選）' }));
+      skins.appendChild(faces(QF.SKIN_IDS, look, function (id) { look = id; who.textContent = QF.fighterName(pick.fighter) + (id === pick.fighter ? '' : '，用「' + QF.FIGHTERS[id].animal + '」出場'); }));
+    }
+    paintSkins();
     invite = null;
 
     function fail(text) {
@@ -15670,8 +15886,10 @@ window.QF = {};
       if (!fixTok && code.length !== 5) { note.textContent = '請輸入 5 位數的房號。'; return; }
       if (guest && !nick) { note.textContent = '請先輸入暱稱。'; return; }
       function inside(c5) {
-        if (guest) enter(c5, { guest: true, name: nick, f: look });
-        else QF.needPin([pick], function () { enter(c5, { player: pick, name: QF.fighterName(pick.fighter), f: pick.fighter }); });
+        var f = look;
+        // 第 82 版（家長 2026-12-27：「若對方是本命玩家輸入密碼就可以使用」）：選到家人的本命角色，要先輸入那位玩家的密碼
+        if (guest) guestPin(c5, f, function () { enter(c5, { guest: true, name: nick, f: f }); });
+        else QF.needPin([pick].concat(QF.state.players.filter(function (p) { return p.fighter === look; })), function () { enter(c5, { player: pick, name: QF.fighterName(pick.fighter), f: look }); });
       }
       if (!fixTok) { inside(code); return; }
       finding = true; btn.disabled = true; note.textContent = '找房間中…';
@@ -15680,6 +15898,24 @@ window.QF = {};
         if (res && res.ok && /^\d{5}$/.test(String(res.code))) { note.textContent = ''; inside(String(res.code)); }
         else note.textContent = '房主現在還沒有開房間。等房主開好之後，再按一次「加入」。';
       }, function () { finding = false; btn.disabled = false; note.textContent = '連不上，請檢查網路後再按一次「加入」。'; });
+    }
+    // 訪客的裝置上沒有密碼，請後端核對（gas\Code.gs 的 roomPin_）。沒設密碼的角色、不是家人的角色直接可以用；核對過的這一頁不用再輸入
+    var passed = {};
+    function guestPin(code, f, then) {
+      if (passed[f] || QF.FIGHTER_IDS.indexOf(f) < 0) { then(); return; }
+      function ask(pin) { return rpc(url, { act: 'pin', code: code, f: f, pin: pin }); }
+      var LOCKED = '密碼錯太多次了，請等 10 分鐘再試，或先選別的角色。';
+      finding = true; btn.disabled = true; note.textContent = '確認角色中…';
+      function idle(text) { finding = false; btn.disabled = false; note.textContent = text || ''; }
+      ask('').then(function (res) {
+        if (res && res.ok) { idle(); passed[f] = true; then(); return; }
+        var why = res && res.why;
+        if (why !== 'need') { idle(why === 'locked' ? LOCKED : why === 'gone' ? '這個房間已經關了。' : '這個角色現在不能用，請先選別的角色。'); return; }
+        idle('這是家人的本命角色，輸入密碼才能用；沒有密碼的話，請選別的角色。');
+        QF.askPinBy({ fighter: f, len: res.n, check: function (pin) {
+          return ask(pin).then(function (r) { return r && r.ok ? '' : r && r.why === 'locked' ? LOCKED : r && r.why === 'pin' ? '密碼不對，再試一次。' : '現在沒辦法核對，請再試一次。'; }, function () { return '連不上，請檢查網路後再試。'; });
+        } }, function () { passed[f] = true; note.textContent = ''; then(); });
+      }, function () { idle('連不上，請檢查網路後再按一次「加入」。'); });
     }
     // 房間已經開打了（或房主選的是別人）：房主有開放觀賽就變成觀賽者，沒有就是滿了
     function lookOn(code, c) {
@@ -15728,11 +15964,11 @@ window.QF = {};
       topbar('🚪 加入房間', function () { if (guest) QF.showTitle(); else showLobby(); }),
       h('div.card.netcard.wide',
         fixTok ? h('b', { text: '🔗 用固定邀請連結進來的：不用輸入房號' }) : [h('b', { text: '房號' }), codeIn],
-        guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: '選一個角色' })] : h('b', { text: '誰要上場？' }),
+        guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: '選一個角色（可以任選；家人的本命角色要輸入密碼）' })] : h('b', { text: '誰要上場？' }),
         guest ? faces(QF.SKIN_IDS, look, function (id) { look = id; who.textContent = QF.FIGHTERS[id].animal; })
               : faces(kids.map(function (p) { return p.fighter; }), look, function (id) {
-                  pick = kids.filter(function (p) { return p.fighter === id; })[0]; look = id; who.textContent = QF.fighterName(id); }, true),
-        who,
+                  pick = kids.filter(function (p) { return p.fighter === id; })[0]; look = id; who.textContent = QF.fighterName(id); paintSkins(); }, true),
+        who, skins,
         h('div.dim', { text: guest ? '題目是學校進度的題目；你在這裡的作答不會被記錄下來。' : '題目照房主那邊的學校題組出，作答照常記進這位玩家的學習紀錄。' }),
         btn, note)),
       function () { if (conn && !handed) conn.api.close(); });      // 觀賽的連線交給對戰畫面了（回主選單時 drop 會關），這裡不用管
