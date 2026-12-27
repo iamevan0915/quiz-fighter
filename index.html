@@ -1286,6 +1286,7 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
 .palkids { display: flex; flex-wrap: wrap; gap: 12px; flex: 1 1 240px; }
 .palkid { display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .palkid .portrait { width: 44px; height: 44px; }
+.askbell { display: inline-block; margin-left: 10px; padding: 3px 12px; border-radius: 999px; background: #ff5b8d; color: #fff; font-size: .72em; font-weight: 800; vertical-align: middle; }
 .palcode { font-size: 34px; font-weight: 900; letter-spacing: .12em; color: #ffd54a; }
 </style>
 </head>
@@ -1490,7 +1491,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(88)';
+  QF.VERSION = '2026.12.28(89)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -14645,7 +14646,7 @@ window.QF = {};
   QF.showSettings = function (tab) { if (window.QF_GUEST) { QF.toast('訪客版沒有家長設定。'); return; }
     tab = tab || 'players';
     var body = h('div.setbody');
-    var HT = QF.homeTabs, tabs = HT ? HT.tabs : [['players', '👤 玩家與規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '💾 備份']]; if (QF.palTab) tabs = tabs.concat([['pals', '👫 好友']]);      /* 家庭帳號版的分頁不一樣（js\home.js）；好友在 js\friends.js */
+    var HT = QF.homeTabs, tabs = HT ? HT.tabs : [['players', '👤 玩家與規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '💾 備份']]; if (QF.palTab) tabs = tabs.concat([['pals', '👫 好友' + (QF.pal && QF.pal.state.asks ? '（' + QF.pal.state.asks + '）' : '')]]);      /* 家庭帳號版的分頁不一樣（js\home.js）；好友在 js\friends.js */
     var map = { players: tabPlayers, rules: tabRules, sets: tabSets, stats: tabStats, backup: tabBackup }; if (HT) Object.keys(HT.map).forEach(function (k) { map[k] = HT.map[k]; }); if (QF.palTab) map.pals = QF.palTab;
     map[tab](body);
     QF.show(h('div.screen.settings',
@@ -17753,6 +17754,7 @@ window.QF = {};
   'use strict';
   if (window.QF_GUEST || typeof QF.cloudCall !== 'function') return;
   var h = QF.h, HOME = !!window.QF_HOME, EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  var DOOR = 'https://zoo-duel.github.io/';      // 給每個家庭的短網址，頁面裡就寫著好友大廳的位址
   var FAST = 12000, BUSY = 40000, LONE = 60000;      // 在主選單、玩到一半、還沒有好友（只看有沒有人想加我們）
   var S = { has: false, asks: 0, friends: [], calls: [], ok: false }, seen = {}, timer = 0, busy = false, lastSt = 0, pop = null, sentKids = '';
 
@@ -17831,7 +17833,14 @@ window.QF = {};
     }
     if (old) { var at = old.querySelector('.palfaces').scrollLeft; if (row) { old.replaceWith(row); row.querySelector('.palfaces').scrollLeft = at; } else old.remove(); }
     else if (row) menu.parentNode.insertBefore(row, menu.parentNode.querySelector('.advrow') || menu);      // 放在角色下面、按鈕上面：不用往下捲就看得到
+    bell(menu);
     ring();
+  }
+  // 有別家想加好友：主選單的「家長設定」按鈕掛一個提示，還沒按接受或不要就一直在（家長 2026-12-28：「有人加我好友會在哪裡跳出通知」）
+  function bell(menu) {
+    var tag = menu.querySelector('.askbell'), n = link() ? S.asks : 0, at = [].filter.call(menu.querySelectorAll('button'), function (b) { return b.textContent.indexOf('家長設定') >= 0; })[0];
+    if (tag) tag.remove();
+    if (n && at) at.appendChild(h('span.askbell', { text: '📨 ' + n + ' 家想加好友' }));
   }
   function shade(kids) { var s = h('div.shade.palpop', h('div.card.pinask', kids)); document.querySelector('#app .screen').appendChild(s); return s; }
   function whoAmI(then) {
@@ -17898,7 +17907,9 @@ window.QF = {};
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') add.click(); });
       var asks = fams(d.asks), friends = fams(d.friends);
       box.textContent = '';
-      if (asks.length) box.appendChild(h('div.card', h('h3', { text: '📨 想加好友的家庭（' + asks.length + '）' }), h('div.dim', { text: '認識的再按接受。接受之後，兩家的孩子就看得到彼此在不在線上，也可以約戰。' }),
+      var on = document.querySelector('#app .tabs .tab.on');
+      if (on) on.textContent = '👫 好友' + (asks.length ? '（' + asks.length + '）' : '');
+      if (asks.length) box.appendChild(h('div.card', h('h3', { text: '📨 想加好友的家庭（' + asks.length + '）' }), h('div.dim', { text: '認識的再按接受。接受之後，兩家的孩子就看得到彼此在不在線上，也可以約戰。還沒決定可以先放著，不會過期，對方也不會收到通知。' }),
         asks.map(function (f) { return h('div.palfam', kidsRow(f.kids), h('button.btn.sm.pink', { text: '接受', onclick: function () { run({ act: 'yes', id: f.id }, this); } }), h('button.btn.sm', { text: '不要', onclick: function () { run({ act: 'no', id: f.id }, this); } })); })));
       box.appendChild(h('div.card', h('h3', { text: '我們家的好友碼' }), h('div.palcode', { text: nice }),
         h('div.frow', h('button.btn.sm', { text: '複製', onclick: function () { QF.copyText(nice).then(function (ok) { said.textContent = ok ? '✔ 複製好了，可以傳給對方家長。' : '這台不能自動複製，請自己抄下來。'; }); } }),
@@ -17915,30 +17926,49 @@ window.QF = {};
     run({ act: 'me' });
   }
 
-  // 自己家的版本：連到好友大廳（家庭帳號版的後端）。只有這一格會把網址和鑰匙記進設定，跟著雲端同步到家裡其他裝置
+  // 好友大廳的位址：每一家都一樣，不用家長填（家長 2026-12-28：「不是每個網址都一樣嗎?」）。家裡的版本打包時就帶著；公開網站那一份不能寫死位址，改成去讀短網址那一頁
+  function lobby() {
+    if (EXEC.test(String(window.QF_LOBBY))) return Promise.resolve(window.QF_LOBBY);
+    return fetch(DOOR, { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.exec(t.replace(/%3A/gi, ':').replace(/%2F/gi, '/'));
+      if (!m) throw new Error('no lobby');
+      return m[0];
+    });
+  }
+  // 自己家的版本：連到好友大廳（家庭帳號版的後端）。只有這裡會把位址和鑰匙記進設定，跟著雲端同步到家裡其他裝置
   function linkCard(body) {
-    var url = h('input', { type: 'text', autocomplete: 'off', placeholder: '貼上家庭帳號的網址' }), fam = h('input.passin.famcode', { type: 'text', maxlength: 8, autocomplete: 'off', autocapitalize: 'characters', placeholder: '例：AB2345' });
-    var pw = h('input.passin', { type: 'password', maxlength: 40, autocomplete: 'off', placeholder: '密碼' }), msg = h('div.msg');
+    function pass(ph) { return h('input.passin', { type: 'password', maxlength: 40, autocomplete: 'off', autocapitalize: 'off', placeholder: ph }); }
+    function see(list) { return QF.ui.check('顯示密碼', false, function (on) { list.forEach(function (x) { x.type = on ? 'text' : 'password'; }); }); }
+    var LOG = { pass: '家庭代號或密碼不對，再試一次。', short: '新密碼要 6 到 40 個字。', same: '新密碼不能和初始密碼一樣。' };
+    var fam = h('input.passin.famcode', { type: 'text', maxlength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: '例：AB2345' }), pw = pass('家庭帳號的密碼'), msg = h('div.msg');
+    var a = pass('新密碼（至少 6 個字）'), b = pass('再輸入一次'), old = '';
+    // 初始密碼只能用一次：在這裡當場改掉就好，不用先跑去別的網頁登入
+    var fresh = h('div', { style: 'display:none' }, h('b', { text: '這是初始密碼，請改成自己的密碼' }), h('div.frow', QF.ui.lab('新密碼', a), QF.ui.lab('再輸入一次', b)), see([a, b]));
     var go = h('button.btn.pink', { text: '連到好友大廳', onclick: function () {
-      var t = url.value, m;
-      try { t = decodeURIComponent(t); } catch (e) { /* 不是編碼過的就照原樣找 */ }
-      m = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.exec(t);
-      var f = fam.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!m) { msg.textContent = '網址不對：要貼「家庭帳號」試算表「設定」頁 B1 的那一整條。'; return; }
-      if (!/^[A-Z]{2}\d{4}$/.test(f)) { msg.textContent = '家庭代號是 2 個英文字母加 4 個數字。'; return; }
-      if (!pw.value.trim()) { msg.textContent = '請輸入密碼。'; return; }
+      var f = fam.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), v = pw.value.trim(), n = a.value.trim(), to = '', req;
+      if (!/^[A-Z]{2}\d{4}$/.test(f)) { msg.textContent = '家庭代號是 2 個英文字母加 4 個數字。'; fam.focus(); return; }
+      if (old) {
+        if (n.length < 6) { msg.textContent = LOG.short; a.focus(); return; }
+        if (n !== b.value.trim()) { msg.textContent = '兩次輸入的不一樣，請再確認。'; b.focus(); return; }
+        req = { op: 'passwd', fam: f, old: old, neu: n };
+      } else {
+        if (!v) { msg.textContent = '請輸入密碼。'; pw.focus(); return; }
+        req = { op: 'login', fam: f, pass: v };
+      }
       go.disabled = true; msg.textContent = '確認中…';
-      QF.net.post(m[0], { op: 'login', fam: f, pass: pw.value.trim() }).then(function (res) {
-        go.disabled = false; pw.value = '';
-        if (res && res.ok && res.must) { msg.textContent = '這還是初始密碼：請先用家庭帳號的網址登入一次，改成自己的密碼，再回來連。'; return; }
-        if (!res || !res.ok || !res.key) { msg.textContent = res && res.why === 'pass' ? '家庭代號或密碼不對，再試一次。' : (WHY[res && res.why] || '現在連不上，請稍後再試。'); return; }
-        QF.state.pal = { url: m[0], fam: f, key: String(res.key) }; QF.save(); sentKids = '';
+      lobby().then(function (x) { to = x; return QF.net.post(to, req); }).then(function (res) {
+        go.disabled = false;
+        if (res && res.ok && res.must) { old = v; fam.disabled = pw.disabled = true; fresh.style.display = ''; go.textContent = '改好密碼並連線'; msg.textContent = ''; a.focus(); return; }
+        if (!res || !res.ok || !res.key) { if (!old) pw.value = ''; msg.textContent = LOG[res && res.why] || WHY[res && res.why] || '現在連不上，請稍後再試。'; return; }
+        QF.state.pal = { url: to, fam: f, key: String(res.key) }; QF.save(); sentKids = '';
         QF.showSettings('pals');
       }, function () { go.disabled = false; msg.textContent = OFFLINE; });
     } });
     body.appendChild(h('div.card', h('h3', { text: '👫 連到好友大廳' }),
-      h('div.dim', { text: '我們家的學習紀錄放在自己的試算表，和給其他家庭用的那一份分開。要和其他家庭互加好友、約戰，請先在「家庭帳號」試算表幫我們家也開一個家庭，再到這裡登入。登入只用來顯示在不在線上和約戰，不會把紀錄、題庫或道具送過去。連過一次，家裡其他裝置同步後就能用。' }),
-      QF.ui.lab('家庭帳號的網址', url), h('div.frow', QF.ui.lab('家庭代號', fam), QF.ui.lab('密碼', pw)), go, msg));
+      h('div.dim', { text: '要和其他家庭加好友、約戰，先用我們家自己的家庭帳號連一次。還沒有的話，到「家庭帳號」試算表按「➕ 新增家庭」，幫我們家開一個。' }),
+      h('div.frow', QF.ui.lab('我們家的家庭代號', fam), QF.ui.lab('這個家庭帳號的密碼', pw)), see([pw]),
+      h('div.dim', { text: '剛開好的填初始密碼（例：abcd-1234 的樣子），已經改過的填新密碼。不是通關密語，也不是孩子的 4 位數密碼。' }), fresh, go, msg,
+      h('div.dim', { text: '連線只用來顯示在不在線上和約戰，不會把我們家的紀錄、題庫或道具送過去。連過一次，家裡其他裝置同步後就能用。' })));
   }
   function unlinkCard() {
     return h('div.card', QF.ui.twice(h('button.btn.sm.danger', { text: '離開好友大廳' }), '離開好友大廳', function () { QF.state.pal = null; QF.save(); S.friends = []; S.calls = []; QF.showSettings('pals'); }),
@@ -17953,7 +17983,7 @@ window.QF = {};
   QF.net.paint = function () { np(); paint(); };      // cloud.js 同步之後重畫主選單
   document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else beat(); });
   setTimeout(beat, 2500);      // 剛打開：等主選單畫好、同步過一次再報到
-  QF.pal = { beat: beat, state: S };      // 測試用
+  QF.pal = { beat: beat, state: S, lobby: lobby };      // 測試用
 })(window.QF);
 
 </script>
