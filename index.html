@@ -1219,6 +1219,14 @@ input.homepin { letter-spacing: .3em; }
 .gradetell p { margin: 0; font-size: 15px; line-height: 1.6; }
 .gradetell p + p { margin-top: 6px; }
 .pinask.homepick { width: min(480px, 94vw); max-height: 94vh; overflow: auto; }
+/* 開通時給家長看的使用重點 */
+.pinask.hometips { width: min(560px, 94vw); max-height: 94vh; overflow: auto; box-sizing: border-box; }
+.hometips ul { list-style: none; margin: 4px 0 6px; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.hometips li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: var(--panel2); }
+.hometips li > span { font-size: 26px; line-height: 1.2; flex: none; }
+.hometips li b { font-size: 17px; line-height: 1.4; }
+.hometips li p { margin: 2px 0 0; font-size: 15px; line-height: 1.55; }
+@media (max-width: 480px) { .pinask.hometips { padding: 10px; gap: 6px; } .hometips ul { gap: 5px; margin: 0; } .hometips li { gap: 8px; padding: 6px 10px; } .hometips li > span { font-size: 22px; } .hometips li b { font-size: 16px; line-height: 1.3; } .hometips li p { margin: 0; line-height: 1.4; } .hometips .btn.big { padding: 8px 26px; font-size: 20px; } }
 .homesets { width: 100%; }
 .homesets summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 6px 0; }
 .homesets details { margin: 8px 0 0 12px; }
@@ -1315,7 +1323,7 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '75', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '80', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1482,7 +1490,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(87)';
+  QF.VERSION = '2026.12.28(88)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -9792,7 +9800,7 @@ window.QF = {};
     'mouse-beast-atk': { hd: [0.60, 0.29, 0.33, 0], hn: [0.93, 0.45, 68], wl: [0.735, 0.735] },
     'mouse-beast-hit': { hd: [0.51, 0.31, 0.34, -12], hn: [0.92, 0.41, -48], wl: [0.81, 0.628] },
     'trex-human-idle': { hd: [0.63, 0.23, 0.36, 0], hn: [0.89, 0.45, -40], wl: [0.68, 0.68] },
-    'trex-human-atk': { hd: [0.73, 0.255, 0.36, 0], hn: [0.84, 0.56, 68], wl: [0.60, 0.765] },
+    'trex-human-atk': { hd: [0.73, 0.255, 0.36, 0], hn: [0.84, 0.56, 68], wl: [0.604, 0.79] },
     'trex-human-hit': { hd: [0.29, 0.255, 0.36, -12], hn: [0.81, 0.395, -48], wl: [0.778, 0.506] },
     'trex-beast-idle': { hd: [0.62, 0.17, 0.31, 0], hn: [0.905, 0.42, -40], fc: [0.70, 0.19, 0.33], sn: [0.71, 0.12, 1.05, 0.40], wl: [0.64, 0.675] },
     'trex-beast-atk': { hd: [0.66, 0.18, 0.31, 0], hn: [0.78, 0.55, 68], fc: [0.69, 0.19, 0.37], sn: [0.71, 0.14, 1.05, 0.50], wl: [0.565, 0.785] },
@@ -9892,19 +9900,19 @@ window.QF = {};
     'gorilla-human-idle': { hd: [0.55, 0.21, 0.37, 0], hn: [0.90, 0.43, -40], wl: [0.68, 0.68] },
     'gorilla-human-atk': { hd: [0.52, 0.22, 0.385, 5], hn: [0.925, 0.415, 68], wl: [0.69, 0.69] },
     'gorilla-human-hit': { hd: [0.32, 0.21, 0.37, -12], hn: [0.82, 0.385, -48], wl: [0.785, 0.51] },
-    'gorilla-beast-idle': { hd: [0.56, 0.205, 0.32, 0], hn: [0.90, 0.41, -40], wl: [0.67, 0.67] },
-    'gorilla-beast-atk': { hd: [0.51, 0.215, 0.335, 3], hn: [0.915, 0.385, 68], wl: [0.675, 0.675] },
-    'gorilla-beast-hit': { hd: [0.33, 0.20, 0.325, -13], hn: [0.79, 0.35, -48], wl: [0.685, 0.545] },
+    'gorilla-beast-idle': { hd: [0.56, 0.205, 0.32, 0], hn: [0.90, 0.41, -40], wl: [0.708, 0.708] },
+    'gorilla-beast-atk': { hd: [0.51, 0.215, 0.335, 3], hn: [0.915, 0.385, 68], wl: [0.736, 0.736] },
+    'gorilla-beast-hit': { hd: [0.33, 0.20, 0.325, -13], hn: [0.79, 0.35, -48], wl: [0.746, 0.598] },
     'gorilla-king-idle': { hd: [0.56, 0.205, 0.32, 0], hn: [0.90, 0.41, -40], wl: [0.67, 0.67] },
     'gorilla-king-atk': { hd: [0.51, 0.215, 0.335, 3], hn: [0.915, 0.385, 68], wl: [0.68, 0.68] },
     'gorilla-king-hit': { hd: [0.33, 0.20, 0.325, -13], hn: [0.79, 0.35, -48], wl: [0.70, 0.53] },
     // 熊。頭圈不含耳朵；本人型態的頭寬含連帽、不含帽頂的熊耳朵；王者型態不含王冠（戴帽子會蓋住王冠）
-    'bear-human-idle': { hd: [0.54, 0.22, 0.395, 0], hn: [0.90, 0.435, -40], wl: [0.70, 0.70] },
-    'bear-human-atk': { hd: [0.50, 0.23, 0.405, 5], hn: [0.925, 0.415, 68], wl: [0.705, 0.705] },
-    'bear-human-hit': { hd: [0.335, 0.225, 0.39, -12], hn: [0.82, 0.385, -48], wl: [0.82, 0.51] },
-    'bear-beast-idle': { hd: [0.525, 0.175, 0.33, 0], hn: [0.90, 0.37, -40], wl: [0.67, 0.67], tl: [0.23, 0.70, 0] },
-    'bear-beast-atk': { hd: [0.49, 0.195, 0.345, 3], hn: [0.915, 0.35, 68], wl: [0.67, 0.67], tl: [0.21, 0.70, 0] },
-    'bear-beast-hit': { hd: [0.335, 0.18, 0.33, -12], hn: [0.80, 0.32, -48], wl: [0.67, 0.53], tl: [0.33, 0.71, -8] },
+    'bear-human-idle': { hd: [0.54, 0.22, 0.395, 0], hn: [0.90, 0.435, -40], wl: [0.724, 0.724] },
+    'bear-human-atk': { hd: [0.50, 0.23, 0.405, 5], hn: [0.925, 0.415, 68], wl: [0.738, 0.738] },
+    'bear-human-hit': { hd: [0.335, 0.225, 0.39, -12], hn: [0.82, 0.385, -48], wl: [0.855, 0.507] },
+    'bear-beast-idle': { hd: [0.525, 0.175, 0.33, 0], hn: [0.90, 0.37, -40], wl: [0.713, 0.713], tl: [0.23, 0.70, 0] },
+    'bear-beast-atk': { hd: [0.49, 0.195, 0.345, 3], hn: [0.915, 0.35, 68], wl: [0.714, 0.714], tl: [0.21, 0.70, 0] },
+    'bear-beast-hit': { hd: [0.335, 0.18, 0.33, -12], hn: [0.80, 0.32, -48], wl: [0.767, 0.56], tl: [0.33, 0.71, -8] },
     // 王者型態的前掌是張開的（idle、atk 看得到掌心），貼武器會蓋在掌心上、不像握住；hn 指在掌心
     'bear-king-idle': { hd: [0.55, 0.24, 0.31, 0], hn: [0.90, 0.42, -40], wl: [0.67, 0.67], tl: [0.25, 0.70, 0] },
     'bear-king-atk': { hd: [0.49, 0.245, 0.33, 3], hn: [0.91, 0.34, 68], wl: [0.665, 0.665], tl: [0.22, 0.70, 0] },
@@ -9950,14 +9958,14 @@ window.QF = {};
     'capybara-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'capygirl-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar'],      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
     // 第 87 版（家長 2026-12-28：「衣服褲子搭配已有的帽子延伸先開發出5套完整的」）：其他動物的 5 套＝運動服、探險家、魔法師、國王、聖誕，畫好一套加一個字
-    'wolfkid-human': ['sport'], 'lion-human': ['sport'], 'lion-beast': ['sport'], 'giraffe-human': ['sport'],
-    'giraffe-beast': ['sport'], 'elephant-human': ['sport'], 'elephant-beast': ['sport'], 'mouse-human': ['sport'],
-    'mouse-beast': ['sport'], 'mantis-human': ['sport'], 'mantis-beast': ['sport'], 'pig-human': ['sport'],
-    'pig-beast': ['sport'], 'bat-human': ['sport'], 'bat-beast': ['sport'], 'weasel-human': ['sport'],
-    'weasel-beast': ['sport'], 'snake-human': ['sport'], 'snake-beast': ['sport'], 'gorilla-human': ['sport'],
-    'gorilla-beast': ['sport'], 'bear-human': ['sport'], 'bear-beast': ['sport'], 'trex-human': ['sport'],
-    'trex-beast': ['sport'], 'croc-human': ['sport'], 'croc-beast': ['sport'], 'shark-human': ['sport'],
-    'shark-beast': ['sport'], 'unicorn-human': ['sport'], 'unicorn-beast': ['sport']
+    'wolfkid-human': ['sport', 'explorer'], 'lion-human': ['sport', 'explorer'], 'lion-beast': ['sport', 'explorer'], 'giraffe-human': ['sport', 'explorer'],
+    'giraffe-beast': ['sport', 'explorer'], 'elephant-human': ['sport', 'explorer'], 'elephant-beast': ['sport', 'explorer'], 'mouse-human': ['sport', 'explorer'],
+    'mouse-beast': ['sport', 'explorer'], 'mantis-human': ['sport', 'explorer'], 'mantis-beast': ['sport', 'explorer'], 'pig-human': ['sport', 'explorer'],
+    'pig-beast': ['sport', 'explorer'], 'bat-human': ['sport', 'explorer'], 'bat-beast': ['sport', 'explorer'], 'weasel-human': ['sport', 'explorer'],
+    'weasel-beast': ['sport', 'explorer'], 'snake-human': ['sport', 'explorer'], 'snake-beast': ['sport', 'explorer'], 'gorilla-human': ['sport', 'explorer'],
+    'gorilla-beast': ['sport', 'explorer'], 'bear-human': ['sport', 'explorer'], 'bear-beast': ['sport', 'explorer'], 'trex-human': ['sport', 'explorer'],
+    'trex-beast': ['sport', 'explorer'], 'croc-human': ['sport', 'explorer'], 'croc-beast': ['sport', 'explorer'], 'shark-human': ['sport', 'explorer'],
+    'shark-beast': ['sport', 'explorer'], 'unicorn-human': ['sport', 'explorer'], 'unicorn-beast': ['sport', 'explorer']
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -16014,6 +16022,7 @@ window.QF = {};
     if (s.options.adapt === false) rules.adapt = false;        // 「依弱點自動配題」被關掉時才寫進去（預設是開）
     if (s.options.accent === 'en-GB') rules.accent = 'en-GB';   // 英文發音改成英式時才寫進去（預設美式）
     if (HOME && s.gone && s.gone.length) rules.gone = s.gone;    // 家庭帳號版：移除的孩子先收著，之後可以找回來
+    if (HOME && s.tips) rules.tips = 1;                        // 家長看過開通時的使用重點了（home.js 的 tips）
     if (!HOME && s.pal !== undefined) rules.pal = s.pal || 0;  // 自己家的版本連到好友大廳（js\friends.js）：家裡每一台一起連；0＝離開了
     return JSON.stringify({ players: s.players, sets: s.sets, seeded: s.seeded || [], rules: rules });
   }
@@ -16119,7 +16128,7 @@ window.QF = {};
   function adopt(c, text, rev, lost) {
     var s = QF.state;
     s.players = c.players; s.sets = c.sets; s.seeded = c.seeded || [];
-    if (HOME) s.gone = (c.rules && c.rules.gone) || []; else if (c.rules && c.rules.pal !== undefined) s.pal = c.rules.pal || null;      /* 沒有這一欄＝舊版程式存的：照這台原本的 */
+    if (HOME) { s.gone = (c.rules && c.rules.gone) || []; if (c.rules && c.rules.tips) s.tips = 1; } else if (c.rules && c.rules.pal !== undefined) s.pal = c.rules.pal || null;      /* 沒有這一欄＝舊版程式存的：照這台原本的 */
     if (c.rules) { if (c.rules.rounds) s.options.rounds = c.rules.rounds; if (c.rules.slow) s.options.slow = c.rules.slow; s.options.adapt = c.rules.adapt !== false; s.options.accent = c.rules.accent === 'en-GB' ? 'en-GB' : 'en-US'; }
     QF.state = QF.normalize(s);
     meta.rev = rev; meta.ch = hash(text); meta.seed = false; incoming = null;
@@ -16477,8 +16486,27 @@ window.QF = {};
     pw.focus();
   }
   var settings = QF.showSettings, title = QF.showTitle;
-  QF.showSettings = function (tab) { gate(function () { settings.call(QF, tab); }); };
+  QF.showSettings = function (tab) { gate(function () { settings.call(QF, tab); if (!QF.state.tips) tips(); }); };
   QF.showTitle = function () { if (inside) lockUp(); return title.apply(QF, arguments); };
+
+  // ---------- 開通時的使用重點 ----------
+  // 家長 2026-12-28：「開通家庭卡時，也會先跳出操作須知重點讓家長閱讀，講重點就好。」
+  // 改完初始密碼進來、還沒按過「我知道了」就會跳出來；按過之後跟著帳號記到雲端（cloud.js 的 rules.tips），換裝置不會再跳。
+  // 第 88 版以前就開通、已經有孩子的家庭，在家長第一次進「家長設定」時補看（孩子在主選單不會看到）
+  function tips() {
+    var ready = GRADES.filter(function (g) { return !LEND[g[0]]; }).map(function (g) { return g[0]; }).join('、'), wait = Object.keys(LEND).length;
+    var ok = h('button.btn.big.pink', { text: '我知道了', onclick: function () { shade.remove(); if (!QF.state.tips) { QF.state.tips = 1; QF.save(); } } });
+    var shade = h('div.shade', h('div.card.pinask.hometips', { role: 'dialog', 'aria-label': '給家長的使用重點' }, h('h3', { text: '📋 開始之前，請家長先看' }),
+      h('ul', [
+        ['👪', '全家共用這一組帳號', '最多 ' + MAX + ' 個孩子，每個孩子的密碼和學習紀錄都分開。'],
+        ['🦄', '一隻動物只能給一個孩子', '同一家裡，被選走的就不能再選。'],
+        ['✍️', '請讓孩子自己作答', '遊戲會照作答找出不熟的題目，多練幾次。別人代答，分析就不準了。'],
+        ['📚', '現有題庫：' + ready, wait ? '其他年級也能選，會先出相近年級的題目。有這個年級的孩子註冊，開發者才會開始建立公版題庫，也歡迎家長提供資料一起開發。' : '選孩子的年級就會自動配好題目。'],
+        ['📤', '想加學校或補習班的進度', '到「⚙ 家長設定」，按孩子旁邊的「📤 上傳題庫」。']
+      ].map(function (t) { return h('li', h('span', { text: t[0], 'aria-hidden': 'true' }), h('div', h('b', { text: t[1] }), h('p', { text: t[2] }))); })), ok));
+    document.querySelector('#app .screen').appendChild(shade);
+    ok.focus({ preventScroll: true });
+  }
 
   // 登入了、還沒有孩子：主選單改成這一頁（screens.js 的 showTitle）
   QF.homeEmpty = function () {
@@ -16487,6 +16515,7 @@ window.QF = {};
       h('div.dim', { text: '每個孩子選一隻自己的角色，之後用自己的 4 位數密碼進去玩。弱點分析、練習時間、道具和闖關進度都分開記。一個家庭最多 ' + MAX + ' 個孩子。' }),
       h('button.btn.big.pink', { text: '➕ 新增孩子', onclick: function () { gate(function () { kidForm(); }); } }),
       h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } }))));
+    if (!QF.state.tips) tips();
   };
 
   // ---------- 新增孩子 ----------
@@ -16674,6 +16703,7 @@ window.QF = {};
   function tabKids(body) {
     var st = QF.state, ui = QF.ui;
     body.appendChild(h('div.dim', { text: '每個孩子一份自己的學習紀錄、道具和闖關進度，都跟著孩子走，換角色也不會不見。' + PRIVACY }));
+    body.appendChild(h('div.frow', h('button.btn.sm', { text: '📋 再看一次使用重點', onclick: tips })));
     st.players.forEach(function (p) {
       body.appendChild(h('div.card',
         h('div.frow',
