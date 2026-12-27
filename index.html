@@ -1055,7 +1055,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(68)';
+  QF.VERSION = '2026.12.27(69)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2726,6 +2726,33 @@ window.QF = {};
       '💧 | ㄕㄨㄟˇ | ㄕㄨㄟˋ, ㄙㄨㄟˇ, ㄕㄨㄟˊ | 水', '🔥 | ㄏㄨㄛˇ | ㄏㄨㄛˊ, ㄏㄨㄛˋ, ㄏㄨㄚˇ | 火', '🌙 | ㄩㄝˋ | ㄩㄝ, ㄧㄝˋ, ㄩㄝˊ | 月', '☀️ | ㄊㄞˋ ㄧㄤˊ | ㄊㄞˊ ㄧㄤˊ, ㄉㄞˋ ㄧㄤˊ, ㄊㄞˋ ㄧㄤˇ | 太陽',
       '🍚 | ㄈㄢˋ | ㄈㄢ, ㄈㄢˇ, ㄏㄢˋ | 飯', '🚗 | ㄔㄜ | ㄔㄜˋ, ㄓㄜ, ㄘㄜ | 車', '📖 | ㄕㄨ | ㄕㄨˋ, ㄙㄨ, ㄕㄨˇ | 書', '🖐️ | ㄕㄡˇ | ㄕㄡˋ, ㄙㄡˇ, ㄕㄡ | 手']
       .map(function (line) { var c = line.split(' | '); return c[0] + ' 的注音是哪一個？ | ' + c[1] + ' | ' + c[2] + ' | ' + c[3] + '，的注音是哪一個？'; });
+    // 多音字（第 69 版，家長 2026-12-27 傳了課本「語文萬花筒」多音字那一頁：「可以加入多音字練習」）：同一個字有兩個音，看句子選對的那一個。
+    //   每一列＝字 | 讀音: 句子; 句子 | 讀音: 句子; 句子 | 另外兩個錯的音。句子裡的 _ 就是那個字（畫面上用【】框起來）。
+    //   念題目時那個字念成「什麼」：照念就等於報答案。孩子聽得懂句子，自己接得出那個字，再選注音。
+    //   讀音 2026-12-27 照教育部國語辭典（萌典）逐詞核對過；錯的音不能剛好是這個字的另一個讀音。
+    var poly = ['長 | ㄔㄤˊ: 大象的鼻子很_; 哥哥最擅_跑步 | ㄓㄤˇ: 小樹_高了; 等我_大，也要跑第一名 | ㄔㄤˇ, ㄓㄤˊ',
+      '樂 | ㄌㄜˋ: 祝你生日快_; 大家玩得好快_ | ㄩㄝˋ: 我喜歡聽音_; 音_課要唱歌 | ㄌㄜˊ, ㄩㄝˊ', '好 | ㄏㄠˇ: 他是我的_朋友; 今天天氣真_ | ㄏㄠˋ: 小貓對紙箱很_奇 | ㄏㄠˊ, ㄏㄠ',
+      '數 | ㄕㄨˋ: 請寫出你最喜歡的_字 | ㄕㄨˇ: 請你_一_，有幾顆蘋果; 我會從一_到一百 | ㄕㄨ, ㄕㄨˊ', '中 | ㄓㄨㄥ: 我坐在爸爸和媽媽_間 | ㄓㄨㄥˋ: 爸爸抽獎，_獎了 | ㄓㄨㄥˇ, ㄗㄨㄥ',
+      '種 | ㄓㄨㄥˋ: 爺爺在院子裡_花; 我們一起去_樹 | ㄓㄨㄥˇ: _子發芽了; 這一_水果很甜 | ㄓㄨㄥ, ㄗㄨㄥˇ', '重 | ㄓㄨㄥˋ: 我的書包好_ | ㄔㄨㄥˊ: 寫錯了，_新寫一次 | ㄔㄨㄥˋ, ㄓㄨㄥˊ',
+      '都 | ㄉㄡ: 大家_來了; 每一題我_會 | ㄉㄨ: 臺北是一個大_市 | ㄉㄡˋ, ㄉㄨˊ', '還 | ㄏㄞˊ: 我_有一顆糖果; 你要喝水_是牛奶 | ㄏㄨㄢˊ: 我去圖書館_書; 借東西要記得_ | ㄏㄞˋ, ㄏㄨㄢˋ',
+      '為 | ㄨㄟˋ: _什麼天空是藍色的 | ㄨㄟˊ: 我以_今天放假 | ㄨㄟ, ㄨㄟˇ', '空 | ㄎㄨㄥ: 小鳥在天_飛 | ㄎㄨㄥˋ: 爸爸有_就陪我玩 | ㄎㄨㄥˇ, ㄍㄨㄥ',
+      '看 | ㄎㄢˋ: 我在房間_書; 你_，有彩虹 | ㄎㄢ: 小狗會幫忙_家 | ㄎㄢˇ, ㄍㄢ', '教 | ㄐㄧㄠ: 老師_我們寫字; 媽媽_我騎腳踏車 | ㄐㄧㄠˋ: 我們在_室上課 | ㄐㄧㄠˇ, ㄑㄧㄠ',
+      '覺 | ㄐㄩㄝˊ: 我_得這個很好吃 | ㄐㄧㄠˋ: 晚上九點要睡_ | ㄐㄩㄝˋ, ㄐㄧㄠˊ', '假 | ㄐㄧㄚˋ: 明天放_，不用上學 | ㄐㄧㄚˇ: 爺爺戴了一副_牙 | ㄐㄧㄚ, ㄐㄧㄚˊ',
+      '倒 | ㄉㄠˇ: 弟弟跌_了 | ㄉㄠˋ: 我幫奶奶_一杯茶 | ㄉㄠ, ㄊㄠˇ', '背 | ㄅㄟ: 我_著書包去上學 | ㄅㄟˋ: 小貓躲在你的_後 | ㄅㄟˇ, ㄅㄟˊ',
+      '少 | ㄕㄠˇ: 盤子裡的餅乾變_了 | ㄕㄠˋ: 那個_年跑得很快 | ㄕㄠ, ㄙㄠˇ', '著 | ㄓㄠˊ: 妹妹睡_了 | ˙ㄓㄜ: 他看_我笑 | ㄓㄠˋ, ㄓㄜˊ',
+      '便 | ㄅㄧㄢˋ: 坐捷運很方_ | ㄆㄧㄢˊ: 這枝鉛筆很_宜 | ㄅㄧㄢˊ, ㄆㄧㄢˋ', '量 | ㄌㄧㄤˊ: 護理師幫我_身高 | ㄌㄧㄤˋ: 西瓜的重_是三公斤 | ㄌㄧㄤˇ, ㄋㄧㄤˊ',
+      '得 | ㄉㄜˊ: 姊姊跑步_第一名 | ˙ㄉㄜ: 兔子跑_很快 | ㄉㄜˋ, ㄊㄜˋ', '行 | ㄒㄧㄥˊ: _人要走斑馬線 | ㄏㄤˊ: 媽媽去銀_領錢 | ㄒㄧㄥ, ㄏㄤ',
+      '相 | ㄒㄧㄤ: 我_信你 | ㄒㄧㄤˋ: 我們一起照_ | ㄒㄧㄤˊ, ㄒㄧㄤˇ', '應 | ㄧㄥ: 過馬路_該看紅綠燈 | ㄧㄥˋ: 媽媽答_帶我去公園 | ㄧㄥˊ, ㄧㄣ',
+      '興 | ㄒㄧㄥˋ: 我今天很高_ | ㄒㄧㄥ: 要去動物園，我好_奮 | ㄒㄧㄥˊ, ㄒㄧㄣ', '正 | ㄓㄥˋ: 刷牙要用_確的方法 | ㄓㄥ: _月初一是新年 | ㄓㄥˇ, ㄔㄥˋ']
+      .reduce(function (all, line) {
+        var c = line.split(' | '), z = [c[1].split(': '), c[2].split(': ')], bad = c[3].split(', ');
+        z.forEach(function (r, i) {
+          r[1].split('; ').forEach(function (s) {
+            all.push({ prompt: s.replace(/_/g, '【' + c[0] + '】') + '。【' + c[0] + '】的注音是哪一個？', answer: r[0], choices: [z[1 - i][0]].concat(bad), say: s.replace(/_/g, '，什麼，').replace(/^，|，$/g, '').replace(/，，/g, '，') + '。框起來的字，念哪一個音？' });
+          });
+        });
+        return all;
+      }, []);
     var demo = ['en-demo', 'math-add', 'math-mul', 'zh-demo'];
 
     // ---- 欣鹿（四年級）：何嘉仁美語 Unit 7「In the Neighborhood」，照課本的學習目標頁 ----
@@ -2754,6 +2781,7 @@ window.QF = {};
       { owner: 'deer', set: { id: 'hess-u7-longo', name: '何嘉仁 U7：長母音 o（oa／ow／o_e）', subject: 'en', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: QF.parseItems(hessLongO.join('\n'), 'choice').items } },
       { owner: 'tiger', drop: demo, set: { id: 'g1a-en-words', rev: 3, name: '一上英文：單字（A～O 開頭）', subject: 'en', kind: 'spell', level: 'new', timeLimit: 30, speak: true, items: QF.parseItems(en, 'spell').items } },
       { owner: 'tiger', set: { id: 'g1a-zhuyin', name: '一上國語：看圖選注音', subject: 'zh', kind: 'choice', level: 'practice', timeLimit: 25, speak: true, items: QF.parseItems(zy.join('\n'), 'choice').items } },
+      { owner: 'tiger', set: { id: 'g1a-poly', name: '一上國語：多音字（看句子選對的音）', subject: 'zh', kind: 'choice', level: 'new', timeLimit: 30, speak: true, quiet: true, items: poly } },
       { owner: 'tiger', set: { id: 'g1a-number', name: '一上數學：數一數、第幾個、接著數', subject: 'math', kind: 'gen', level: 'mastered', timeLimit: 25, speak: true, gen: { ops: ['count', 'nth', 'seq'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-bond', name: '一上數學：分與合、10 以內加減', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 20, speak: true, gen: { ops: ['bond', 'add', 'sub'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-clock', name: '一上數學：看時鐘（整點、半點）', subject: 'math', kind: 'gen', level: 'new', timeLimit: 25, speak: true, gen: { ops: ['clock'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
@@ -6243,7 +6271,7 @@ window.QF = {};
     var skirt = c.body().indexOf(D.SKIRT) >= 0, a = {};
     QF.CATS.forEach(function (x) { a[x[0]] = wear[x[0]] ? wear[x[0]].art : {}; });
     return {
-      back: function () { return a.deco.back ? a.deco.back(c) : ''; },
+      back: function () { return (a.deco.back ? a.deco.back(c) : '') + (a.pants.back ? a.pants.back(c) : ''); },      // 褲子的 back＝尾巴（恐龍褲、蜥蜴戰士護腿）
       legs: function () { return a.pants.legs ? a.pants.legs(c) : ''; },
       body: function () { return (a.pants.pants ? a.pants.pants(c, skirt) : '') + (a.top.top ? a.top.top(c) : '') + (a.deco.neck ? a.deco.neck(c) : ''); },
       shield: function () { return a.shield.shield ? a.shield.shield(c) : ''; },
@@ -7300,6 +7328,12 @@ window.QF = {};
       return E(104, 250, 48, 12, '#ffd766') + C(72, 243, 12, '#ffe58a') + C(94, 238, 14, '#fff0b0') + C(118, 239, 13, '#ffe58a') + C(140, 245, 10, '#ffd766') +
         P('M56,240 Q34,228 18,240 Q34,244 52,254 Z', '#ffe58a') + L('M68,248 q6,-8 12,0 q-3,5 -7,2', '#c98a1a', 2) + L('M108,246 q6,-8 12,0 q-3,5 -7,2', '#c98a1a', 2);
     } } },
+    // 第 69 版（家長 2026-12-27 傳了雷神的圖：「裝飾品多一個這個雷神背後的環」）：雷鼓環＝金色圓環上一圈小鼓，轉在背後（原創造型）。不屬於任何套裝，用兌換券就能挑
+    { id: 'deco-thunder', cat: 'deco', name: '雷鼓環', art: { back: function () {
+      var s = '<circle cx="104" cy="194" r="50" fill="none" stroke="#3a3340" stroke-width="9"/><circle cx="104" cy="194" r="50" fill="none" stroke="#ffd23f" stroke-width="5"/>', k, x, y;
+      for (k = 0; k < 8; k++) { x = Math.round(104 + 50 * Math.sin(k * Math.PI / 4)); y = Math.round(194 - 50 * Math.cos(k * Math.PI / 4)); s += C(x, y, 13, '#c0262d') + C(x, y, 9, '#fff3d6', true) + C(x, y, 3.5, '#2f3e8c', true); }
+      return s;
+    } } },
     // ── 國王套裝（家長 2026-12-27：「套裝多一套國王套裝」，原創造型，一做好就上架）：
     //    鑲紅藍寶石的金皇冠；白毛領（有小黑點）的紅色國王長袍、前襟一道金邊；金邊的深藍國王褲
     { id: 'hat-royal', cat: 'hat', set: 'royal', name: '國王皇冠', art: { head: function () {
@@ -7349,6 +7383,13 @@ window.QF = {};
       return skirt ? '' : S('M97,225 L104,214 L111,225 Z', '#f08a3c', 2);
     }, function (c) { return bands(c, [0.6], '#c9a24a', 4); }) }
   );
+  // 第 69 版（家長 2026-12-27：「恐龍裝跟蜥蜴戰士裝的褲子加尾巴」）：道具庫的小圖也畫出尾巴，鏡頭往左拉開一點
+  [['pants-dino', '#5fca7b', '#e5484d'], ['pants-lizard', '#3f5fd0', '#c9a24a']].forEach(function (r) {
+    var it = QF.findItem(r[0]); it.view = '2 180 162 90';
+    it.art.back = function () {
+      return P('M24,214 L29,202 L38,217 Z', r[2]) + P('M40,217 L48,203 L56,215 Z', r[2]) + P('M58,213 L68,197 L76,207 Z', r[2]) + P('M92,200 C70,214 40,228 10,206 C16,236 58,254 96,226 Z', r[1]);
+    };
+  });
 })(window.QF);
 
 </script>
@@ -7803,11 +7844,11 @@ window.QF = {};
     'wp-saber': { f: 'item-wp-saber', a: 0.254, len: 0.72, heavy: true, ax: 0.52, ay: 0.80, fx: { c: '#cfe8ff', g: [0.45, 0.25, 0.20], s: [[0.30, 0.04, 0.05], [0.70, 0.24, 0.04], [0.36, 0.42, 0.04]] } },
     'wp-spear': { f: 'item-wp-spear', a: 0.208, len: 0.88, heavy: true, ax: 0.50, ay: 0.66, fx: { c: '#ff8a8a', g: [0.50, 0.09, 0.11], s: [[0.50, 0.02, 0.045], [0.15, 0.12, 0.03], [0.85, 0.30, 0.02, 'ember']] } },
     // 2026-12-26 第二批帽子（一張圖四頂，都是平視、看不到帽口內側）：有帽簷的對準「帽身和帽簷交界的中間」，帽簷比頭寬很多（要誇張）
-    'hat-explorer': { f: 'item-hat-explorer', a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
-    'hat-wizard': { f: 'item-hat-wizard', a: 1.271, w: 1.75, up: 0.42, ax: 0.47, ay: 0.80 },
+    'hat-explorer': { f: 'item-hat-explorer2', icon: true, a: 1.708, w: 1.80, up: 0.40, ax: 0.50, ay: 0.74 },
+    'hat-wizard': { f: 'item-hat-wizard2', icon: true, a: 1.271, w: 1.75, up: 0.42, ax: 0.53, ay: 0.80 },
     // 第 45 版（家長 2026-12-26：「斗笠可以大一點遮住眼睛到鼻子附近，有種隱藏俠客的感覺」）：w 1.95 → 2.4、up 0.32 → -0.10，帽緣壓到鼻子附近，只露出嘴巴
     'hat-kungfu': { f: 'item-hat-kungfu', a: 1.759, w: 2.4, up: -0.10, ax: 0.50, ay: 0.84, sc: { tiger: 0.8 } },      // sc＝個別角色再乘幾倍（第 46 版，家長：「道虎的斗笠小一點，其他ok」；道虎的頭本來就大）
-    'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
+    'hat-pirate': { f: 'item-hat-pirate2', icon: true, a: 1.688, w: 1.68, up: 0.30, ax: 0.487, ay: 0.873 },      // 第 69 版（家長 2026-12-27：「海盜帽子好像也錯邊了」）：羽毛改畫在後腦勺那一側（不能直接翻面，骷髏頭標誌會跑到後面）
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
     // 第 68 版（家長 2026-12-27：「為了配對脖子變小頭就會變小，為了頭要變大，脖子就會太大。如何修正?」「如果做得到，簍空感是我比較喜歡的呈現」）：
@@ -7824,8 +7865,8 @@ window.QF = {};
     'hat-lunar': { f: 'item-hood2-lunar', icon: true, a: 0.836, w: 1.90, up: -0.10, ax: 0.58, ay: 0.74, hood: true, face: true, hum: 1.45, lining: '#5a0f12',
       hole: [0.255, 0, 0.248, 0.033, 0.229, 0.061, 0.215, 0.089, 0.192, 0.111, 0.171, 0.131, 0.146, 0.146, 0.12, 0.157, 0.095, 0.165, 0.07, 0.17, 0.046, 0.171, 0.022, 0.171, 0, 0.17, -0.022, 0.165, -0.043, 0.159, -0.063, 0.151, -0.083, 0.143, -0.102, 0.133, -0.121, 0.121, -0.139, 0.107, -0.159, 0.092, -0.177, 0.073, -0.197, 0.053, -0.217, 0.029, -0.236, 0, -0.254, -0.033, -0.269, -0.072, -0.259, -0.107, -0.21, -0.121, -0.174, -0.133, -0.145, -0.145, -0.116, -0.151, -0.095, -0.164, -0.072, -0.174, -0.05, -0.185, -0.026, -0.198, 0, -0.207, 0.029, -0.22, 0.061, -0.229, 0.097, -0.234, 0.136, -0.235, 0.177, -0.231, 0.217, -0.217, 0.249, -0.191, 0.269, -0.155, 0.26, -0.108, 0.257, -0.069, 0.259, -0.034] },
     // 小海賊草帽（家長 指定要草帽海賊套裝 → 原創造型：藍帽帶、貝殼、船錨、海鷗羽毛）、消防頭盔、廚師高帽、靈感燈泡帽
-    'hat-straw': { f: 'item-hat-straw', a: 1.811, w: 1.85, up: 0.40, ax: 0.49, ay: 0.69 },
-    'hat-fire': { f: 'item-hat-fire', a: 1.515, w: 1.55, up: 0.30, ax: 0.47, ay: 0.86 },
+    'hat-straw': { f: 'item-hat-straw2', icon: true, a: 1.811, w: 1.85, up: 0.40, ax: 0.51, ay: 0.69 },
+    'hat-fire': { f: 'item-hat-fire2', icon: true, a: 1.515, w: 1.55, up: 0.30, ax: 0.53, ay: 0.86 },      // 第 69 版：圖左右翻過來（家長 2026-12-27：「消防員的帽子方向戴錯了」）——帽徽朝臉的方向、長帽簷在後腦勺
     'hat-chef': { f: 'item-hat-chef', a: 1.225, w: 1.50, up: 0.18, ax: 0.50, ay: 0.95 },
     // 第 59 版（家長 2026-12-27：「靈感燈泡可以把燈泡懸空一點，然後可以往11點鐘方向斜一點。」）：item-hat-science2＝把原圖的燈泡切下來、往上抬、逆時針轉 30 度再拼回去（原圖 art-src\item-hat-science2.png）
     'hat-science': { f: 'item-hat-science3', a: 0.945, w: 0.70, up: 0.77, ax: 0.97, ay: 0.99 },      // 第 67 版（家長：「燈泡再高一點,偏左一點」）：up 0.62 → 0.77、往左移 0.17 個頭寬
@@ -7936,6 +7977,9 @@ window.QF = {};
     'sh-waffle': { f: 'item-sh-waffle', a: 0.995, sz: 0.36, ax: 0.5, ay: 0.5 },
     // 第 56 版：第六批的 4 件裝飾品
     'deco-cloud': { cloud: true },      // 筋斗雲：程式畫的，沒有圖檔
+    // 第 69 版 雷鼓環（雷神背後那一圈鼓）：圓環的中心對在後頸，鼓從頭和肩膀後面露出來；四個方向輪流閃小閃電（fx 的 bolt）
+    'deco-thunder': { f: 'item-deco-thunder', icon: true, a: 0.997, w: 4.4, down: -0.02, out: 0.12, ax: 0.5, ay: 0.5, back: true, lean: 0.6,
+      fx: { c: '#5aa8ff', k: '#fff27a', s: [[0.335, 0.075, 0.075, 'bolt'], [0.925, 0.335, 0.075, 'bolt'], [0.075, 0.335, 0.075, 'bolt'], [0.665, 0.075, 0.075, 'bolt']] } },
     'deco-kingcape': { f: 'item-deco-kingcape', a: 1.027, w: 3.3, out: 0.08, ax: 0.49, ay: 0.18, back: true, cape: true },
     'deco-devilwing': { f: 'item-deco-devilwing', a: 2.215, w: 5.4, down: 0.16, out: 0.45, ax: 0.5, ay: 0.65, back: true },
     'deco-tie': { f: 'item-deco-tie', a: 0.419, w: 0.34, neck: true, top: 0.42, ax: 0.45, ay: 0.0, lean: 0.5 },
@@ -7948,31 +7992,32 @@ window.QF = {};
   //   wl＝[圖左緣的高度, 圖右緣的高度]：腰線（原本上衣的下襬），只穿一件衣服或褲子、或上下不同套時沿這條線把兩張圖拼起來（上面的 OUTFITS）
   //   fc＝[臉中心 x, y, 臉寬÷圖高]、sn＝[x0, y0, x1, y1]：嘴巴很長的動物（暴龍）頭套不能照頭頂對，會蓋住眼睛、嘴巴從下面露出來。
   //       改成開口對準 fc（眼睛到嘴巴根部），貼完頭套之後把 sn 這一塊（嘴巴）再畫一次蓋在頭套上面＝嘴巴從開口伸出來
+  //   tl＝[x, y, 角度]：尾椎的位置（恐龍褲、蜥蜴戰士護腿的尾巴接在這裡，見 TAILS）。y 在腰線往下一點，x 往身體裡面縮一點，尾巴的根部才藏得進褲子後面
   var ANCH = {
-    'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, -40], wl: [0.665, 0.665] },
-    'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68], wl: [0.675, 0.675] },
-    'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, 48], wl: [0.49, 0.80] },
-    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], ck: 0.3, hn: [0.93, 0.39, -40], wl: [0.672, 0.672] },
-    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], ck: 0.3, hn: [0.94, 0.415, 68], wl: [0.68, 0.68] },
-    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], ck: 0.3, hn: [0.93, 0.33, -48], wl: [0.71, 0.57] },      // 被打時身體往後仰，下襬是斜的
-    'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, -40], wl: [0.56, 0.56] },
-    'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68], wl: [0.585, 0.585] },
-    'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, 48], wl: [0.42, 0.68] },
-    'deer-beast-idle': { hd: [0.53, 0.20, 0.25, 0], hn: [0.90, 0.355, -40], wl: [0.56, 0.56] },
-    'deer-beast-atk': { hd: [0.34, 0.26, 0.27, -5], hn: [0.73, 0.53, 60], wl: [0.665, 0.635] },
-    'deer-beast-hit': { hd: [0.60, 0.24, 0.25, 8], hn: [0.165, 0.315, 48], wl: [0.41, 0.67] },
-    'wolf-human-idle': { hd: [0.53, 0.125, 0.17, 0], fc: [0.5478, 0.1352, 0.17], hn: [0.845, 0.29, -40], hs: 0.84, nl: 0.58, nw: 0.82, cf: 0.15, wl: [0.555, 0.555] },
-    'wolf-human-atk': { hd: [0.455, 0.13, 0.17, 0], fc: [0.4784, 0.1402, 0.17], hn: [0.93, 0.27, 68], hs: 0.84, nl: 0.58, nw: 0.82, cf: -0.55, wl: [0.55, 0.55] },
-    'wolf-human-hit': { hd: [0.255, 0.13, 0.17, -12], fc: [0.2713, 0.147, 0.17], hn: [0.90, 0.26, -48], hs: 0.84, nl: 0.58, nw: 0.82, wl: [0.60, 0.47] },
+    'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, -40], wl: [0.665, 0.665], tl: [0.246, 0.710, 0] },
+    'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68], wl: [0.675, 0.675], tl: [0.216, 0.720, 0] },
+    'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, 48], wl: [0.49, 0.80], tl: [0.599, 0.721, 8] },
+    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], ck: 0.3, hn: [0.93, 0.39, -40], wl: [0.672, 0.672], tl: [0.373, 0.717, 0] },
+    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], ck: 0.3, hn: [0.94, 0.415, 68], wl: [0.68, 0.68], tl: [0.304, 0.725, 0] },
+    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], ck: 0.3, hn: [0.93, 0.33, -48], wl: [0.71, 0.57], tl: [0.428, 0.695, -8] },      // 被打時身體往後仰，下襬是斜的
+    'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, -40], wl: [0.56, 0.56], tl: [0.357, 0.605, 0] },
+    'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68], wl: [0.585, 0.585], tl: [0.281, 0.630, 0] },
+    'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, 48], wl: [0.42, 0.68], tl: [0.583, 0.617, 8] },
+    'deer-beast-idle': { hd: [0.53, 0.20, 0.25, 0], hn: [0.90, 0.355, -40], wl: [0.56, 0.56], tl: [0.353, 0.605, 0] },
+    'deer-beast-atk': { hd: [0.34, 0.26, 0.27, -5], hn: [0.73, 0.53, 60], wl: [0.665, 0.635], tl: [0.304, 0.701, 0] },
+    'deer-beast-hit': { hd: [0.60, 0.24, 0.25, 8], hn: [0.165, 0.315, 48], wl: [0.41, 0.67], tl: [0.579, 0.606, 8] },
+    'wolf-human-idle': { hd: [0.53, 0.125, 0.17, 0], fc: [0.5478, 0.1352, 0.17], hn: [0.845, 0.29, -40], hs: 0.84, nl: 0.58, nw: 0.82, cf: 0.15, wl: [0.555, 0.555], tl: [0.347, 0.600, 0] },
+    'wolf-human-atk': { hd: [0.455, 0.13, 0.17, 0], fc: [0.4784, 0.1402, 0.17], hn: [0.93, 0.27, 68], hs: 0.84, nl: 0.58, nw: 0.82, cf: -0.55, wl: [0.55, 0.55], tl: [0.295, 0.595, 0] },
+    'wolf-human-hit': { hd: [0.255, 0.13, 0.17, -12], fc: [0.2713, 0.147, 0.17], hn: [0.90, 0.26, -48], hs: 0.84, nl: 0.58, nw: 0.82, wl: [0.60, 0.47], tl: [0.354, 0.599, -8] },
     'wolf-beast-idle': { hd: [0.565, 0.19, 0.26, 0], hn: [0.90, 0.33, -40], wl: [0.66, 0.66] },
     'wolf-beast-atk': { hd: [0.48, 0.20, 0.26, 0], hn: [0.90, 0.315, 60], wl: [0.67, 0.67] },
     'wolf-beast-hit': { hd: [0.385, 0.19, 0.26, -10], hn: [0.915, 0.355, -48], wl: [0.71, 0.53] },
-    'cat-human-idle': { hd: [0.525, 0.13, 0.18, 0], fc: [0.5363, 0.1426, 0.18], hn: [0.845, 0.285, -40], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.555, 0.555] },
-    'cat-human-atk': { hd: [0.475, 0.13, 0.18, 0], fc: [0.4888, 0.1426, 0.18], cf: -0.55, hn: [0.92, 0.27, 68], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.555, 0.555] },
-    'cat-human-hit': { hd: [0.26, 0.135, 0.18, -12], fc: [0.2772, 0.1512, 0.18], hn: [0.91, 0.255, -48], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.60, 0.47] },
-    'cat-beast-idle': { hd: [0.58, 0.17, 0.21, 0], hn: [0.875, 0.295, -40], wl: [0.555, 0.555] },
-    'cat-beast-atk': { hd: [0.515, 0.17, 0.21, 0], cf: -0.45, hn: [0.93, 0.29, 68], wl: [0.555, 0.555] },
-    'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, -48], wl: [0.60, 0.54] },
+    'cat-human-idle': { hd: [0.525, 0.13, 0.18, 0], fc: [0.5363, 0.1426, 0.18], hn: [0.845, 0.285, -40], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.555, 0.555], tl: [0.329, 0.600, 0] },
+    'cat-human-atk': { hd: [0.475, 0.13, 0.18, 0], fc: [0.4888, 0.1426, 0.18], cf: -0.55, hn: [0.92, 0.27, 68], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.555, 0.555], tl: [0.287, 0.600, 0] },
+    'cat-human-hit': { hd: [0.26, 0.135, 0.18, -12], fc: [0.2772, 0.1512, 0.18], hn: [0.91, 0.255, -48], hs: 0.84, nl: 0.54, nw: 0.85, wl: [0.60, 0.47], tl: [0.340, 0.601, -8] },
+    'cat-beast-idle': { hd: [0.58, 0.17, 0.21, 0], hn: [0.875, 0.295, -40], wl: [0.555, 0.555], tl: [0.417, 0.600, 0] },
+    'cat-beast-atk': { hd: [0.515, 0.17, 0.21, 0], cf: -0.45, hn: [0.93, 0.29, 68], wl: [0.555, 0.555], tl: [0.372, 0.600, 0] },
+    'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, -48], wl: [0.60, 0.54], tl: [0.503, 0.615, -8] },
     // 2026-12-26 大象、老鼠、暴龍（家長：「幫這三隻補上道具的定位點」）。暴龍動物型態的頭是橫長的，頭寬取「頭頂那一段」的寬，帽子才不會太大
     // 螳螂（第 48 版）：動物型態的頭中心不含觸角（帽子戴在頭頂、觸角從帽子後面露出來）
     'mantis-human-idle': { hd: [0.465, 0.20, 0.40, 0], hn: [0.90, 0.40, -40] },
@@ -8033,9 +8078,9 @@ window.QF = {};
     'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68] },
     'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48] },
     // 水豚（第 57 版）。本人型態的頭寬含連帽（帽子、頭套要罩得住帽兜）；動物型態的頭中心不含頭頂的橘子（戴帽子會蓋住橘子）
-    'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], cb: 0.4, hn: [0.905, 0.44, -40] },
-    'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], cb: 0.4, hn: [0.93, 0.495, 68] },
-    'capybara-human-hit': { hd: [0.34, 0.235, 0.41, -12], cb: 0.4, hn: [0.80, 0.41, -48] },
+    'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], cb: 0.4, hn: [0.905, 0.44, -40], tl: [0.24, 0.72, 0] },
+    'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], cb: 0.4, hn: [0.93, 0.495, 68], tl: [0.24, 0.72, 0] },
+    'capybara-human-hit': { hd: [0.34, 0.235, 0.41, -12], cb: 0.4, hn: [0.80, 0.41, -48], tl: [0.36, 0.74, -8] },
     'capybara-beast-idle': { hd: [0.505, 0.25, 0.33, 0], cb: 0.8, hn: [0.915, 0.40, -40] },
     'capybara-beast-atk': { hd: [0.475, 0.28, 0.35, 0], cb: 0.8, hn: [0.92, 0.415, 68] },
     'capybara-beast-hit': { hd: [0.35, 0.25, 0.35, -12], cb: 0.8, hn: [0.89, 0.41, -48] },
@@ -8051,9 +8096,9 @@ window.QF = {};
     'monkey-beast-atk': { hd: [0.535, 0.235, 0.38, 5], hn: [0.93, 0.415, 68], fc: [0.545, 0.275, 0.38] },
     'monkey-beast-hit': { hd: [0.42, 0.22, 0.37, -12], hn: [0.84, 0.37, -48], fc: [0.43, 0.26, 0.37] },
     // 成年版猴子（第 62 版）。頭圈不含耳朵和頭頂那撮毛；尾巴在圖的左邊，所以頭和手的 x 都偏右。頭比舊版小很多（直徑 0.35 → 0.25）
-    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40], wl: [0.575, 0.575], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },      // 第 65 版：頭小身體長，項圈、蝴蝶結縮小貼到下巴底下，相機、獎牌這些掛的往下放一點（背帶才看得到）
-    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68], wl: [0.595, 0.545], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
-    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48], wl: [0.67, 0.445], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
+    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40], wl: [0.575, 0.575], tl: [0.397, 0.620, 0], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },      // 第 65 版：頭小身體長，項圈、蝴蝶結縮小貼到下巴底下，相機、獎牌這些掛的往下放一點（背帶才看得到）
+    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68], wl: [0.595, 0.545], tl: [0.305, 0.625, 0], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
+    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48], wl: [0.67, 0.445], tl: [0.434, 0.617, -8], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
     // 王者型態不貼道具（手上已經有棍子），下面三行只是備用
     'monkey-king-idle': { hd: [0.58, 0.275, 0.30, 0], hn: [0.90, 0.45, -40] },
     'monkey-king-atk': { hd: [0.495, 0.29, 0.31, 0], hn: [0.865, 0.44, 68] },
@@ -8094,9 +8139,9 @@ window.QF = {};
     'snake-king-atk': { hd: [0.55, 0.285, 0.32, 5], hn: [0.70, 0.43, 68] },
     'snake-king-hit': { hd: [0.43, 0.285, 0.31, -12], hn: [0.92, 0.40, -48] },
     // 水豚女生版。動物型態的頭中心不含頭頂的橘子；公主的頭中心不含后冠
-    'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40] },
-    'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68] },
-    'capygirl-beast-hit': { hd: [0.37, 0.26, 0.34, -12], hn: [0.90, 0.42, -48] },
+    'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40], tl: [0.27, 0.74, 0] },
+    'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68], tl: [0.23, 0.74, 0] },
+    'capygirl-beast-hit': { hd: [0.37, 0.26, 0.34, -12], hn: [0.90, 0.42, -48], tl: [0.36, 0.75, -8] },
     'capygirl-king-idle': { hd: [0.53, 0.23, 0.33, 0], hn: [0.90, 0.39, -40] },
     'capygirl-king-atk': { hd: [0.51, 0.25, 0.35, 0], hn: [0.94, 0.34, 68] },
     'capygirl-king-hit': { hd: [0.36, 0.24, 0.33, -10], hn: [0.90, 0.41, -48] },
@@ -8128,7 +8173,7 @@ window.QF = {};
     'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
     'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘 20 套畫好再加
+    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘 20 套畫好再加
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -8183,6 +8228,31 @@ window.QF = {};
     for (var i = 0; i < hat.hole.length; i += 2) pts.push((k.x + hat.hole[i] * k.w).toFixed(1) + ',' + (k.y + hat.hole[i + 1] * k.w).toFixed(1));
     return '<polygon points="' + pts.join(' ') + '" transform="' + (p.flip ? 'translate(' + c + ') rotate(' + k.rot + ') scale(-1 1) translate(' + (-k.x).toFixed(1) + ' ' + (-k.y).toFixed(1) + ')' : 'rotate(' + k.rot + ' ' + c + ')') + '"' + attr + '/>';
   }
+  // 第 69 版（家長 2026-12-27：「恐龍裝跟蜥蜴戰士裝的褲子加尾巴」）：尾巴跟著「褲子」走，只穿褲子也有。
+  //   圖的根部在右邊、尾尖在左邊；w＝長度是站姿身高的幾成；ax, ay＝根部（藏在褲子後面的那一點）在圖上的位置
+  var TAILS = {
+    dino: { f: 'item-tail-dino', a: 1.814, w: 0.44, ax: 0.88, ay: 0.46 },
+    lizard: { f: 'item-tail-lizard', a: 2.056, w: 0.50, ax: 0.90, ay: 0.42 }
+  };
+  // 自己本來就有長尾巴的角色（成年猴子、意貓、道虎的動物型態），穿上有尾巴的褲子時把原本那條收起來，不然會有兩條。
+  //   每個姿勢一圈多邊形（圖寬、圖高的幾成；右緣沿著褲子和手肘的輪廓），圈到的地方不畫
+  var OWNTAIL = {
+    'monkey2-beast-idle': [-.2,.2, .21,.2, .21,.36, .185,.42, .17,.5, .19,.56, .32,.60, .345,.615, .325,.70, -.2,.74],
+    'monkey2-beast-atk': [-.2,.2, .19,.2, .185,.34, .15,.40, .125,.45, .125,.50, .16,.55, .262,.575, .262,.62, .243,.66, .235,.69, -.2,.75],
+    'monkey2-beast-hit': [-.2,.57, .34,.57, .372,.6, .39,.65, .412,.70, .42,.73, .38,.80, -.2,.80],
+    'cat-beast-idle': [-.2,.36, .29,.36, .29,.47, .337,.55, .352,.57, .342,.60, .326,.66, .304,.72, -.2,.72],
+    'cat-beast-atk': [-.2,.36, .235,.36, .235,.46, .30,.52, .303,.57, .307,.61, .32,.64, .22,.70, -.2,.70],
+    'cat-beast-hit': [-.2,.5, .40,.5, .435,.54, .438,.70, .40,.72, -.2,.72],
+    'tiger-beast-idle': [-.2,.42, .19,.42, .19,.52, .21,.575, .30,.60, .335,.605, .322,.645, .325,.665, .30,.725, .275,.76, -.2,.76],
+    'tiger-beast-atk': [-.2,.42, .165,.42, .155,.52, .175,.58, .25,.60, .28,.605, .266,.66, .262,.68, .24,.73, .21,.77, -.2,.77],
+    'tiger-beast-hit': [-.2,.5, .32,.5, .342,.57, .352,.65, .362,.68, .375,.735, .38,.78, -.2,.78]
+  };
+  function tuck(p, wear, x, y, w, h, s) {
+    var q = wear && wear.pants && TAILS[wear.pants.set] && OWNTAIL[p.f]; if (!q) return s;
+    var id = 'qf-tk' + (++seq), d = '', i;
+    for (i = 0; i < q.length; i += 2) d += (i ? 'L' : 'M') + (x + q[i] * w).toFixed(1) + ',' + (y + q[i + 1] * h).toFixed(1);
+    return '<clipPath id="' + id + '"><path clip-rule="evenodd" d="M' + (x - 80).toFixed(1) + ',' + (y - 80).toFixed(1) + 'h' + (w + 160).toFixed(1) + 'v' + (h + 160).toFixed(1) + 'h' + (-w - 160).toFixed(1) + 'Z ' + d + 'Z"/></clipPath><g clip-path="url(#' + id + ')">' + s + '</g>';
+  }
   // 把道具貼在這一張姿勢圖上。x, y, w, h＝這張圖畫在哪裡、多大；sh＝站姿的身高
   function gearOn(p, set, wear, x, y, w, h, sh, back) {
     var an = ANCH[p.f], s = '';
@@ -8205,6 +8275,7 @@ window.QF = {};
       function shape(kind, r) {
         var d = '', k, a;
         if (kind === 'ember') return '<circle r="' + r.toFixed(1) + '"/>';
+        if (kind === 'bolt') return '<path d="M' + [[0.25, -1], [-0.5, 0.15], [-0.08, 0.15], [-0.3, 1], [0.5, -0.2], [0.08, -0.2]].map(function (v) { return (v[0] * r).toFixed(1) + ',' + (v[1] * r).toFixed(1); }).join(' L') + 'Z"/>';      // 小閃電（雷鼓環）
         if (kind === 'star') { for (k = 0; k < 10; k++) { a = Math.PI * (k / 5 - 0.5); d += (k ? 'L' : 'M') + (Math.cos(a) * (k % 2 ? r * 0.45 : r)).toFixed(1) + ',' + (Math.sin(a) * (k % 2 ? r * 0.45 : r)).toFixed(1); } return '<path d="' + d + 'Z"/>'; }
         var e = (r * 0.2).toFixed(1), R = r.toFixed(1);
         return '<path d="M0,-' + R + ' Q' + e + ',-' + e + ' ' + R + ',0 Q' + e + ',' + e + ' 0,' + R + ' Q-' + e + ',' + e + ' -' + R + ',0 Q-' + e + ',-' + e + ' 0,-' + R + 'Z"/>';
@@ -8302,7 +8373,8 @@ window.QF = {};
         '<g fill="none" stroke="#d99a1c" stroke-width="' + (2.2 * k).toFixed(1) + '" stroke-linecap="round">' + (front ? swirl(-22, 9) + swirl(14, 10) : swirl(-46, -8) + swirl(8, -12)) + '</g>';
     }
     var lin = wear.hat && GEAR[wear.hat.id];
-    if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '') + (lin && lin.hole && an.hd ? holeOf(lin, p, an, x, y, w, h, ' fill="' + lin.lining + '"') : '');
+    var tail = back && an.tl && wear.pants && TAILS[wear.pants.set];      // 尾巴畫在披風、翅膀的前面，身體的後面
+    if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '') + (tail ? put(tail, x + an.tl[0] * w, y + an.tl[1] * h, tail.w * sh, an.tl[2], 'g-tail') : '') + (lin && lin.hole && an.hd ? holeOf(lin, p, an, x, y, w, h, ' fill="' + lin.lining + '"') : '');
     if (deco && deco.cloud) s += cloud(true);
     if (deco && !deco.back && !deco.cloud && an.hd) s += decoAt(deco);
     // 盾牌拿在「另一隻手」：沒有另外量的話，用拿武器那隻手對著身體中線鏡射過去（往身體靠一點），高度比那隻手低一點
@@ -8335,7 +8407,7 @@ window.QF = {};
       var fit = g.cape ? Math.min(1, (0.93 * body - dn) / ((1 - g.ay) * g.w * U / g.a)) : 1;      // 披風的下襬最低到腳踝，不拖到地板下面；縮小的時候多往背後移一點，外緣才不會整個躲到身體後面
       if (g.cape && an.cb) bk -= an.cb * U * (p.flip ? -1 : 1);      // cb＝身體很寬的角色（豚妞），披風再往背後移幾個單位才看得到
       if (fit < 1) bk -= (1 - fit) * 0.38 * g.w * U * (p.flip ? -1 : 1);
-      var pic = put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U * fit, an.hd[3] * (g.lean == null ? 1 : g.lean));
+      var pic = put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U * fit, an.hd[3] * (g.lean == null ? 1 : g.lean)) + (g.fx ? wfx(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U * fit, an.hd[3] * (g.lean == null ? 1 : g.lean)) : '');
       if (g.arc) {      // 只留前半圈（剪裁範圍寫在圖自己的座標裡，會跟著圖一起轉）
         var gw = g.w * U, gh = gw / g.a, ix = nx + bk - Math.sin(r) * dn - g.ax * gw, iy = ny + Math.cos(r) * dn - g.ay * gh, aid = 'qf-ar' + (++seq), cy = iy + g.arc[1] * gh, e9 = 0.2 * gw;
         return '<clipPath id="' + aid + '"><path d="M' + [ix - e9, cy].map(n1).join(' ') + ' L' + [ix + (g.arc[0] - g.arc[2]) * gw, cy].map(n1).join(' ') + ' A' + n1(g.arc[2] * gw) + ' ' + n1(g.arc[3] * gh) + ' 0 0 0 ' + [ix + (g.arc[0] + g.arc[2]) * gw, cy].map(n1).join(' ') +
@@ -8359,7 +8431,7 @@ window.QF = {};
     // 第 60 版：頭的位置放一個看不見的圓（a-hd），battle.js 的情緒貼圖（淚眼、大笑）照它對位——每張圖的頭在哪裡都不一樣，用猜的會歪掉
     var an = ANCH[p.f], hm = an && an.hd ? '<circle class="a-hd" cx="' + (x + an.hd[0] * w).toFixed(1) + '" cy="' + (y + an.hd[1] * h).toFixed(1) + '" r="' + (an.hd[2] * h / 2).toFixed(1) + '" fill="none"/>' : '';
     if (an && an.hn) hm += '<circle class="a-hn" cx="' + (x + an.hn[0] * w).toFixed(1) + '" cy="' + (y + an.hn[1] * h).toFixed(1) + '" r="4" fill="none"/>';      // 第 68 版：拿武器的那隻手也放一個（金箍棒從手裡伸出去）
-    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + bare(p, wear, x, y, w, h, body(p, set, wear, x, y, w, h)) + gearOn(p, set, wear, x, y, w, h, set.h) + hm + '</g>';
+    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + bare(p, wear, x, y, w, h, tuck(p, wear, x, y, w, h, body(p, set, wear, x, y, w, h))) + gearOn(p, set, wear, x, y, w, h, set.h) + hm + '</g>';
   }
   // 第 68 版：戴頭套（GEAR 有 hole＝露臉的、或 solid＝整顆蓋住的）時，角色自己的耳朵、鹿角、頭髮不要從頭套後面跑出來——
   //   頭那一塊只留「從臉部開口看得到的」，其他挖掉不畫（剛好被頭套蓋住）；脖子以下照常。臉旁邊的空隙露出來的是內襯（holeOf 畫在後面那一層）。
