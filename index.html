@@ -1034,7 +1034,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(60)';
+  QF.VERSION = '2026.12.27(62)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6678,16 +6678,25 @@ window.QF = {};
       note = g ? '🎟 多了 ' + g + ' 次挑道具的機會！' : '';
       render();
     }
+    // 第 61 版（家長 2026-12-27：「道具庫猴子試穿目前都只有顯示頭部，請偵錯」）：原因是猴子的動物型態還沒有畫換裝圖，衣服、褲子只畫在本人型態上。
+    //   所以穿上／試穿這種衣服褲子的時候，如果畫面正在看動物型態，就自動切到本人型態，馬上看得到穿起來的樣子
+    function seeOn(it) {
+      if (!it || (it.cat !== 'top' && it.cat !== 'pants') || human || !QF.ART || !QF.ART.outfitsOf) return;
+      if (QF.ART.outfitsOf(p.fighter, 'beast').indexOf(it.set) < 0 && QF.ART.outfitsOf(p.fighter, 'human').indexOf(it.set) >= 0) {
+        human = true; note = '👕 這件的造型目前畫在「本人型態」上，先切過去給你看（動物型態的換裝圖還在畫）。';
+      }
+    }
     function toggle(it) {
       p.wear = p.wear || {};
       p.wear[it.cat] = p.wear[it.cat] === it.id ? null : it.id;
+      if (p.wear[it.cat]) seeOn(it);
       delete tryOn[it.cat];      // 這個部位改穿（或脫掉）自己的道具：試穿的那一件就收起來
       QF.save(); render();
     }
     // 第 31 版：試穿中的道具裡已經有的那幾件，一次真的穿上（「試穿整套」只是預覽，回首頁不會帶著；這顆按鈕才是真的穿）
     function wearTried(list) {
       p.wear = p.wear || {};
-      list.forEach(function (it) { p.wear[it.cat] = it.id; delete tryOn[it.cat]; });
+      list.forEach(function (it) { p.wear[it.cat] = it.id; delete tryOn[it.cat]; seeOn(it); });
       note = '👕 穿上了：' + list.map(function (it) { return it.name; }).join('、');
       QF.save(); render();
     }
@@ -6700,13 +6709,13 @@ window.QF = {};
       QF.save(); render();
     }
     function tryIt(it) {
-      if (tryOn[it.cat] === it.id) delete tryOn[it.cat]; else tryOn[it.cat] = it.id;
+      if (tryOn[it.cat] === it.id) delete tryOn[it.cat]; else { tryOn[it.cat] = it.id; seeOn(it); }
       render();
     }
     // 試穿整套：這一套的每一件都放上去（已經有的也用預覽的方式放，不動真正穿著的）；整套都在試穿中的話，再按一次就全部脫掉
     function trySet(set) {
       var items = setItems(set), all = items.length > 0 && items.every(function (it) { return tryOn[it.cat] === it.id; });
-      items.forEach(function (it) { if (all) delete tryOn[it.cat]; else tryOn[it.cat] = it.id; });
+      items.forEach(function (it) { if (all) delete tryOn[it.cat]; else { tryOn[it.cat] = it.id; seeOn(it); } });
       render();
     }
     // 挑一件還沒有的道具：挑了就不能換，所以要點兩次才真的拿
@@ -6878,7 +6887,7 @@ window.QF = {};
         h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { QF.showTitle(); } }), h('h2', { text: '🎒 道具庫' }),
           kids.length > 1 ? h('div.whose', kids.map(function (k) {
             var n = QF.ticketsOf(k) + QF.bonusOf(k);
-            return h('button.btn.sm' + (k === p ? '.cyan' : ''), { text: QF.fighterName(k.fighter) + (k === tester ? '（測試）' : '') + (n ? ' 🎟' + n : ''), onclick: function () { pick(k); } });
+            return h('button.btn.sm' + (k === p ? '.cyan' : ''), { html: String(QF.fighterName(k.fighter)).replace(/[&<>]/g, '') + (k === tester ? '（測試）' : '') + (n ? ' ' + QF.ticketIcon.replace('margin-right:5px', 'margin-right:2px') + n : ''), onclick: function () { pick(k); } });      /* 第 61 版：這裡的兌換券也換成粉紅色的 */
           })) : null),
         QF.cloudWarn ? QF.cloudWarn() : null,
         h('div.wardcols',
@@ -7172,11 +7181,17 @@ window.QF = {};
       var ring = 'M74,12 a30,8 0 1,0 60,0 a30,8 0 1,0 -60,0';
       return L(ring, OL, 9) + L(ring, '#ffd23f', 5) + L('M82,8 Q92,4 104,4', '#fff6a8', 2);
     } } },
-    { id: 'top-angel', cat: 'top', set: 'angel', name: '白色披布', art: { top: function () {
-      return coat('#fdfdfb', 6) + P('M84,138 L100,138 L140,206 L139,224 L122,226 Z', '#eee9da') +       // 從左肩斜披到右邊腰下的那一片
-        L('M90,150 Q108,176 132,206', '#d8d2c0', 2) + L('M62,225 L144,225', '#ffd23f', 3.5) + C(90, 143, 5.5, '#ffd23f') + C(90, 143, 2, '#fff6a8', true);
+    // 第 61 版（家長 2026-12-27 附了兩張參考圖：「應該是這種感覺然後要男女角色通用」「白色披布 我的想像面」）：
+    //   一件到腳踝的白色長袍（寬袖），外面再斜披一大片白布——從一邊肩膀繞過胸前垂到另一邊的下襬，腰上一條金色腰帶。男生女生都能穿
+    //   之後請 Gemini 畫換裝圖也照這個樣子：長袍、寬長袖、單肩斜披的白布、金腰帶、下襬到腳踝
+    { id: 'top-angel', cat: 'top', set: 'angel', name: '白色披布長袍', art: { top: function () {
+      return coat('#fdfdfb', 8) + L('M82,196 L79,224', '#d8d2c0', 2) + L('M93,196 L92,224', '#d8d2c0', 2) +       // 長袍下襬的直褶
+        P('M67,184 L104,184 L104,192 L67,192 Z', '#ffd23f') +                                                 // 金腰帶（沒被披布蓋住的那一邊）
+        P('M110,138 L122,138 Q136,138 136,152 L139,200 L147,226 L98,226 Q82,198 100,166 Z', '#f1ede2') +       // 從肩膀斜披下來的那一大片布
+        L('M116,146 Q104,176 104,222', '#cfc8b4', 2) + L('M127,150 Q116,184 120,224', '#cfc8b4', 2) + L('M134,160 Q130,192 136,224', '#cfc8b4', 2) +      // 披布的垂墜皺褶
+        L('M92,139 Q104,150 116,139', '#d8d2c0', 2.5) + L('M59,225 L147,225', '#ffd23f', 3);                  // 圓領、金色下緣
     } } },
-    { id: 'pants-angel', cat: 'pants', set: 'angel', name: '金邊白裙襬', art: bottoms('#fdfdfb', '#ffd23f', null, function (skirt) {
+    { id: 'pants-angel', cat: 'pants', set: 'angel', name: '白袍長下襬', art: bottoms('#fdfdfb', '#ffd23f', '#fdfdfb', function (skirt) {
       return skirt ? '' : L('M70,224 L98,224', '#ffd23f', 3) + L('M110,224 L138,224', '#ffd23f', 3);
     }) },
 
@@ -7447,10 +7462,11 @@ window.QF = {};
         idle: { f: 'wolf-human-idle', a: 0.478 },
         atk: { f: 'wolf-human-atk', a: 0.655, k: 0.99, dx: 16 },
         hit: { f: 'wolf-human-hit', a: 0.522, k: 0.97, dx: -6 } },
-      beast: { h: 216, pbox: [73, 56, 104],
-        idle: { f: 'monkey-beast-idle', a: 0.692 },
-        atk: { f: 'monkey-beast-atk', a: 0.922, k: 0.97, dx: 14 },
-        hit: { f: 'monkey-beast-hit', a: 0.851, k: 0.98, dx: -5 } },
+      // 第 62 版（家長 2026-12-27：「猴子動物型態太幼年，再成年一點，高一點」）：換成成年版的圖 monkey2-beast-*（約 4 頭身、肩膀寬、手腳修長），h 216 → 240；舊圖 monkey-beast-* 和定位點都留著
+      beast: { h: 240, pbox: [74, 28, 96],
+        idle: { f: 'monkey2-beast-idle', a: 0.700 },
+        atk: { f: 'monkey2-beast-atk', a: 0.924, k: 0.96, dx: 18 },
+        hit: { f: 'monkey2-beast-hit', a: 0.817, k: 0.96, dx: -6 } },
       // 金毛猴王（原創）：金色頭冠＋兩根往後彎的紅色長翎毛、紅金色輕鎧甲、紅披風、腳下一朵實心有描邊的金色祥雲（跟著圖一起切）、
       //   手上一根兩端金色的紅色長棍；站姿把棍子立在身側，出招是雙手把棍子往前橫掃，受擊往後倒、棍子還握著
       //   h 含翎毛和祥雲，所以比別人高；圖的最下面是雲，不是腳底
@@ -7700,7 +7716,7 @@ window.QF = {};
     // 第 59 版（家長 2026-12-27：「靈感燈泡可以把燈泡懸空一點，然後可以往11點鐘方向斜一點。」）：item-hat-science2＝把原圖的燈泡切下來、往上抬、逆時針轉 30 度再拼回去（原圖 art-src\item-hat-science2.png）
     'hat-science': { f: 'item-hat-science3', a: 0.945, w: 0.70, up: 0.62, ax: 0.72, ay: 0.99 },
     // 天使光環（家長 2026-12-27：「在開發一個天使光環。」）：飄在頭頂上面一點，不碰到頭；程式畫的圖（art-src\item-hat-halo.png）
-    'hat-halo': { f: 'item-hat-halo', a: 2.182, w: 1.15, up: 0.76, ax: 0.50, ay: 0.50 },
+    'hat-halo': { f: 'item-hat-halo', a: 2.182, w: 1.15, up: 0.76, ax: 0.50, ay: 0.50, holy: true },
     'hat-royal': { f: 'item-hat-royal', a: 1.333, w: 0.92, up: 0.33, ax: 0.50, ay: 0.97 },
     // 2026-12-26 第四批（剩下六頂）：閃電頭帶（原圖連後半圈的內側都畫出來，戴上去會多一條線橫在眉毛上，已用程式擦掉）、精靈葉冠（一整圈，斜斜躺在頭頂）、
     //   小惡魔角（髮箍是一個拱形，套在頭頂）、太空人頭盔與忍者頭巾（臉部鏤空，和頭套同一種貼法）、潛水面鏡（推到額頭上）
@@ -7911,9 +7927,13 @@ window.QF = {};
     'monkey-human-idle': { hd: [0.55, 0.20, 0.37, 0], hn: [0.90, 0.42, -40] },
     'monkey-human-atk': { hd: [0.525, 0.22, 0.39, 6], hn: [0.93, 0.42, 68] },
     'monkey-human-hit': { hd: [0.345, 0.215, 0.37, -12], hn: [0.82, 0.38, -48] },
-    'monkey-beast-idle': { hd: [0.63, 0.21, 0.35, 0], hn: [0.925, 0.415, -40] },
-    'monkey-beast-atk': { hd: [0.535, 0.235, 0.38, 5], hn: [0.93, 0.415, 68] },
-    'monkey-beast-hit': { hd: [0.42, 0.22, 0.37, -12], hn: [0.84, 0.37, -48] },
+    'monkey-beast-idle': { hd: [0.63, 0.21, 0.35, 0], hn: [0.925, 0.415, -40], fc: [0.64, 0.25, 0.35] },      // 第 61 版（家長 2026-12-27：「忍者帽的比例不太對，若之前有依照狼比例製作的都要校正」）：猴子的頭圈含頭頂的毛和頭箍，臉在下半部；頭套（face）改對 fc＝臉的中心
+    'monkey-beast-atk': { hd: [0.535, 0.235, 0.38, 5], hn: [0.93, 0.415, 68], fc: [0.545, 0.275, 0.38] },
+    'monkey-beast-hit': { hd: [0.42, 0.22, 0.37, -12], hn: [0.84, 0.37, -48], fc: [0.43, 0.26, 0.37] },
+    // 成年版猴子（第 62 版）。頭圈不含耳朵和頭頂那撮毛；尾巴在圖的左邊，所以頭和手的 x 都偏右。頭比舊版小很多（直徑 0.35 → 0.25）
+    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40] },
+    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68] },
+    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48] },
     // 王者型態不貼道具（手上已經有棍子），下面三行只是備用
     'monkey-king-idle': { hd: [0.58, 0.275, 0.30, 0], hn: [0.90, 0.45, -40] },
     'monkey-king-atk': { hd: [0.495, 0.29, 0.31, 0], hn: [0.865, 0.44, 68] },
@@ -8105,7 +8125,25 @@ window.QF = {};
     }
     // 第 16 版：盾牌、裝飾品。back＝true 是畫在角色「後面」的那一層（披風、翅膀），要比角色的圖先畫
     var shd = wear.shield && GEAR[wear.shield.id], deco = wear.deco && GEAR[wear.deco.id];
-    if (back) return deco && deco.back && an.hd ? decoAt(deco) : '';
+    // 第 61 版（家長 2026-12-27：「戴光環的頭部除了光環之外應該要發出神聖的光芒」）：holy＝這頂帽子讓頭的後面發光——
+    //   一團從頭往外淡掉的金白色光暈，加上十二道慢慢轉的光芒。畫在角色後面那一層，所以臉不會被蓋白
+    function holy() {
+      var hg = wear.hat && GEAR[wear.hat.id];
+      if (!hg || !hg.holy || !an.hd) return '';
+      var d = an.hd[2] * h, cx = x + an.hd[0] * w, cy = y + an.hd[1] * h - 0.12 * d, R = 1.25 * d, id = 'qf-holy' + (++seq), rays = '', k, t;
+      for (k = 0; k < 12; k++) {
+        t = k * Math.PI / 6;
+        rays += '<path d="M' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' L' + (cx + 1.6 * R * Math.cos(t - 0.075)).toFixed(1) + ',' + (cy + 1.6 * R * Math.sin(t - 0.075)).toFixed(1) +
+          ' L' + (cx + 1.6 * R * Math.cos(t + 0.075)).toFixed(1) + ',' + (cy + 1.6 * R * Math.sin(t + 0.075)).toFixed(1) + ' Z" fill="url(#' + id + 'r)"/>';
+      }
+      return '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '"><stop offset="0" stop-color="#fffdf0" stop-opacity=".98"/>' +
+        '<stop offset=".5" stop-color="#ffe98a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="' + id + 'r" gradientUnits="userSpaceOnUse" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (1.6 * R).toFixed(1) + '"><stop offset="0" stop-color="#fffbe0" stop-opacity=".85"/>' +
+        '<stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>' +
+        '<g>' + rays + '<animateTransform attributeName="transform" type="rotate" from="0 ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + '" to="360 ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + '" dur="16s" repeatCount="indefinite"/></g>' +
+        '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R.toFixed(1) + '" fill="url(#' + id + ')"/>';
+    }
+    if (back) return holy() + (deco && deco.back && an.hd ? decoAt(deco) : '');
     if (deco && !deco.back && an.hd) s += decoAt(deco);
     // 盾牌拿在「另一隻手」：沒有另外量的話，用拿武器那隻手對著身體中線鏡射過去（往身體靠一點），高度比那隻手低一點
     if (shd && an.hn) {
