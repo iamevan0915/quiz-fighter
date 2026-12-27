@@ -277,7 +277,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 
 .arena { position: relative; flex: 1; min-height: 0; overflow: hidden; border-top: 4px solid var(--ol); border-bottom: 4px solid var(--ol); }
 .stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fighter { position: absolute; bottom: 5%; height: 74%; aspect-ratio: 240 / 290; will-change: transform; }
+.fighter { position: absolute; bottom: 5%; height: 74%; height: min(74%, 48vw); aspect-ratio: 240 / 290; will-change: transform; }
 .fighter.f0 { left: 16%; }
 .fighter.f1 { right: 16%; }
 .fighter.charge .fsvg { filter: drop-shadow(0 0 12px #ff5d8f); }
@@ -790,6 +790,10 @@ input.codein { max-width: 280px; letter-spacing: .3em; }
 
 /* 連線對戰：開房間時選邀請連結的種類 */
 .skinpick { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+/* 第 83 版：加入房間的人自己選幾年級的題目 */
+.bankpick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.bankpick .btn { font-size: 16px; padding: 8px 14px; opacity: .72; }
+.bankpick .btn.on { background: var(--yellow); opacity: 1; }
 .netkinds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .netkinds .btn.big { font-size: clamp(17px, 2.6vw, 21px); padding: 12px 18px; }
 
@@ -1139,7 +1143,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '63', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '64', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1280,7 +1284,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(82)';
+  QF.VERSION = '2026.12.27(83)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -9302,7 +9306,7 @@ window.QF = {};
   var OUTFITS = {
     'tiger-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'tiger-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'deer-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'wolf-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
+    'wolf-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'wolf-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'cat-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'capybara-human': ['kimono'], 'capygirl-beast': ['kimono'],      /* 豚妞：其他套裝畫好再加 */
     'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
@@ -9769,31 +9773,31 @@ window.QF = {};
   neck('heart', '愛心徽章', '#ff6b9d', { a: 0.503, w: 0.70, top: 0.16 });
   neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0.503, w: 0.70, top: 0.16 });
   // ── 第 11 批
-  W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0, len: 0.76, heavy: true, ax: 0.50, ay: 0.84, fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
-  W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0, len: 0.72, ax: 0.50, ay: 0.82, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
-  W('twinblade', '短雙刀', 'sword', 'metal', { a: 0, len: 0.62, ax: 0.50, ay: 0.80, fx: { c: '#cfe8ff', g: [0.50, 0.26, 0.24], s: [[0.10, 0.06, 0.045], [0.90, 0.06, 0.045], [0.50, 0.36, 0.035]] } });
-  W('toyhammer', '充氣玩具槌', 'hammer', 'squeak', { a: 0, len: 0.76, heavy: true, ax: 0.50, ay: 0.84, fx: { c: '#ffc1dc', k: '#ffe066', g: [0.50, 0.18, 0.24], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.22, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
-  H('shark', '鯊魚齒盾', '#5a9fd6', { a: 0, sz: 0.38 });
-  H('beetle', '獨角仙甲盾', '#6b3f1d', { a: 0, sz: 0.40 });
-  H('umbrella', '雨傘盾', '#ff6b6b', { a: 0, sz: 0.39 });
-  H('traffic', '交通號誌盾', '#3f7fe0', { a: 0, sz: 0.37 });
-  pet('bird', '肩上小鳥', '#7fd6ff', { a: 0, w: 0.95, ax: 0.5, ay: 0.96 });
-  pet('squirrel', '肩上小松鼠', '#c98f52', { a: 0, w: 1.15, ax: 0.5, ay: 0.95 });
-  pet('robot', '肩上小機器人', '#9fb4c8', { a: 0, w: 1.0, ax: 0.5, ay: 0.96 });
-  pet('sprite', '漂浮小精靈', '#ffe066', { a: 0, w: 1.15, ax: 0.5, ay: 0.80, float: true, down: -0.35, out: 1.25 });
+  W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0.320, len: 0.80, heavy: true, ax: 0.54, ay: 0.82, fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
+  W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0.418, len: 0.72, ax: 0.13, ay: 0.76, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
+  W('twinblade', '短雙刀', 'sword', 'metal', { a: 0.413, len: 0.62, ax: 0.50, ay: 0.83, fx: { c: '#cfe8ff', g: [0.50, 0.26, 0.24], s: [[0.10, 0.06, 0.045], [0.90, 0.06, 0.045], [0.50, 0.36, 0.035]] } });
+  W('toyhammer', '充氣玩具槌', 'hammer', 'squeak', { a: 0.558, len: 0.76, heavy: true, ax: 0.53, ay: 0.78, fx: { c: '#ffc1dc', k: '#ffe066', g: [0.50, 0.18, 0.24], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.22, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
+  H('shark', '鯊魚齒盾', '#5a9fd6', { a: 1.000, sz: 0.38 });
+  H('beetle', '獨角仙甲盾', '#6b3f1d', { a: 0.804, sz: 0.41, ay: 0.55 });
+  H('umbrella', '雨傘盾', '#ff6b6b', { a: 0.992, sz: 0.39 });
+  H('traffic', '交通號誌盾', '#3f7fe0', { a: 1.000, sz: 0.37 });
+  pet('bird', '肩上小鳥', '#7fd6ff', { a: 0.792, w: 0.95, ax: 0.63, ay: 0.95 });
+  pet('squirrel', '肩上小松鼠', '#c98f52', { a: 0.842, w: 1.15, ax: 0.68, ay: 0.98 });
+  pet('robot', '肩上小機器人', '#9fb4c8', { a: 0.646, w: 0.95, ax: 0.49, ay: 0.94 });
+  pet('sprite', '漂浮小精靈', '#ffe066', { a: 0.758, w: 1.05, ax: 0.57, ay: 0.80, float: true, down: -0.35, out: 1.25 });
   // ── 第 12 批
-  W('racket', '網球拍', 'staff', 'sport', { a: 0, len: 0.74, ax: 0.50, ay: 0.86, fx: { c: '#e6ff7a', g: [0.50, 0.26, 0.24], s: [[0.08, 0.10, 0.035, 'star'], [0.92, 0.24, 0.035, 'star'], [0.50, 0.00, 0.03, 'star']] } }, 'tennis');
-  W('paddle', '桌球拍', 'staff', 'sport', { a: 0, len: 0.62, ax: 0.50, ay: 0.86, fx: { c: '#ffb3a0', g: [0.50, 0.32, 0.28], s: [[0.06, 0.12, 0.04, 'star'], [0.94, 0.28, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } }, 'pingpong');
-  W('golf', '高爾夫球桿', 'staff', 'sport', { a: 0, len: 0.88, heavy: true, ax: 0.30, ay: 0.86, fx: { c: '#c4f08a', g: [0.60, 0.06, 0.13], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.20, 0.025]] } }, 'golf');
-  W('hockey', '曲棍球桿', 'staff', 'sport', { a: 0, len: 0.88, heavy: true, ax: 0.40, ay: 0.80, fx: { c: '#9fd0ff', g: [0.60, 0.07, 0.14], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.22, 0.025]] } }, 'puck');
-  H('frisbee', '飛盤盾', '#ff8f4a', { a: 0, sz: 0.36 });
-  H('skate', '滑板盾', '#7ddc7a', { a: 0, sz: 0.46 });
-  H('redpack', '紅包盾', '#e5484d', { a: 0, sz: 0.40 });
-  H('mooncake', '月餅盾', '#e0a85a', { a: 0, sz: 0.36 });
-  neck('firecracker', '新年鞭炮串', '#e5484d', { a: 0, w: 1.0, top: -0.04 });
-  cape('batcape', '萬聖蝙蝠披風', '#4a2a6a', { a: 0, w: 3.3, ax: 0.50, ay: 0.18 });
-  neck('lantern', '中秋燈籠', '#ff8f4a', { a: 0, w: 0.70, top: 0.08 });
-  neck('ribbon', '生日彩帶', '#ff8fc0', { a: 0, w: 1.0, top: -0.04 });
+  W('racket', '網球拍', 'staff', 'sport', { a: 0.429, len: 0.74, ax: 0.50, ay: 0.83, fx: { c: '#e6ff7a', g: [0.50, 0.26, 0.24], s: [[0.08, 0.10, 0.035, 'star'], [0.92, 0.24, 0.035, 'star'], [0.50, 0.00, 0.03, 'star']] } }, 'tennis');
+  W('paddle', '桌球拍', 'staff', 'sport', { a: 0.544, len: 0.62, ax: 0.50, ay: 0.82, fx: { c: '#ffb3a0', g: [0.50, 0.32, 0.28], s: [[0.06, 0.12, 0.04, 'star'], [0.94, 0.28, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } }, 'pingpong');
+  W('golf', '高爾夫球桿', 'staff', 'sport', { a: 0.317, len: 0.88, heavy: true, ax: 0.15, ay: 0.85, fx: { c: '#c4f08a', g: [0.60, 0.06, 0.13], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.20, 0.025]] } }, 'golf');
+  W('hockey', '曲棍球桿', 'staff', 'sport', { a: 0.342, len: 0.88, heavy: true, ax: 0.12, ay: 0.82, fx: { c: '#9fd0ff', g: [0.60, 0.07, 0.14], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.22, 0.025]] } }, 'puck');
+  H('frisbee', '飛盤盾', '#ff8f4a', { a: 1.000, sz: 0.36 });
+  H('skate', '滑板盾', '#7ddc7a', { a: 0.400, sz: 0.46 });
+  H('redpack', '紅包盾', '#e5484d', { a: 0.719, sz: 0.40 });
+  H('mooncake', '月餅盾', '#e0a85a', { a: 1.000, sz: 0.36 });
+  neck('firecracker', '新年鞭炮串', '#e5484d', { a: 0.377, w: 0.62, top: 0.10 });
+  cape('batcape', '萬聖蝙蝠披風', '#4a2a6a', { a: 0.762, w: 3.5, ax: 0.50, ay: 0.27 });
+  neck('lantern', '中秋燈籠', '#ff8f4a', { a: 0.381, w: 0.62, top: 0.10 });
+  neck('ribbon', '生日彩帶', '#ff8fc0', { a: 0.503, w: 0.80, top: 0.06 });
 })(window.QF);
 
 </script>
@@ -15576,6 +15580,22 @@ window.QF = {};
     if (!got.length) got = schoolSets(gradePrefix(gradeIn(grade)));
     return got;
   }
+  // 第 83 版（家長 2026-12-27：「收到連接者應該要可以選擇自己的題庫(幾年級的題目)」）：加入的人自己選出哪一份題目
+  //   own＝自己的進度（只有家裡的裝置，作答照常記錄）、host＝和房主一樣、k／g1／g4＝指定年級（這兩種都算陪玩，不記錄）
+  var GRADE = { k: { name: '幼兒園大班', f: 'capybara' }, g1: { name: '一年級', f: 'tiger' }, g4: { name: '四年級', f: 'deer' } };
+  var myBank = '';      // 訪客上次選的（這一頁開著的時候記得，連打好幾場不用每次重選）
+  function bankOk(b) { return b === 'own' || b === 'host' || GRADE.hasOwnProperty(b); }
+  // 指定年級：用這台裝置上那個年級的孩子勾選的學校題組（家長關掉的、下學期還沒開的就不會出），沒有才用整個年級的
+  function gradeSets(g) {
+    var pre = gradePrefix(g), o = QF.state.players.filter(function (p) { return p.fighter === GRADE[g].f; })[0];
+    var got = o ? hostSets(o).filter(function (id) { return id.indexOf(pre) === 0; }) : [];
+    return got.length ? got : schoolSets(pre).filter(function (id) { return !/^g\db-/.test(id); });
+  }
+  function bankSets(b, st, player) { return b === 'own' && player ? hostSets(player) : GRADE.hasOwnProperty(b) ? gradeSets(b) : guestSets(st.sets, gradeIn(st.grade)); }
+  // 陪玩的臨時玩家：不放進這台裝置的玩家名單，作答也不寫進任何紀錄（battle.js 的 guest）。一年級的英文打字題時間照一年級的 2 倍
+  function tempPlayer(name, f, b, st, sets) {
+    return { id: 'net-guest', name: name, fighter: f, grade: '', timeScale: 1, enScale: (GRADE.hasOwnProperty(b) ? b : gradeIn(st.grade)) === 'g1' ? 2 : 1, sets: sets };
+  }
 
   // ---------- 從房間收進來的資料一律先整理過再用 ----------
   function cleanName(s) {
@@ -15589,7 +15609,7 @@ window.QF = {};
   // re＝連回對戰（重新整理之後）：{ turns: 這一場到目前為止的每一回合, keep: 自己答過的題目 }，battle.js 會快轉到現在的局面
   function begin(conn, mine, local, st, re) {
     if (!re) remember({ code: conn.code, me: me, mine: mine, url: conn.url, at: Date.now(), ver: QF.VERSION,
-      pid: local.guest ? null : local.player.id, guest: local.guest ? { name: local.player.name, f: local.player.fighter } : null });
+      pid: local.guest ? null : local.player.id, guest: local.guest ? { name: local.player.name, f: local.player.fighter } : null, bank: local.bank || '' });
     var a = side(st.a, '房主'), b = side(st.b, '同學'), rounds = parseInt(st.rounds, 10);
     var sides = [{ fighter: a.f, name: a.name }, { fighter: b.f, name: b.name }];
     sides[1 - mine].remote = true;
@@ -15636,14 +15656,14 @@ window.QF = {};
         else if (d.t === 'bye') { if (x.from === me) mineLeft = true; else left = true; }
       });
       if (!st || !peer || mineLeft) { fail('這一場已經結束了，沒辦法連回去。'); return; }
-      var grade = gradeIn(st.grade), sets = s.mine === 0 ? hostSets(player) : guestSets(st.sets, grade);
+      var bank0 = bankOk(s.bank) ? s.bank : 'host', sets = s.mine === 0 ? hostSets(player) : bankSets(bank0, st, player);
       if (!sets.length) { fail('這台裝置沒有學校進度的題組，沒辦法連回對戰。'); return; }
       handed = true;
       c.setPeer(peer);
       if (left) c.markGone('bye');                     // 對手已經離開了：快轉完之後 battle.js 會顯示「對手離開了」
       if (drilling === me) c.api.send({ t: 'v', a: 'end' });      // 自己答錯後的練習做到一半就重新整理：告訴對手「練習結束了」，對手才會接著打
       else if (tail.length) c.inject(tail);
-      begin(c, s.mine, s.guest ? { guest: true, player: { id: 'net-guest', name: cleanName(s.guest.name) || '同學', fighter: skin(s.guest.f), grade: '', timeScale: 1, enScale: grade === 'g1' ? 2 : 1, sets: sets } }
+      begin(c, s.mine, s.guest ? { guest: true, player: tempPlayer(cleanName(s.guest.name) || '同學', skin(s.guest.f), bank0, st, sets) }
         : { player: player, sets: sets }, st, { turns: turns, keep: s.keep || null, watch: drilling === peer });
     };
     c.api.onGone = function () { fail('房間已經關了（開太久，或對戰已經結束），沒辦法連回去。'); };
@@ -15874,6 +15894,18 @@ window.QF = {};
       skins.appendChild(faces(QF.SKIN_IDS, look, function (id) { look = id; who.textContent = QF.fighterName(pick.fighter) + (id === pick.fighter ? '' : '，用「' + QF.FIGHTERS[id].animal + '」出場'); }));
     }
     paintSkins();
+    // 第 83 版：自己選幾年級的題目（訪客預設和房主一樣；家裡的孩子預設自己的進度）
+    var bank = guest ? (bankOk(myBank) ? myBank : 'host') : 'own', banks = h('div.bankpick'), bankNote = h('div.dim');
+    function paintBanks() {
+      var mineG = guest ? '' : gradeOf(pick), opts = (guest ? [['host', '和房主一樣']] : [['own', '自己的進度（' + (pick.grade || GRADE[mineG].name) + '）'], ['host', '和房主一樣']])
+        .concat(['k', 'g1', 'g4'].filter(function (g) { return g !== mineG && gradeSets(g).length; }).map(function (g) { return [g, GRADE[g].name]; }));
+      banks.textContent = '';
+      opts.forEach(function (o) {
+        banks.appendChild(h('button.btn' + (o[0] === bank ? '.on' : ''), { type: 'button', text: (o[0] === bank ? '✔ ' : '') + o[1], onclick: function () { if (conn || finding || watching) return; bank = o[0]; if (guest) myBank = bank; paintBanks(); } }));
+      });
+      bankNote.textContent = guest ? '兩個人可以出不同年級的題目；你在這裡的作答不會被記錄下來。' : bank === 'own' ? '出自己的進度，作答照常記進這位玩家的學習紀錄。' : '出別份題目算「陪玩」，作答不列入學習紀錄。';
+    }
+    paintBanks();
     invite = null;
 
     function fail(text) {
@@ -15888,8 +15920,9 @@ window.QF = {};
       function inside(c5) {
         var f = look;
         // 第 82 版（家長 2026-12-27：「若對方是本命玩家輸入密碼就可以使用」）：選到家人的本命角色，要先輸入那位玩家的密碼
-        if (guest) guestPin(c5, f, function () { enter(c5, { guest: true, name: nick, f: f }); });
-        else QF.needPin([pick].concat(QF.state.players.filter(function (p) { return p.fighter === look; })), function () { enter(c5, { player: pick, name: QF.fighterName(pick.fighter), f: look }); });
+        var b = bank;      // 按下「加入」那一刻選的；之後再點別的不會變
+        if (guest) guestPin(c5, f, function () { enter(c5, { guest: true, bank: b, name: nick, f: f }); });
+        else QF.needPin([pick].concat(QF.state.players.filter(function (p) { return p.fighter === look; })), function () { enter(c5, { guest: b !== 'own', bank: b, player: pick, name: QF.fighterName(pick.fighter), f: look }); });
       }
       if (!fixTok) { inside(code); return; }
       finding = true; btn.disabled = true; note.textContent = '找房間中…';
@@ -15935,14 +15968,12 @@ window.QF = {};
         if (d.t === 'bye') shut = true;
         else if (d.t === 'start') {
           if (!sent || d.to !== me) { full = true; return; }      // 房主接受的是別人
-          var grade = gradeIn(d.grade), sets = guestSets(d.sets, grade);
+          var sets = bankSets(local.bank, d, local.player);
           if (!sets.length) { fail('這台裝置沒有學校進度的題組，沒辦法連線對戰。'); return; }
           handed = true;
           c.setPeer(host);
           c.fast = false;
-          // 訪客：一個臨時的玩家，不放進這台裝置的玩家名單，作答也不寫進任何紀錄（battle.js 的 guest）。一年級的英文打字題時間照一年級的 2 倍
-          begin(c, 1, local.guest ? { guest: true, player: { id: 'net-guest', name: local.name, fighter: local.f, grade: '', timeScale: 1, enScale: grade === 'g1' ? 2 : 1, sets: sets } }
-            : { player: local.player, sets: sets }, d);
+          begin(c, 1, local.guest ? { guest: true, bank: local.bank, player: tempPlayer(local.name, local.f, local.bank, d, sets) } : { bank: local.bank, player: local.player, sets: sets }, d);
         }
       };
       c.onBatch = function () {
@@ -15967,9 +15998,8 @@ window.QF = {};
         guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: '選一個角色（可以任選；家人的本命角色要輸入密碼）' })] : h('b', { text: '誰要上場？' }),
         guest ? faces(QF.SKIN_IDS, look, function (id) { look = id; who.textContent = QF.FIGHTERS[id].animal; })
               : faces(kids.map(function (p) { return p.fighter; }), look, function (id) {
-                  pick = kids.filter(function (p) { return p.fighter === id; })[0]; look = id; who.textContent = QF.fighterName(id); paintSkins(); }, true),
-        who, skins,
-        h('div.dim', { text: guest ? '題目是學校進度的題目；你在這裡的作答不會被記錄下來。' : '題目照房主那邊的學校題組出，作答照常記進這位玩家的學習紀錄。' }),
+                  pick = kids.filter(function (p) { return p.fighter === id; })[0]; look = id; who.textContent = QF.fighterName(id); bank = 'own'; paintSkins(); paintBanks(); }, true),
+        who, skins, h('b', { text: '要出幾年級的題目？' }), banks, bankNote,
         btn, note)),
       function () { if (conn && !handed) conn.api.close(); });      // 觀賽的連線交給對戰畫面了（回主選單時 drop 會關），這裡不用管
     codeIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
