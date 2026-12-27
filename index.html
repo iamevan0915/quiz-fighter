@@ -1109,6 +1109,52 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 /* 第 77 版：公開網站版的「存到這台裝置」 */
 .offbox { text-align: center; font-size: 13px; font-weight: 700; color: var(--dim); }
 .offask { max-width: 460px; }
+/* ---------- 第 85 版：直式計算題（vertical.js） ---------- */
+.vwork { display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; gap: 12px clamp(18px, 5vw, 56px); width: 100%; }
+.vwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vnote { min-height: 20px; font-size: 14px; font-weight: 800; color: var(--yellow); text-align: center; }
+.vsheet { --c: clamp(34px, 5.2vh, 46px); display: grid; grid-template-columns: repeat(var(--n), var(--c)); gap: 3px 5px; align-items: center; justify-content: center; padding: 6px 14px 10px; border-radius: 14px; border: 3px solid var(--ol); background: #fff; color: #15132e;
+  font-family: "Segoe UI", system-ui, sans-serif; font-weight: 800; font-size: calc(var(--c) * .74); line-height: 1; }
+.vsheet .vd, .vsheet .vop { height: var(--c); display: grid; place-items: center; position: relative; }
+.vsheet .vop { color: #b04dff; }
+.vsheet .vline { height: 4px; border-radius: 2px; background: #15132e; }
+.vsheet .vline.thin { height: 2px; background: #8d88b8; }
+.vsheet .vslot { height: calc(var(--c) * .56); display: grid; place-items: center; box-sizing: border-box; border: 2px dashed #cfc9f0; border-radius: 8px; font-size: calc(var(--c) * .4); color: #e8563b; }
+.vsheet .vslot.off { border-color: transparent; }
+.vsheet .vslot.set { border-color: transparent; }
+.vsheet .tap { cursor: pointer; }
+.vsheet .vd.cut::after { content: ""; position: absolute; left: 14%; right: 14%; top: 50%; height: 3px; border-radius: 2px; background: #e8563b; transform: rotate(-24deg); }
+.vsheet .vd.cut { color: #a9a4c8; }
+.vsheet .vcell { position: relative; height: var(--c); box-sizing: border-box; padding: 0; border: 3px solid #c5bdf0; border-radius: 10px; background: #f7f5ff; color: inherit; font: inherit; line-height: 1; display: grid; place-items: center; }
+.vsheet .vcell.cur { border-color: #b04dff; background: #fff; box-shadow: 0 0 0 3px rgba(176, 77, 255, .28); }
+.vsheet .vcell.ok { background: var(--green); border-color: #1f9d55; }
+.vsheet .vcell.no { background: #ffb3b3; border-color: #e8563b; color: #a01010; }
+.vsheet .vcell.no s { text-decoration-thickness: 3px; opacity: .8; }
+.vsheet .vcell .fix { position: absolute; top: -10px; right: -9px; min-width: 20px; padding: 1px 4px; border-radius: 8px; border: 2px solid var(--ol); background: var(--green); color: #15132e; font-size: 16px; line-height: 1.1; text-align: center; z-index: 1; }
+.vsheet .vcell.hintd { background: transparent; border-color: transparent; color: #6d68a0; }
+.vsheet .vcell.none { visibility: hidden; }
+.vsheet.vdiv { --c: clamp(25px, 3.7vh, 34px); gap: 1px 4px; align-content: start; box-sizing: border-box; min-height: calc(var(--c) * (2 + 2 * var(--q, 1)) + 46px); }
+.vsheet.vdiv.done { min-height: 0; }
+.vsheet .vw { color: #5b4fa8; }
+.vsheet .vw.over { color: #e8563b; text-decoration: line-through; }
+.vside { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.vq { font-size: clamp(16px, 2.3vw, 21px); font-weight: 800; }
+.vkeys { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; }
+.vkeys .key.nk { width: clamp(56px, 8.4vw, 84px); height: clamp(46px, 7vh, 60px); }
+.vkeys .key.del { background: #d9d4f5; }
+.vkeys .key.go { background: var(--yellow); font-size: clamp(18px, 2.4vw, 22px); }
+@media (max-width: 560px) {      /* 手機直拿：數字鍵排成兩排，角色才看得到 */
+  .vwork { gap: 6px; }
+  .vq { display: none; }
+  .vkeys { grid-template-columns: repeat(6, auto); gap: 6px; }
+  .vkeys .key.nk { width: 14.2vw; height: 44px; }
+  .vkeys .key.go { font-size: 16px; }
+  .vsheet { --c: 32px; }
+  .vsheet.vdiv { --c: 23px; min-height: 0; }
+}
+.slip { margin-top: 2px; font-size: clamp(15px, 2.2vw, 19px); font-weight: 800; color: var(--yellow); }
+.wpcard .slip { color: #b3541e; }
+.wpcard .vsheet { border-color: #d9d4f5; }
 
 </style>
 </head>
@@ -1146,7 +1192,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '65', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '66', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1287,7 +1333,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(84)';
+  QF.VERSION = '2026.12.27(85)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -3620,6 +3666,7 @@ window.QF = {};
     return s + '</svg>';
   }
   Object.keys(KG).forEach(function (k) { EXTRA[k] = KG[k]; });
+  QF.mathOps = EXTRA;      // 別的檔案也可以加新的題型（直式計算：vertical.js）
 
   // ---------- 把題庫裡的一筆資料變成一道可以作答的題目 ----------
   // ops＝這一次可以出的運算（已經扣掉這位玩家標成「還沒學到」的）；回傳的題目會記下它是哪一種運算（op）
@@ -4247,7 +4294,7 @@ window.QF = {};
       q.op = g.op;
       q.type = g.type || 'number'; q.prompt = g.prompt; q.answers = [String(g.answer)]; q.key = set.id + '|' + (g.label || g.prompt);
       // 圖（art）、選項圖（optionArt）、題目上方那一行（pre）、答案格後面的字（suffix）都是選配
-      ['options', 'art', 'artWide', 'optionArt', 'pre', 'suffix', 'label'].forEach(function (k) { if (g[k]) q[k] = g[k]; });
+      ['options', 'art', 'artWide', 'optionArt', 'pre', 'suffix', 'label', 'vert'].forEach(function (k) { if (g[k]) q[k] = g[k]; });
       if (set.speak && g.say) q.say = g.say;
     } else if (set.kind === 'spell') {
       q.type = 'spell'; q.word = item.answer; q.hint = item.hint; q.answers = [item.answer]; q.mask = item.mask;
@@ -4729,6 +4776,284 @@ window.QF = {};
     if (stSet) { var now = QF.stepOf(stSet, QF.state.stats[player.id] || {}); if (now > was && QF.toast) QF.toast('🪜 英文句型升級！打開第 ' + now + ' 階：' + stSet.steps[now - 1]); }
     QF.save();
   };
+})(window.QF);
+
+</script>
+<script>
+/* 直式計算題（第 85 版，家長 2026-12-27 傳了一張「用直式算算看」的截圖：「這個出題方式可以參考」「新增直式計算題（一格一格填）放到85版」）
+   畫面是原創的，參考的是出題方式：把算式排成直式，從個位開始一格一格往前填。
+
+   題目多一個 vert＝{ op: 'add'｜'sub'｜'mul'｜'div', a, b }，其他欄位和一般「填數字」的題目一樣（type: 'number'），
+   所以計分、紀錄、重考、連線對戰都走原本的路，只有「怎麼畫、怎麼填」不一樣。
+     QF.vert.board(v, opt)＝作答用的直式（battle.js 的 renderQuestion）
+     QF.vert.solved(v)    ＝算好的直式（答錯之後看正確答案的卡片）
+     QF.vert.blank(v)     ＝只能看的直式（連線對戰、對手那一台）
+     QF.vert.clean(x)     ＝從房間收進來的 vert 先檢查過才用 */
+(function (QF) {
+  'use strict';
+  var h = QF.h;
+  var SYM = { add: '+', sub: '−', mul: '×', div: '÷' };
+  var PLACE = ['個位', '十位', '百位', '千位', '萬位', '十萬位'];
+
+  function dig(n) { return String(n).split('').reverse().map(Number); }      // [個位, 十位, 百位…]
+  function result(v) { return v.op === 'add' ? v.a + v.b : v.op === 'sub' ? v.a - v.b : v.op === 'mul' ? v.a * v.b : Math.floor(v.a / v.b); }
+  // 每一位「從右邊進過來」的數（加法 0 或 1、乘法 0～8）；減法＝這一位有沒有被右邊借走 1
+  function carries(v) {
+    var A = dig(v.a), B = dig(v.b), out = [0], c = 0, n = Math.max(A.length, B.length);
+    for (var i = 0; i < n; i++) {
+      var x = A[i] || 0, y = B[i] || 0;
+      if (v.op === 'add') c = x + y + c > 9 ? 1 : 0;
+      else if (v.op === 'sub') c = x - c < y ? 1 : 0;
+      else c = Math.floor((x * v.b + c) / 10);
+      out.push(c);
+    }
+    return out;
+  }
+  // 乘數是兩位數的乘法：每一排的積（第二排從十位開始寫）
+  function parts(v) { return v.op === 'mul' && v.b > 9 ? dig(v.b).map(function (d) { return v.a * d; }) : []; }
+
+  // ---------- 出題 ----------
+  function between(lo, hi) { return QF.rand(lo, hi); }
+  function make(op, a, b) {
+    var v = { op: op, a: a, b: b }, ans = result(v), r = op === 'div' ? a % b : 0, line = a + ' ' + SYM[op] + ' ' + b;
+    return { prompt: '用直式算算看：' + line + ' = ？', answer: ans, vert: v, label: line + ' = ' + ans + (r ? ' 餘 ' + r : '') };
+  }
+  function some(list) { return list.slice(1).some(Boolean); }
+  var OPS = {
+    // 加法：至少要進位一次。max＝這個題組設定的最大的數
+    vadd: function (max) {
+      var top = max >= 1000 ? QF.pick([999, 999, 9999]) : max >= 100 ? 999 : 99, a, b, t = 0;
+      do { a = between(Math.floor(top / 9), top - 11); b = between(top > 99 ? 25 : 11, max >= 1000 ? 999 : top - a); t++; } while ((b < 11 || !some(carries({ op: 'add', a: a, b: b }))) && t < 60);
+      return make('add', a, Math.max(11, b));
+    },
+    // 減法：至少要借位一次；四分之一是「中間有 0」的（502 − 178，要一路往前借）
+    vsub: function (max) {
+      var top = max >= 1000 ? QF.pick([999, 999, 9999]) : max >= 100 ? 999 : 99, a, b, t = 0, zero = top > 99 && Math.random() < 0.25;
+      do {
+        a = between(Math.floor(top / 5), top);
+        if (zero) a = Math.floor(a / 100) * 100 + between(0, 8);
+        b = between(11, a - 11); t++;
+      } while (!some(carries({ op: 'sub', a: a, b: b })) && t < 60);
+      return make('sub', a, b);
+    },
+    // 乘法：三位數 × 一位數、兩位數 × 兩位數
+    vmul: function (max) {
+      if (max >= 100 && Math.random() < 0.5) return make('mul', between(1, 9) * 10 + between(2, 9), between(1, 9) * 10 + between(2, 9));
+      return make('mul', max >= 100 ? between(102, 989) : between(12, 98), between(3, 9));
+    },
+    // 除法：兩、三位數 ÷ 一位數，有的整除、有的有餘數
+    vdiv: function (max) {
+      var b = between(2, 9), q = max >= 100 && Math.random() < 0.7 ? between(Math.ceil(100 / b), Math.floor(999 / b)) : between(Math.max(11, Math.ceil(10 / b)), Math.floor(99 / b) > 11 ? Math.floor(99 / b) : 33), r = Math.random() < 0.6 ? between(0, b - 1) : 0;
+      return make('div', Math.min(999, q * b + r), b);
+    }
+  };
+  Object.keys(OPS).forEach(function (k) { QF.mathOps[k] = OPS[k]; });
+
+  // ---------- 排版 ----------
+  // 一格＝格線上的一個位置。row、col 從 1 開始；place＝從右邊數第幾位
+  function sheet(n, cls) { return h('div.vsheet' + (cls || ''), { style: '--n:' + n }); }
+  function at(box, spec, row, col, text) { var e = h(spec, { style: 'grid-row:' + row + ';grid-column:' + col, text: text == null ? '' : String(text) }); box.appendChild(e); return e; }
+  function rule(box, row, from, n) { box.appendChild(h('div.vline', { style: 'grid-row:' + row + ';grid-column:' + from + ' / ' + (n + 1) })); }
+
+  // 加、減、乘：回傳 { el, cells（照填的順序）, slot（每一位上面的小字）, top（被減數的數字）}
+  function layout(v) {
+    var A = dig(v.a), B = dig(v.b), la = A.length, lb = B.length, big = Math.max(la, lb), P = parts(v), i;
+    var ansN = v.op === 'add' ? big + 1 : v.op === 'sub' ? la : la + lb, n = Math.max(ansN, big + 1), box = sheet(n), cells = [], slot = [], top = [];
+    var col = function (place) { return n - place; };
+    if (!P.length) for (i = 0; i < big; i++) slot[i] = at(box, i ? 'span.vslot' : 'span.vslot.off', 1, col(i), '');
+    A.forEach(function (d, k) { top[k] = at(box, 'span.vd', 2, col(k), d); });
+    B.forEach(function (d, k) { at(box, 'span.vd', 3, col(k), d); });
+    at(box, 'span.vop', 3, n - big, SYM[v.op]);
+    rule(box, 4, 1, n);
+    var row = 5, cell = function (r, place, want, g) { cells.push({ el: at(box, 'button.vcell', r, col(place), ''), place: place, want: want, g: g, val: '' }); };
+    P.forEach(function (p, k) { dig(p).forEach(function (d, j) { cell(row, j + k, d, k + 1); }); row++; });
+    if (P.length) rule(box, row++, 1, n);
+    var W = dig(result(v));
+    for (i = 0; i < ansN; i++) cell(row, i, i < W.length ? W[i] : '', 0);
+    return { el: box, cells: cells, slot: slot, top: top };
+  }
+  // 除法：商寫在上面（從左邊開始），下面「乘回去、減掉、把下一位拿下來」由畫面照孩子填的商寫出來
+  function layoutDiv(v) {
+    var A = String(v.a).split('').map(Number), Q = String(result(v)).split('').map(Number), n = A.length + 2, box = sheet(n, '.vdiv'), cells = [];
+    var off = 2 + A.length - Q.length;      // 商的第一個數字在第幾欄（減 1）
+    Q.forEach(function (d, k) { cells.push({ el: at(box, 'button.vcell', 1, off + k + 1, ''), place: Q.length - 1 - k, want: d, g: 0, val: '' }); });
+    rule(box, 2, 3, n);
+    box.style.setProperty('--q', Q.length);      // 先把紙的高度留好：步驟寫出來時，上面的角色區才不會跟著縮放
+    at(box, 'span.vd', 3, 1, v.b); at(box, 'span.vop', 3, 2, ')');
+    A.forEach(function (d, k) { at(box, 'span.vd', 3, k + 3, d); });
+    var L = { el: box, cells: cells, slot: [], top: [], work: [] };
+    // vals＝目前填的商（'' 或 0～9）
+    L.draw = function (vals) {
+      L.work.forEach(function (e) { e.remove(); }); L.work = [];
+      var put = function (spec, row, last, num) { String(num).split('').reverse().forEach(function (c, k) { L.work.push(at(box, spec, row, last - k, c)); }); };
+      var first = A.length - Q.length, D = Number(A.slice(0, first + 1).join('')), row = 4;
+      for (var k = 0; k < Q.length; k++) {
+        if (vals[k] === '') return;
+        var col = off + k + 1, d = Number(vals[k]), p = d * v.b, next = k < Q.length - 1 ? A[first + k + 1] : null;
+        if (p > D) { put('span.vd.vw.over', row, col, p); return; }      // 乘回去比較大＝減不掉，孩子自己看得出來要改
+        if (d) {
+          put('span.vd.vw', row, col, p); row++;
+          var ln = h('div.vline.thin', { style: 'grid-row:' + row + ';grid-column:3 / ' + (n + 1) }); box.appendChild(ln); L.work.push(ln); row++;
+        } else if (k) { row--; L.work = L.work.filter(function (e) { if (e.dataset.d !== String(k)) return true; e.remove(); return false; }); }      // 商是 0：不用乘、不用減，直接把下一位拿下來
+        D -= p;
+        if (next == null) { put('span.vd.vw', row, col, D); return; }
+        D = D * 10 + next;
+        var before = L.work.length;
+        put('span.vd.vw', row, col + 1, D);
+        L.work.slice(before).forEach(function (e) { e.dataset.d = String(k + 1); });
+        row++;
+      }
+    };
+    return L;
+  }
+  function build(v) { return v.op === 'div' ? layoutDiv(v) : layout(v); }
+
+  // 減法的小字：點被減數的數字＝被借走 1（劃掉，上面寫剩下的數；右邊那一位多 10）
+  function drawBorrow(L, v, cut) {
+    var A = dig(v.a);
+    A.forEach(function (d, i) {
+      L.top[i].classList.toggle('cut', !!cut[i]);
+      var left = d + (cut[i + 1] ? 10 : 0) - 1;
+      L.slot[i].textContent = cut[i] ? (left < 0 ? '？' : left) : cut[i + 1] ? d + 10 : '';
+      L.slot[i].classList.toggle('off', i === 0 && !cut[1]);
+    });
+  }
+
+  // ---------- 錯在哪裡 ----------
+  // 看孩子填的數字，找出最先錯的那一位，猜是哪一種常見的錯（漏進位、漏減借走的 1、大減小）；猜不出來就只說是哪一位
+  function why(v, vals) {
+    var W = dig(result(v)), C, i, g, w;
+    if (v.op === 'div') {
+      var A = String(v.a).split('').map(Number), Q = String(result(v)).split('').map(Number), first = A.length - Q.length, D = Number(A.slice(0, first + 1).join(''));
+      for (i = 0; i < Q.length; i++) {
+        g = Number(vals[0][Q.length - 1 - i] || 0);
+        if (g !== Q[i]) return g * v.b > D ? g + ' × ' + v.b + ' ＝ ' + g * v.b + '，比 ' + D + ' 大，減不掉' : D + ' 裡面還可以再分：' + Q[i] + ' × ' + v.b + ' ＝ ' + Q[i] * v.b;
+        D = (D - g * v.b) * 10 + (A[first + i + 1] || 0);
+      }
+      return '';
+    }
+    var P = parts(v), B = dig(v.b);
+    for (i = 0; i < P.length; i++) {
+      var typed = vals[i + 1].slice(i).map(function (x) { return x === '' ? '' : String(x); }).reverse().join('');
+      if (typed && Number(typed) !== P[i]) return '第' + (i ? '二' : '一') + '排 ' + v.a + ' × ' + B[i] + (i ? '0' : '') + ' 算錯了';
+    }
+    C = carries(v);
+    for (i = 0; i < Math.max(W.length, vals[0].length); i++) {
+      g = vals[0][i] === '' || vals[0][i] == null ? 0 : Number(vals[0][i]); w = W[i] || 0;
+      if (g === w) continue;
+      if (P.length) return '最後把兩排加起來的時候，' + PLACE[i] + '算錯了';
+      var c = C[i] || 0;
+      if (v.op !== 'sub' && c && (g === (w - c + 10) % 10 || (vals[0][i] === '' && w === c))) return PLACE[i] + '忘了加上進位的 ' + c;
+      if (v.op === 'sub' && c && g === (w + 1) % 10) return PLACE[i] + '已經被借走 1，要少算 1';
+      if (v.op === 'sub' && C[i + 1] && g === Math.abs(dig(v.a)[i] - (dig(v.b)[i] || 0))) return PLACE[i] + '不夠減，要跟前一位借 10';
+      return PLACE[i] + '算錯了';
+    }
+    return '';
+  }
+
+  // ---------- 作答 ----------
+  // opt.submit(答案文字)＝按確定。回傳 { el, put, del, enter, lock, reveal, why }
+  function board(v, opt) {
+    var L = build(v), cur = 0, locked = false, cut = [], marks = [], armed = performance.now() + 350, note = h('div.vnote');
+    var B = dig(v.b), two = parts(v).length > 0;
+    function vals() { var o = [[], [], []]; L.cells.forEach(function (c) { o[c.g][c.place] = c.val; }); return o.map(function (a) { for (var i = 0; i < a.length; i++) if (a[i] == null) a[i] = ''; return a; }); }
+    function tip() {
+      var c = L.cells[cur];
+      if (!c) return '填好了，檢查一下再按「確定」';
+      if (v.op === 'div') return cur ? '把下一位拿下來，再想商是多少' : '從最左邊開始：先想商是多少';
+      if (two && c.g) return '第' + (c.g === 1 ? '一' : '二') + '排：' + v.a + ' × ' + B[c.g - 1] + (c.g === 2 ? '0（從十位開始寫）' : '');
+      if (two) return '把兩排加起來';
+      if (cur) return v.op === 'sub' ? '不夠減？點一下前一位的數字，借 1' : '有進位？點上面的虛線格記下來';
+      return '從個位開始，一格一格往前填';
+    }
+    function draw() {
+      L.cells.forEach(function (c, i) { c.el.textContent = c.val; c.el.classList.toggle('cur', !locked && i === cur); });
+      if (L.draw) L.draw(L.cells.map(function (c) { return c.val; }));
+      note.textContent = locked ? '' : tip();
+    }
+    L.cells.forEach(function (c, i) { c.el.type = 'button'; c.el.tabIndex = -1; c.el.addEventListener('click', function () { if (!locked) { cur = i; draw(); } }); });
+    // 進位、借位的小字是給孩子自己記的，不算在答案裡
+    if (v.op === 'sub') L.top.forEach(function (e, i) {
+      if (!i) return;
+      e.classList.add('tap');
+      e.addEventListener('click', function () { if (!locked) { cut[i] = !cut[i]; drawBorrow(L, v, cut); } });
+    });
+    else L.slot.forEach(function (e, i) {
+      if (!i) return;
+      e.classList.add('tap');
+      e.addEventListener('click', function () { if (!locked) { marks[i] = ((marks[i] || 0) + 1) % (v.op === 'add' ? 2 : Math.max(2, v.b)); e.textContent = marks[i] || ''; } });
+    });
+    draw();
+    return {
+      el: h('div.vwrap', L.el, note),
+      put: function (ch) {
+        if (locked || cur >= L.cells.length || performance.now() < armed || !/^[0-9]$/.test(ch)) return;
+        L.cells[cur].val = ch; cur++; draw();
+      },
+      del: function () {
+        if (locked) return;
+        if (cur >= L.cells.length || !L.cells[cur].val) cur = Math.max(0, cur - 1);
+        L.cells[cur].val = ''; draw();
+      },
+      enter: function () {
+        if (locked) return;
+        var a = vals()[0], top = a.length - 1, i;
+        while (top >= 0 && a[top] === '') top--;
+        for (i = 0; i <= top && a[i] !== ''; i++) { /* 找中間漏掉的那一格 */ }
+        if (top < 0 || i <= top || (v.op === 'div' && top < a.length - 1)) {      // 還沒填、或中間空了一格：把游標帶過去，不送出
+          L.cells.some(function (c, k) { if (c.g === 0 && c.val === '') { cur = k; return true; } return false; });
+          draw(); note.textContent = top < 0 ? '還沒填答案' : '這一格還沒填'; return;
+        }
+        opt.submit(a.slice(0, top + 1).reverse().join(''));
+      },
+      lock: function () { locked = true; L.cells.forEach(function (c) { c.el.classList.remove('cur'); }); note.textContent = ''; },
+      why: function () { return vals()[0].some(function (x) { return x !== ''; }) ? why(v, vals()) : ''; },
+      // 每一格亮出對錯：錯的留著孩子寫的數字，正確的寫在右上角（和拼字題一樣）；進位、借位的小字也補上正確的
+      reveal: function () {
+        locked = true; note.textContent = '';
+        var used = vals();
+        L.cells.forEach(function (c) {
+          var want = String(c.want), good = c.val === want || (want === '' && (c.val === '' || c.val === '0'));
+          c.el.classList.remove('cur');
+          if (c.g && used[c.g].every(function (x) { return x === ''; })) { c.el.textContent = want; c.el.classList.add('hintd'); return; }      // 整排沒寫（自己心算）：淡淡寫出來，不算錯
+          if (want === '' && good) { c.el.classList.add('none'); c.el.textContent = ''; return; }
+          c.el.classList.add(good ? 'ok' : 'no');
+          c.el.textContent = '';
+          if (good) c.el.textContent = want;
+          else { c.el.appendChild(h('s', { text: c.val || '？' })); if (want !== '') c.el.appendChild(h('b.fix', { text: want })); }
+        });
+        showMarks(L, v);
+      }
+    };
+  }
+  function showMarks(L, v) {
+    if (L.draw) { L.draw(String(result(v)).split('')); return; }
+    if (parts(v).length) return;
+    var C = carries(v);
+    if (v.op === 'sub') drawBorrow(L, v, C);
+    else L.slot.forEach(function (e, i) { if (i) { e.textContent = C[i] || ''; e.classList.add('set'); } });
+  }
+  // 算好的直式
+  function solved(v) {
+    var L = build(v);
+    L.cells.forEach(function (c) { c.el.disabled = true; if (c.want === '') c.el.classList.add('none'); else { c.el.textContent = c.want; c.el.classList.add(c.g ? 'hintd' : 'ok'); } });
+    showMarks(L, v);
+    L.el.classList.add('done');
+    return L.el;
+  }
+  function blank(v) {
+    var L = build(v);
+    L.cells.forEach(function (c) { c.el.disabled = true; });
+    return L.el;
+  }
+  function clean(x) {
+    if (!x || typeof x !== 'object' || !Object.prototype.hasOwnProperty.call(SYM, x.op)) return null;
+    var a = Math.floor(Number(x.a)), b = Math.floor(Number(x.b));
+    if (!(a >= 1 && a <= 9999 && b >= 1 && b <= 9999) || (x.op === 'sub' && b > a) || (x.op === 'mul' && b > 99) || (x.op === 'div' && (b > 9 || b > a))) return null;
+    return { op: x.op, a: a, b: b };
+  }
+
+  QF.vert = { board: board, solved: solved, blank: blank, clean: clean, why: why, carries: carries, result: result };
 })(window.QF);
 
 </script>
@@ -5546,6 +5871,7 @@ window.QF = {};
       { owner: 'deer', set: math('g4a-m08', '翰林數學四上 8：兩步驟併式', ['mix'], 'practice', 60) },
       { owner: 'deer', set: math('g4a-m09', '翰林數學四上 9：二位小數', ['dec'], 'practice', 60) },
       { owner: 'deer', set: math('g4a-m10', '翰林數學四上 10：統計圖表', ['bar', 'line'], 'new', 45) },
+      { owner: 'deer', set: math('g4a-vert', '四上數學：直式計算（一格一格填）', ['vadd', 'vsub', 'vmul', 'vdiv'], 'practice', 90, 9999) },
       { owner: 'deer', set: topic('g4a-sci1', '翰林自然四上 1：閃亮的天空', 'sci', sci1, 30) },
       { owner: 'deer', set: topic('g4a-sci2', '翰林自然四上 2：水域環境', 'sci', sci2, 30) },
       { owner: 'deer', set: topic('g4a-sci3', '翰林自然四上 3：物質變變變', 'sci', sci3, 30) },
@@ -9311,7 +9637,7 @@ window.QF = {};
     'deer-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'wolf-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'cat-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'capybara-human': ['kimono'], 'capygirl-beast': ['kimono'],      /* 豚妞：其他套裝畫好再加 */
+    'capybara-human': ['kimono', 'xmas', 'boar', 'dino', 'knight'], 'capygirl-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight'],      /* 豚妞：其他套裝畫好再加 */
     'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
   };
   var OF_M = 0.05;
@@ -10581,6 +10907,20 @@ window.QF = {};
         renderRead();
       } else if (q.echo) {
         renderEcho();
+      } else if (q.type === 'number' && q.vert) {      // 第 85 版：直式計算，一格一格填（vertical.js）
+        q.slip = '';
+        var vb = QF.vert.board(q.vert, { submit: function (t) { if (!locked) submit(t); } });
+        var vKey = function (spec, label, fn) { return h('button.key' + spec, { text: label, onmousedown: noFocus, onclick: function () { if (!locked) fn(label); } }); };
+        body.appendChild(h('div.vwork', vb.el, h('div.vside', h('div.vq', { text: q.prompt }), h('div.vkeys', '123456789'.split('').map(function (d) { return vKey('.nk', d, vb.put); }),
+          vKey('.nk.del', '⌫', vb.del), vKey('.nk', '0', vb.put), vKey('.nk.go', '確定', vb.enter)))));
+        onKey = function (e) {
+          if (/^[0-9]$/.test(e.key)) vb.put(e.key);
+          else if (e.key === 'Backspace') vb.del();
+          else if (e.key === 'Enter') vb.enter();
+          else return;
+          e.preventDefault();
+        };
+        reveal = function (ok) { q.slip = ok ? '' : vb.why(); vb.reveal(); };
       } else if (q.type === 'number') {
         var val = '', box = h('div.answerbox');
         var drawN = function () { box.textContent = val ? QF.commas(val) : '？'; box.classList.toggle('empty', !val); };   // 打到四位數以上會自動加逗號（8,900）
@@ -10848,6 +11188,7 @@ window.QF = {};
           verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
           verdict.textContent = ok ? '✔ 答對了！' + (note ? '　' + note : '') : (timeout ? '⏰ 時間到！' : '✘ 答錯了！') + (mine ? '你拼的是 ' + mine + '，' : '') + '正確答案：';
           if (!ok) verdict.appendChild(QF.rich(q.answerText));
+          if (!ok && q.slip) verdict.appendChild(h('div.slip', { text: '💡 ' + q.slip }));
         }
       };
     }
@@ -11176,6 +11517,7 @@ window.QF = {};
         body = [q.pre ? h('div.wpq', { text: q.pre }) : null,
           h('div.wpq', q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('span', QF.rich(q.prompt))),
           h('div.wpans', h('small', { text: '正確答案' }), pic ? h('span.optart', { html: pic }) : h('span', QF.rich(q.answerText + (q.suffix ? ' ' + q.suffix : ''))))];
+        if (q.vert) body = [QF.vert.solved(q.vert), h('div.wpq', { text: QF.qLabel(q) }), !res.notyet && q.slip ? h('div.slip', { text: '💡 ' + q.slip }) : null];      // 直式：把整個算好的直式和進位、借位秀出來
         head = res.notyet ? '📖 沒關係，先看正確答案，等一下換你試試看' : res.timeout ? '⏰ 時間到，看一下正確答案' : '✘ 答錯了，看一下正確答案';
         // 第 72 版：大班的正確答案也念出來（答案是表情符號的念「這一個」），卡片上也有大喇叭可以再聽
         if (/^k-/.test(q.setId || '')) {
@@ -12864,7 +13206,7 @@ window.QF = {};
     function netView(si, ev) { if (net && !S[si].remote && !over) net.send(ev); }
     function viewOf(q, kind) {
       var v = { t: 'v', a: 'q', kind: kind, q: { type: q.type || 'choice', prompt: q.prompt, pre: q.pre, suffix: q.suffix, hint: q.hint, level: q.level, subject: q.subject,
-        listen: q.listen ? 1 : 0, redo: q.redo || 0, retry: q.retry ? 1 : 0, pic: q.art || q.optionArt ? 1 : 0 } };
+        listen: q.listen ? 1 : 0, redo: q.redo || 0, retry: q.retry ? 1 : 0, pic: q.art || q.optionArt ? 1 : 0, vert: q.vert } };
       if (q.options) v.q.options = q.options;
       if (q.slots) v.q.slots = q.slots.map(function (sl) { return sl.blank ? 0 : sl.ch; });      // 要填的格子只送「這裡是空格」，不送答案
       if (JSON.stringify(v).length > 1800) v.q = { type: 'choice', prompt: String(QF.qLabel(q) || '').slice(0, 60), options: [], level: q.level, subject: q.subject, redo: q.redo || 0 };
@@ -12877,7 +13219,7 @@ window.QF = {};
       var type = ['spell', 'number', 'text'].indexOf(x.type) >= 0 ? x.type : 'choice';
       var q = { type: type, prompt: str(x.prompt, 240), pre: str(x.pre, 160), suffix: str(x.suffix, 40), hint: str(x.hint, 80),
         level: Object.prototype.hasOwnProperty.call(QF.LEVELS, x.level) ? x.level : 'practice', subject: Object.prototype.hasOwnProperty.call(QF.SUBJECTS, x.subject) ? x.subject : 'other',
-        listen: !!x.listen, redo: Math.max(0, Math.min(99, parseInt(x.redo, 10) || 0)), retry: !!x.retry, pic: !!x.pic };
+        listen: !!x.listen, redo: Math.max(0, Math.min(99, parseInt(x.redo, 10) || 0)), retry: !!x.retry, pic: !!x.pic, vert: type === 'number' ? QF.vert.clean(x.vert) : null };
       q.options = type === 'choice' ? (Array.isArray(x.options) ? x.options : []).slice(0, 6).map(function (o) { return str(o, 80); }) : null;
       q.slots = type === 'spell' ? (Array.isArray(x.slots) ? x.slots : []).slice(0, 40).map(function (c) { return c ? { ch: str(c, 1), blank: false } : { ch: '', blank: true }; }) : null;
       return q;
@@ -12893,6 +13235,8 @@ window.QF = {};
         q.slots.forEach(function (sl) { var c = h('span.slot' + (sl.blank ? '.blank' : sl.ch === ' ' ? '.sp' : ''), { text: sl.ch }); cells.push(c); row.appendChild(c); });
         body.appendChild(h('div.hintrow', h('span.hint', { text: q.hint || '把單字拼完整' })));
         body.appendChild(row);
+      } else if (q.vert) {
+        body.appendChild(h('div.vwork', QF.vert.blank(q.vert)));
       } else if (q.type === 'number') {
         box = h('div.answerbox.empty', { text: '？' });
         if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));
@@ -13833,7 +14177,7 @@ window.QF = {};
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
     ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'],
-    ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['frac', '假分數與帶分數'],
+    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
 
