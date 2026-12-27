@@ -561,6 +561,8 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 /* 題目附的圖：時鐘、要數的圖案 */
 .qart { flex: none; width: clamp(92px, 15vh, 128px); }
 .qart.wide { width: clamp(230px, 40vh, 330px); max-width: 100%; }      /* 統計圖表：圖要大一點才看得清楚格線 */
+.qart.wide.bigart { width: clamp(250px, 50vh, 430px); }      /* 第 97 版：課表、時刻表、通知單——裡面有字，再大一級 */
+@media (max-width: 560px) { .qart.wide.bigart { width: min(310px, 84vw); } }
 .qart svg, .optart svg { display: block; width: 100%; height: auto; }
 .prompt.pre { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 3px; line-height: 1.1; }
 .choices.arts { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(520px, 100%); }      /* minmax(0)：手機上第三張圖卡才不會被擠到畫面外 */
@@ -597,6 +599,8 @@ input.textans { font-size: 28px; font-weight: 900; width: min(420px, 60vw); padd
 .choices.many .choice { padding-left: 10px; padding-right: 8px; gap: 8px; }
 .choices.wordy .choice { font-size: clamp(16px, 2.1vw, 21px); line-height: 1.3; text-align: left; padding: 9px 12px; }
 .prompt.longq { font-size: clamp(20px, 3vw, 30px); }
+.prompt .pass, .prompt .ask { display: block; }      /* 短文閱讀（第 97 版）：短文一段、問題自己一行 */
+.prompt .ask { color: #ffe27a; margin-top: .15em; }
 .choice.ok { background: var(--green); }
 .choice.no { background: #ffb3b3; }
 .verdict { font-size: 20px; font-weight: 900; min-height: 28px; text-align: center; }
@@ -1677,7 +1681,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(96)';
+  QF.VERSION = '2026.12.28(97)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1698,6 +1702,12 @@ window.QF = {};
     }
     if (last < s.length) put(s.slice(last));
     return f;
+  };
+  // 題目文字：太長的字小一點；「短文」後面接問題的，問題自己一行（第 97 版）。連線對戰兩邊都用這一個，畫面才會一樣
+  QF.longText = function (text) {
+    var s = String(text == null ? '' : text), m = /^(「[^」]{14,}」)([^，。」][^」]{3,}？)$/.exec(s);
+    if (m) return QF.h('div.prompt.longq', QF.h('span.pass', QF.rich(m[1])), QF.h('span.ask', QF.rich(m[2])));
+    return QF.h('div.prompt' + (s.length > 18 ? '.longq' : ''), QF.rich(s));
   };
   // 成績表、試算表這些只能放純文字的地方：2{4/7} → 2又4/7
   QF.plainMath = function (text) {
@@ -8084,6 +8094,254 @@ window.QF = {};
       { owner: 'deer', set: set('g4a-letters', '把字母排成單字（四年級）', 'en', ['ordword4'], { timeLimit: 60 }) },
       { owner: 'deer', set: set('g4a-guess', '四年級動動腦：看線索猜數字', 'math', ['guess4'], { timeLimit: 90 }) },
       { owner: 'deer', keep: true, set: quiz('g4a-riddle', '猜謎語：字謎和猜東西（四年級）', 'zh', RIDDLE4) }
+    ];
+  });
+})(window.QF);
+
+</script>
+<script>
+/* 讀懂短文、課表、菜單、時刻表、天氣、通知單，第 97 版。
+     會自動換題：enpic1 讀英文句子選圖（一年級）｜menu1、menu4 看菜單｜sched1、sched4 看課表｜wea1 看天氣圖｜temp4 看氣溫表｜bus4 看公車時刻表｜notice4 讀通知單
+     固定題：    K_STORY 大班聽小故事（念出來、選圖）｜READ1 一年級短文｜READ4 四年級短文（第二組）｜ENREAD4 四年級英文短文
+   短文都是自己寫的，沒有抄課本。表格的圖全部用 SVG 畫，題目的答案都從畫出來的那一張表算。 */
+(function (QF) {
+  'use strict';
+  var P = QF.pick, R = QF.rand, INK = '#15132e', OPS = QF.mathOps;
+  function mix(a) { return QF.shuffle(a.slice()); }
+  function some(list, n) { return mix(list).slice(0, n); }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function svg(w, h, s) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>'; }
+  function text(t, x, y, size, at, fill) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="700" text-anchor="' + (at || 'middle') + '" fill="' + (fill || INK) + '">' + t + '</text>'; }
+  function cell(x, y, w, h, fill) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="2"/>'; }
+  function paper(w, h, s) { return svg(w, h, '<rect x="2" y="2" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="12" fill="#fffdf5" stroke="' + INK + '" stroke-width="4"/>' + s); }
+  // 選項：正確答案＋最多三個不重複的錯誤選項
+  function pickOpts(ans, wrong, n) { return mix([ans].concat(some(uniq(wrong).filter(function (x) { return x !== ans; }), (n || 4) - 1))); }
+  var DAY5 = ['星期一', '星期二', '星期三', '星期四', '星期五'], NUM = ['一', '二', '三', '四', '五', '六'];
+
+  // ================= 讀英文句子，選出對的圖（一年級） =================
+  // 名詞和 questions.js 的 ST_N 一樣，這樣每一句都有錄音
+  var N1 = ('pencil pencils a 枝鉛筆 ✏️,pen pens a 枝原子筆 🖊️,clock clocks a 個時鐘 🕒,cat cats a 隻貓 🐱,dog dogs a 隻狗 🐶,apple apples an 顆蘋果 🍎,ball balls a 顆球 ⚽,egg eggs an 顆蛋 🥚,car cars a 台車子 🚗,bear bears a 隻熊 🐻,duck ducks a 隻鴨子 🦆,' +
+    'lion lions a 隻獅子 🦁,monkey monkeys a 隻猴子 🐵,chair chairs a 張椅子 🪑,hen hens a 隻母雞 🐔,kite kites a 個風箏 🪁,orange oranges an 顆柳橙 🍊,cake cakes a 塊蛋糕 🍰,key keys a 把鑰匙 🔑,elephant elephants an 隻大象 🐘,goat goats a 隻山羊 🐐,banana bananas a 根香蕉 🍌,pig pigs a 隻豬 🐷,bus buses a 台公車 🚌').split(',').map(function (s) { return s.split(' '); });
+  var FEEL = [['angry', '很生氣', '😠'], ['sad', '很難過', '😢'], ['happy', '很開心', '😀'], ['sick', '生病了', '🤒'], ['cold', '很冷', '🥶'], ['hot', '很熱', '🥵'], ['tired', '很累', '😴']];
+  var EN5 = ['', '', 'two', 'three', 'four', 'five'], ZH5 = ['', '一', '兩', '三', '四', '五'];
+  var SPOT = { 1: [[60, 60, 66]], 2: [[34, 60, 46], [86, 60, 46]], 3: [[60, 34, 40], [32, 84, 40], [88, 84, 40]], 4: [[34, 34, 40], [86, 34, 40], [34, 86, 40], [86, 86, 40]], 5: [[30, 28, 34], [90, 28, 34], [60, 60, 34], [30, 92, 34], [90, 92, 34]] };
+  function heap(e, n) { return svg(120, 120, SPOT[n].map(function (p) { return '<text x="' + p[0] + '" y="' + (p[1] + p[2] * 0.36) + '" font-size="' + p[2] + '" text-anchor="middle">' + e + '</text>'; }).join('')); }
+  function times(e, n) { return new Array(n + 1).join(e); }
+  OPS.enpic1 = function () {
+    var f = R(0, 5), a = some(N1, 4), x = a[0], n, m, s, zh, o = {}, keys;
+    function add(e, k) { var key = times(e, k); if (!o[key]) o[key] = heap(e, k); return key; }
+    if (f === 5) {
+      a = some(FEEL, 4); x = a[0]; s = P(['I am ', 'You are ', 'He is ', 'She is ']); zh = { 'I am ': '我', 'You are ': '你', 'He is ': '他', 'She is ': '她' }[s] + x[1];
+      if (/He|She/.test(s)) { s = 'I am '; zh = '我' + x[1]; }
+      a.forEach(function (y) { add(y[2], 1); }); keys = [x[2]]; s = s + x[0] + '.';
+    } else if (f < 2) {
+      s = P(['This is ', 'It is ']); zh = (s === 'This is ' ? '這是' : '它是') + '一' + x[3]; s += x[2] + ' ' + x[0] + '.'; keys = [add(x[4], 1)]; a.slice(1).forEach(function (y) { add(y[4], 1); });
+    } else if (f === 2) {
+      s = 'There is ' + x[2] + ' ' + x[0] + '.'; zh = '有一' + x[3]; keys = [add(x[4], 1)]; add(x[4], R(2, 4)); add(a[1][4], 1); add(a[1][4], R(2, 4));
+    } else {
+      n = R(2, 5); do { m = R(1, 5); } while (m === n);
+      s = 'There are ' + EN5[n] + ' ' + x[1] + '.'; zh = '有' + ZH5[n] + x[3]; keys = [add(x[4], n)]; add(x[4], m); add(a[1][4], n); add(a[1][4], m);
+    }
+    return { type: 'choice', prompt: s, answer: keys[0], options: mix(Object.keys(o)), optionArt: o, label: '讀英文選圖：' + s, say: 'en:' + s, tell: s, how: s + ' ＝ ' + zh };
+  };
+
+  // ================= 看菜單 =================
+  var FOOD = [['🍔', '漢堡'], ['🍟', '薯條'], ['🍕', '披薩'], ['🌭', '熱狗'], ['🧃', '果汁'], ['🥛', '牛奶'], ['🍰', '蛋糕'], ['🥪', '三明治'], ['🍜', '拉麵'], ['🍦', '冰淇淋'], ['🍪', '餅乾'], ['🍩', '甜甜圈']];
+  function menuArt(list, h) {      // 兩欄；價錢靠右
+    var s = text('菜 單', 165, 27, 20, 'middle', '#e0457b');
+    list.forEach(function (x, i) { var c = i % 2, y = 40 + Math.floor(i / 2) * 38, x0 = 14 + c * 156; s += '<rect x="' + x0 + '" y="' + y + '" width="146" height="32" rx="8" fill="#fff3b8" stroke="' + INK + '" stroke-width="2"/>' + text(x.e, x0 + 18, y + 23, 20) + text(x.n, x0 + 34, y + 22, 17, 'start') + text(x.p + '元', x0 + 140, y + 22, 17, 'end', '#2b5fd0'); });
+    return paper(330, h, s);
+  }
+  function menu(n, price) { var used = []; return some(FOOD, n).map(function (f) { var p, k = 0; do { p = price(); } while (used.indexOf(p) >= 0 && ++k < 200); used.push(p); return { e: f[0], n: f[1], p: p }; }); }
+  OPS.menu1 = function () {
+    var m = menu(4, function () { return R(1, 7); }), art = menuArt(m, 122), s = m.slice().sort(function (a, b) { return a.p - b.p; }), f = R(0, 3), a, b, o = {}, q;
+    m.forEach(function (x) { o[x.e] = svg(120, 120, '<text x="60" y="84" font-size="78" text-anchor="middle">' + x.e + '</text>'); });
+    if (f === 0) {
+      do { q = some(m, 2); } while (q[0].p + q[1].p > 10);      // 四樣價錢都不一樣、最貴 7 元，最便宜的兩樣加起來一定不到 10 元
+      return { art: art, artWide: true, prompt: '買一個' + q[0].n + '和一個' + q[1].n + '，一共幾元？', answer: String(q[0].p + q[1].p), label: '看菜單：' + q[0].n + ' ' + q[0].p + ' 元＋' + q[1].n + ' ' + q[1].p + ' 元', how: q[0].p + '＋' + q[1].p + '＝' + (q[0].p + q[1].p) };
+    }
+    if (f === 1) { a = s[R(1, 3)]; b = s[R(0, s.indexOf(a) - 1)]; return { art: art, artWide: true, prompt: a.n + '比' + b.n + '貴幾元？', answer: String(a.p - b.p), label: '看菜單：' + a.n + ' ' + a.p + ' 元，' + b.n + ' ' + b.p + ' 元', how: a.p + '－' + b.p + '＝' + (a.p - b.p) }; }
+    a = f === 2 ? s[3] : s[0];
+    return { type: 'choice', art: art, artWide: true, prompt: '哪一樣最' + (f === 2 ? '貴' : '便宜') + '？', answer: a.e, options: mix(m.map(function (x) { return x.e; })), optionArt: o, label: '看菜單：最' + (f === 2 ? '貴' : '便宜') + '的是' + a.n, how: s.map(function (x) { return x.n + ' ' + x.p + ' 元'; }).join('、') };
+  };
+  OPS.menu4 = function () {
+    var m = menu(6, function () { return R(3, 19) * 5; }), art = menuArt(m, 160), f = R(0, 3), a = m[0], b = m[1], n = R(2, 4), k = R(1, 3), sum = n * a.p + k * b.p, pay, pairs = [], i, j, x, o;
+    a = P(m); do { b = P(m); } while (b === a); sum = n * a.p + k * b.p;
+    if (f === 2) {      // 剛好的錢可以買哪兩樣（所有兩樣一組的裡面只有一組剛好）
+      for (i = 0; i < 6; i++) for (j = i + 1; j < 6; j++) pairs.push({ t: m[i].n + '和' + m[j].n, s: m[i].p + m[j].p, d: m[i].p + '＋' + m[j].p });
+      x = mix(pairs).filter(function (y) { return pairs.filter(function (z) { return z.s === y.s; }).length === 1; })[0];
+      if (x) return { type: 'choice', art: art, artWide: true, prompt: '帶 ' + x.s + ' 元，剛好可以各買一份哪兩樣？', answer: x.t, options: pickOpts(x.t, pairs.map(function (y) { return y.t; })), label: '看菜單：' + x.s + ' 元剛好買' + x.t, how: x.d + '＝' + x.s };
+    }
+    if (f === 3) {      // 比較貴多少
+      if (a.p < b.p) { x = a; a = b; b = x; }
+      return { art: art, artWide: true, prompt: '買 ' + n + ' 份' + a.n + '，比買 ' + n + ' 份' + b.n + '多付幾元？', answer: String(n * (a.p - b.p)), label: '看菜單：' + n + ' 份' + a.n + '比' + b.n + '多付幾元', how: '（' + a.p + '－' + b.p + '）×' + n + '＝' + n * (a.p - b.p) };
+    }
+    if (f === 1) { pay = sum < 100 ? 100 : sum < 200 ? 200 : sum < 500 ? 500 : 1000; return { art: art, artWide: true, prompt: '買 ' + n + ' 份' + a.n + '和 ' + k + ' 份' + b.n + '，付 ' + pay + ' 元，找回幾元？', answer: String(pay - sum), label: '看菜單：付 ' + pay + ' 元找回幾元', how: a.p + '×' + n + '＋' + b.p + '×' + k + '＝' + sum + '，' + pay + '－' + sum + '＝' + (pay - sum) }; }
+    return { art: art, artWide: true, prompt: '買 ' + n + ' 份' + a.n + '和 ' + k + ' 份' + b.n + '，一共幾元？', answer: String(sum), label: '看菜單：' + n + ' 份' + a.n + '和 ' + k + ' 份' + b.n, how: a.p + '×' + n + '＋' + b.p + '×' + k + '＝' + sum };
+  };
+
+  // ================= 看課表 =================
+  function table(heads, rows, w0, w, h, size) {      // 第一欄是列名，其他欄一樣寬
+    var s = '', x0 = 10, y0 = 8;
+    s += cell(x0, y0, w0, h, '#ffd98a');
+    heads.forEach(function (t, i) { s += cell(x0 + w0 + i * w, y0, w, h, '#ffd98a') + text(t, x0 + w0 + i * w + w / 2, y0 + h * 0.72, size); });
+    rows.forEach(function (r, k) { var y = y0 + (k + 1) * h; r.forEach(function (t, i) { var x = i ? x0 + w0 + (i - 1) * w : x0; s += cell(x, y, i ? w : w0, h, i ? '#ffffff' : '#cfe6ff') + text(t, x + (i ? w : w0) / 2, y + h * 0.72, size); }); });
+    return paper(x0 * 2 + w0 + heads.length * w, y0 * 2 + (rows.length + 1) * h, s);
+  }
+  function plan(list, n) { var a = mix(list), d = [], i; for (i = 0; i < 5; i++) d.push(a.slice(i * n, i * n + n)); return d; }      // d[星期][第幾節]
+  function schedArt(d, n) { var rows = [], k; for (k = 0; k < n; k++) rows.push(['第' + NUM[k] + '節'].concat(d.map(function (x) { return x[k]; }))); return table(['一', '二', '三', '四', '五'], rows, 60, 50, 25, 16); }
+  function daysOf(d, s) { return DAY5.filter(function (x, i) { return d[i].indexOf(s) >= 0; }); }
+  function cnt(d, s) { return [].concat.apply([], d).filter(function (x) { return x === s; }).length; }
+  var S1 = '國語 國語 國語 國語 國語 國語 數學 數學 數學 數學 生活 生活 生活 生活 體育 體育 英語 音樂 美勞 閱讀'.split(' ');
+  var S4 = '國語 國語 國語 國語 國語 數學 數學 數學 數學 自然 自然 自然 社會 社會 社會 英語 英語 體育 體育 美勞 美勞 音樂 資訊 閱讀 健康'.split(' ');
+  function sched(list, n, ops) {
+    var d = plan(list, n), f = P(ops), i = R(0, 4), k = R(0, n - 1), one = uniq(list).filter(function (s) { return cnt(d, s) === 1; }), s, c, no, base = { art: schedArt(d, n), artWide: 'big' };
+    function out(o) { Object.keys(o).forEach(function (x) { base[x] = o[x]; }); return base; }
+    if (f === 'day') { s = P(one); c = daysOf(d, s)[0]; return out({ type: 'choice', prompt: '星期幾有' + s + '課？', answer: c, options: pickOpts(c, DAY5), label: '看課表：' + s + '課在' + c, how: '先找到「' + s + '」，再往上看是星期幾' }); }
+    if (f === 'num') { s = P(['體育', '數學', n > 4 ? '社會' : '生活', n > 4 ? '自然' : '體育']); c = cnt(d, s); return out({ prompt: '一個星期有幾節' + s + '課？', answer: String(c), label: '看課表：一個星期有 ' + c + ' 節' + s + '課', how: '一天一天找「' + s + '」：' + DAY5.map(function (x, y) { return x.slice(2) + ' ' + d[y].filter(function (z) { return z === s; }).length; }).join('、') }); }
+    if (f === 'min') { s = P(['國語', '數學', '自然', '社會']); c = cnt(d, s); return out({ prompt: '一節課 40 分鐘，一個星期的' + s + '課一共幾分鐘？', answer: String(c * 40), label: '看課表：' + s + '課 ' + c + ' 節', how: '有 ' + c + ' 節：40×' + c + '＝' + c * 40 }); }
+    if (f === 'none') {
+      s = P(['國語', '數學', '自然', '社會']); no = DAY5.filter(function (x) { return daysOf(d, s).indexOf(x) < 0; });
+      if (no.length === 1) return out({ type: 'choice', prompt: '哪一天「沒有」' + s + '課？', answer: no[0], options: pickOpts(no[0], DAY5), label: '看課表：' + no[0] + '沒有' + s + '課', how: '一天一天找「' + s + '」，找不到的那一天就是答案' });
+    }
+    s = d[i][k];
+    return out({ type: 'choice', prompt: DAY5[i] + '第' + NUM[k] + '節是什麼課？', answer: s, options: pickOpts(s, list), label: '看課表：' + DAY5[i] + '第' + NUM[k] + '節是' + s, how: '先找上面的「' + '一二三四五'.charAt(i) + '」，再往下找第' + NUM[k] + '節' });
+  }
+  OPS.sched1 = function () { return sched(S1, 4, ['at', 'at', 'day', 'num']); };
+  OPS.sched4 = function () { return sched(S4, 5, ['at', 'day', 'num', 'min', 'none', 'none']); };
+
+  // ================= 天氣 =================
+  var SKY = [['☀️', '晴天'], ['☁️', '陰天'], ['🌧️', '下雨'], ['⛈️', '打雷下雨']];
+  OPS.wea1 = function () {
+    var w = ['日', '一', '二', '三', '四', '五', '六'], d = w.map(function () { return P(['☀️', '☀️', '☁️', '🌧️', '🌧️']); }), f = R(0, 2), i, e, c, o = {}, s = '';
+    w.forEach(function (x, k) { s += cell(11 + k * 44, 10, 44, 30, '#ffd98a') + text(x, 33 + k * 44, 32, 20) + cell(11 + k * 44, 40, 44, 50, '#ffffff') + text(d[k], 33 + k * 44, 76, 30); });
+    var base = { art: paper(330, 100, s), artWide: true };
+    if (f === 1) { e = P([['🌧️', '下雨'], ['☀️', '出大太陽']]); c = d.filter(function (x) { return x === e[0]; }).length; base.prompt = '這個星期有幾天' + e[1] + '？'; base.answer = String(c); base.label = '看天氣圖：有 ' + c + ' 天' + e[1]; base.how = '從星期日開始，一天一天數 ' + e[0]; return base; }
+    if (f === 2) { c = ['☀️', '☁️', '🌧️'].filter(function (x) { return d.filter(function (y) { return y === x; }).length === 1; })[0];
+      if (c) { i = d.indexOf(c); e = { '☀️': '出大太陽', '☁️': '是陰天', '🌧️': '會下雨' }[c]; base.type = 'choice'; base.prompt = '星期幾' + e + '？'; base.answer = '星期' + w[i]; base.options = pickOpts(base.answer, w.map(function (x) { return '星期' + x; })); base.label = '看天氣圖：星期' + w[i] + e; base.how = '找到 ' + c + '，再往上看是星期幾'; return base; } }
+    i = R(0, 6); SKY.forEach(function (x) { o[x[0]] = svg(120, 120, '<text x="60" y="86" font-size="80" text-anchor="middle">' + x[0] + '</text>'); });
+    base.type = 'choice'; base.prompt = '星期' + w[i] + '是什麼天氣？'; base.answer = d[i]; base.options = mix(Object.keys(o)); base.optionArt = o; base.label = '看天氣圖：星期' + w[i]; base.how = '先找上面的「' + w[i] + '」，再看下面的圖'; return base;
+  };
+  OPS.temp4 = function () {
+    var d = DAY5.map(function () { var h = R(17, 33); return { h: h, l: h - R(3, 11), e: P(['☀️', '☁️', '🌧️', '☀️', '☁️']) }; }), f = R(0, 5), i = R(0, 4), n, c, t;
+    var base = { art: table(['一', '二', '三', '四', '五'], [['天氣'].concat(d.map(function (x) { return x.e; })), ['最高溫'].concat(d.map(function (x) { return x.h + '度'; })), ['最低溫'].concat(d.map(function (x) { return x.l + '度'; }))], 66, 49, 33, 17), artWide: 'big' };
+    function only(v, most) { var m = most(v), k = v.indexOf(m); return v.lastIndexOf(m) === k ? k : -1; }
+    function max(v) { return Math.max.apply(null, v); } function min(v) { return Math.min.apply(null, v); }
+    function day(k, ask, how) { base.type = 'choice'; base.prompt = ask; base.answer = DAY5[k]; base.options = pickOpts(DAY5[k], DAY5); base.label = '看氣溫表：' + ask + DAY5[k]; base.how = how; return base; }
+    if (f === 0 && (c = only(d.map(function (x) { return x.h; }), max)) >= 0) return day(c, '哪一天的最高溫最高？', '看「最高溫」那一排，最大的是 ' + d[c].h + ' 度');
+    if (f === 1 && (c = only(d.map(function (x) { return x.l; }), min)) >= 0) return day(c, '哪一天的最低溫最低？', '看「最低溫」那一排，最小的是 ' + d[c].l + ' 度');
+    if (f === 2 && (c = only(d.map(function (x) { return x.h - x.l; }), max)) >= 0) return day(c, '哪一天的溫差最大？', '溫差＝最高溫－最低溫：' + d.map(function (x, k) { return '一二三四五'.charAt(k) + ' ' + (x.h - x.l); }).join('、'));
+    if (f === 3) { t = R(20, 30); n = d.filter(function (x) { return x.h > t; }).length; base.prompt = '有幾天的最高溫超過 ' + t + ' 度？'; base.answer = String(n); base.label = '看氣溫表：超過 ' + t + ' 度的有 ' + n + ' 天'; base.how = '看「最高溫」那一排，剛好 ' + t + ' 度不算超過'; return base; }
+    if (f === 4) { c = d.map(function (x, k) { return x.e === '🌧️' ? k : -1; }).filter(function (k) { return k >= 0; }); if (c.length === 1) return day(c[0], '哪一天出門要記得帶傘？', '看「天氣」那一排，找到下雨的那一天'); }
+    base.prompt = DAY5[i] + '的最高溫和最低溫相差幾度？'; base.answer = String(d[i].h - d[i].l); base.label = '看氣溫表：' + DAY5[i] + '的溫差'; base.how = d[i].h + '－' + d[i].l + '＝' + (d[i].h - d[i].l); return base;
+  };
+
+  // ================= 公車時刻表 =================
+  function hm(m) { return Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + m % 60; }
+  OPS.bus4 = function () {
+    var t = [R(12, 28) * 15 + R(0, 2) * 5], i, a, b, w, d, x, o, s, f = R(0, 4), no = R(1, 9);
+    while (t.length < 8) t.push(t[t.length - 1] + R(2, 8) * 5);
+    s = text('🚌 ' + no + ' 號公車　開車時間', 165, 29, 18, 'middle', '#2b5fd0');
+    t.forEach(function (m, k) { var x0 = 13 + (k % 4) * 77, y = 42 + Math.floor(k / 4) * 40; s += cell(x0, y, 73, 34, '#ffffff') + text(hm(m), x0 + 36.5, y + 24, 20); });
+    var base = { art: paper(330, 128, s), artWide: 'big' }, all = t.map(hm);
+    i = R(1, 6); a = t[i]; b = t[i + 1];
+    if (f === 0 || f === 1) {
+      do { x = R(a + 1, b - 1); } while (x % 5 === 0 && Math.random() < 0.7);
+      if (f === 0) { base.type = 'choice'; base.prompt = '小安 ' + hm(x) + ' 到站牌，最快可以搭到幾點的車？'; base.answer = hm(b); base.options = pickOpts(hm(b), [hm(a), hm(t[i + 2] || t[i - 1]), hm(t[i - 1])]); base.label = '看時刻表：' + hm(x) + ' 以後的第一班是 ' + hm(b); base.how = hm(a) + ' 的車已經開走了，下一班是 ' + hm(b); return base; }
+      base.prompt = '小安 ' + hm(x) + ' 到站牌，要等幾分鐘才有車？'; base.answer = String(b - x); base.label = '看時刻表：' + hm(x) + ' 等到 ' + hm(b); base.how = '下一班是 ' + hm(b) + '，從 ' + hm(x) + ' 到 ' + hm(b) + ' 是 ' + (b - x) + ' 分鐘'; return base;
+    }
+    if (f === 2) { base.prompt = '搭不上 ' + hm(a) + ' 的車，下一班要再隔幾分鐘？'; base.answer = String(b - a); base.label = '看時刻表：' + hm(a) + ' 到 ' + hm(b); base.how = '下一班是 ' + hm(b) + '，相差 ' + (b - a) + ' 分鐘'; return base; }
+    d = R(3, 11) * 5 + R(0, 4);
+    if (f === 3) { x = hm(a + d); o = [a + d + 10, a + d - 10, a + d + 60, a + d + 5, a - d].map(hm); base.type = 'choice'; base.prompt = '搭 ' + hm(a) + ' 的車，坐 ' + d + ' 分鐘會到，幾點到？'; base.answer = x; base.options = pickOpts(x, o); base.label = '看時刻表：' + hm(a) + ' 再過 ' + d + ' 分鐘是 ' + x; base.how = hm(a) + ' 加 ' + d + ' 分鐘＝' + x + '（滿 60 分鐘就進 1 小時）'; return base; }
+    w = R(a + d, b + d - 1);      // 最晚要搭哪一班：a 來得及、b 來不及
+    base.type = 'choice'; base.prompt = '坐車要 ' + d + ' 分鐘，' + hm(w) + ' 以前要到，最晚要搭幾點的車？'; base.answer = hm(a); base.options = pickOpts(hm(a), [hm(b), hm(t[i - 1]), hm(t[i + 2] || t[0])]); base.label = '看時刻表：最晚搭 ' + hm(a); base.how = '搭 ' + hm(a) + '，' + hm(a + d) + ' 到，來得及；搭 ' + hm(b) + '，' + hm(b + d) + ' 才到，來不及'; return base;
+  };
+
+  // ================= 通知單 =================
+  var EVENT = ['校外教學 動物園 水壺 帽子 雨衣 面紙', '運動會 學校操場 水壺 毛巾 帽子 運動鞋', '淨灘活動 白沙海邊 手套 水壺 帽子 雨鞋', '親子野餐 河濱公園 餐墊 水壺 帽子 環保餐具', '圖書館參觀 市立圖書館 借書證 水壺 鉛筆 筆記本', '爬山健行 登山步道口 水壺 毛巾 雨衣 點心'].map(function (s) { return s.split(' '); });
+  var NOPE = ['游泳圈', '棉被', '枕頭', '滑板車', '電風扇', '吹風機'], WD = '日一二三四五六';
+  function span(m) { return (m >= 60 ? Math.floor(m / 60) + ' 小時' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + m % 60 + ' 分' : ''); }
+  OPS.notice4 = function () {
+    var e = P(EVENT), mo = R(3, 11), day = R(14, 28), due = day - R(5, 12), wd = new Date(2027, mo - 1, day).getDay(), st = R(16, 20) * 30 + 0, len = R(3, 11) * 30 + P([0, 10, 20]), en = st + len, early = P([10, 15, 20, 25, 30]), g = st - early, bring = some(e.slice(2), 3), f = R(0, 5), D = function (x) { return mo + '月' + x + '日'; };
+    var line = ['日期：' + D(day) + '（星期' + WD.charAt(wd) + '）', '時間：' + hm(st) + '～' + hm(en), '集合：' + hm(g) + ' 在校門口', '地點：' + e[1], '攜帶：' + bring.join('、'), '回條：' + D(due) + '以前交給老師'];
+    var s = text('【' + e[0] + '通知】', 165, 27, 18, 'middle', '#e0457b') + line.map(function (t, i) { return text(t, 18, 50 + i * 21, 16, 'start'); }).join('');
+    var base = { art: paper(330, 168, s), artWide: 'big' };
+    function ch(ask, ans, wrong, how) { base.type = 'choice'; base.prompt = ask; base.answer = ans; base.options = pickOpts(ans, wrong); base.label = '讀通知單：' + ask + ans; base.how = how; return base; }
+    function nu(ask, ans, how) { base.prompt = ask; base.answer = String(ans); base.label = '讀通知單：' + ask + ans; base.how = how; return base; }
+    if (f === 0) return ch('這個活動一共進行多久？', span(len), [span(len + 30), span(len - 30), span(len + 60), span(len + early)], '從 ' + hm(st) + ' 到 ' + hm(en) + '，是 ' + span(len));
+    if (f === 1) return ch('最晚幾點要到校門口集合？', hm(g), [hm(st), hm(en), hm(g - 30), hm(st + 30)], '看「集合」那一行：' + hm(g));
+    if (f === 2) return ch('下面哪一樣東西「不用」帶？', P(NOPE), bring, '看「攜帶」那一行：' + bring.join('、'));
+    if (f === 3) return ch('回條最晚哪一天要交？', D(due), [D(day), D(due + 2), D(due - 1), D(day - 2)], '看「回條」那一行：' + D(due) + '以前');
+    if (f === 4) return nu('從集合到活動開始，中間有幾分鐘？', early, hm(g) + ' 到 ' + hm(st) + ' 是 ' + early + ' 分鐘');
+    return nu('交回條的最後一天，再過幾天就是活動日？', day - due, day + '－' + due + '＝' + (day - due));
+  };
+
+  // 一年級的這幾種要念出來（題組有開 speak 時，畫面上會有 🔊）
+  ['menu1', 'sched1', 'wea1'].forEach(function (k) { var f = OPS[k]; OPS[k] = function (g) { var q = f(g); q.say = q.prompt; return q; }; });
+
+  // ================= 固定題 =================
+  // 大班：念出來，選圖
+  var K_STORY = ['小兔去菜園，拔了一根紅蘿蔔，又摘了一朵花送給媽媽。小兔送給媽媽什麼？ | 🌸 | 🥕, 🍎, 🎁', '小熊肚子餓了。桌上有蘋果和蜂蜜，小熊選了蜂蜜。小熊吃了什麼？ | 🍯 | 🍎, 🍌, 🍞', '早上下大雨，小安穿上雨鞋，還拿了一樣東西來遮雨。小安拿了什麼？ | ☂️ | 👓, 🧸, ⚽', '小貓追著球跑，球滾呀滾，掉進水裡了。什麼東西掉進水裡？ | ⚽ | 🐱, 🐟, 🧦',
+    '爺爺帶小妹去動物園。他們先看獅子，再看大象，最後看企鵝。他們最先看到誰？ | 🦁 | 🐘, 🐧, 🐼', '小豬畫圖。先畫太陽，再畫房子，最後畫一朵花。小豬最後畫了什麼？ | 🌸 | ☀️, 🏠, 🌈', '弟弟的冰淇淋掉到地上了，他的眼淚流下來。弟弟現在是什麼表情？ | 😢 | 😄, 😡, 😴', '今天是小美的生日，大家一起唱歌，她吹了蠟燭。桌上有什麼？ | 🎂 | 🍕, 🍉, 🥚',
+    '小鴨、小雞和小貓來到河邊。小鴨跳進水裡，游到對面去。誰會游泳？ | 🦆 | 🐥, 🐱, 🐰', '媽媽說：「天氣好冷，手要保暖喔！」小寶出門的時候，手上戴了什麼？ | 🧤 | 🧦, 👟, 🎒', '猴子有三根香蕉，牠把一根送給小象。猴子送什麼給小象？ | 🍌 | 🍎, 🍇, 🥕', '小青蛙在荷葉上唱歌，呱呱呱，天空開始下雨了。故事裡的天氣怎麼樣？ | 🌧️ | ☀️, ❄️, 🌈',
+    '小羊走到樹下，看到一隻小鳥從窩裡掉下來。小羊幫忙把牠送回去。誰掉下來了？ | 🐦 | 🐑, 🐱, 🐶', '爸爸開車載我們出去玩。我們在沙灘上堆城堡，還撿了貝殼。我們去了哪裡？ | 🏖️ | 🏔️, 🏫, 🏥', '小花貓喜歡吃魚，小白兔喜歡吃紅蘿蔔。誰喜歡吃魚？ | 🐱 | 🐰, 🐶, 🐵', '小松鼠把果子藏在樹洞裡，冬天就有東西吃。小松鼠把果子藏在哪裡？ | 🌳 | 🏠, 🚗, 📦',
+    '姊姊坐公車去上學，哥哥騎腳踏車去上學。哥哥怎麼去上學？ | 🚲 | 🚌, 🚗, ✈️', '太陽好大，小豬流了好多汗，牠想喝涼涼的東西。小豬會選什麼？ | 🧃 | 🍜, 🍞, 🥕', '小老鼠搬起司回家，路上遇到小螞蟻，就分給牠一塊。小老鼠分給螞蟻什麼？ | 🧀 | 🍪, 🍎, 🍞', '小花口渴了，頭低低的。大象用鼻子幫它澆水，小花就站起來了。小花需要什麼？ | 💧 | 🍪, 🧦, 🎈',
+    '小熊到處找牠的帽子，最後在床底下找到了。小熊在找什麼？ | 🎩 | 👟, 🧸, 🔑', '小烏龜和小兔子賽跑。兔子跑到一半睡著了，烏龜一直走一直走，先到終點。誰贏了？ | 🐢 | 🐰, 🐶, 🐌', '農場裡，母雞生了三顆蛋，乳牛擠出了牛奶。蛋是誰生的？ | 🐔 | 🐮, 🐷, 🐑', '小狐狸想摘葡萄，可是葡萄太高了。小猴子爬上去幫牠摘下來。誰幫了忙？ | 🐵 | 🦊, 🐻, 🐰',
+    '奶奶做了餅乾。小妹吃了一塊，留了兩塊給弟弟。奶奶做了什麼？ | 🍪 | 🎂, 🍕, 🍦', '晚上停電了，屋子裡黑黑的。爸爸拿出一樣會亮的東西。爸爸拿出什麼？ | 🔦 | 🧸, 🎈, 🥄', '小魚住在海裡。有一天，牠遇到有八隻腳的新朋友。新朋友是誰？ | 🐙 | 🐠, 🐳, 🐢', '小毛毛蟲睡了好久好久，醒來的時候，長出了漂亮的翅膀。牠變成了什麼？ | 🦋 | 🐛, 🐌, 🐜',
+    '我們一直往上走，走到山頂，看到白白的雲就在腳下。我們去哪裡玩？ | ⛰️ | 🏖️, 🏊, 🏫', '小朋友在雪地上滾了兩顆大雪球，疊在一起，再插上紅蘿蔔當鼻子。他們做了什麼？ | ⛄ | 🎂, 🧸, 🏠', '小熊把蜂蜜分給朋友，朋友都笑得好開心。朋友是什麼表情？ | 😄 | 😢, 😡, 😱', '有人搶走小猴子的玩具，小猴子氣得臉都紅了。小猴子是什麼表情？ | 😡 | 😄, 😴, 😋',
+    '叔叔開著紅色的大車子，車上有長長的梯子，趕去救火。他開的是哪一種車？ | 🚒 | 🚓, 🚑, 🚌', '吃完晚餐，小寶把牙齒刷得白白亮亮。小寶用了什麼？ | 🪥 | 🥄, ✂️, 🖍️', '小妹把積木收進箱子，把小熊放回床上。什麼東西放在床上？ | 🧸 | 🧱, 📦, 👟', '小雞長大以前，住在圓圓的殼裡。有一天，殼破了，小雞出來了。小雞從哪裡出來？ | 🥚 | 🌳, 🌸, 📦',
+    '公園裡，小狗在跑步，小貓在睡覺，小鳥在唱歌。誰在睡覺？ | 🐱 | 🐶, 🐦, 🐰', '小象的背好癢，可是抓不到。小鳥飛過來，幫牠啄一啄。誰幫小象抓癢？ | 🐦 | 🐵, 🐭, 🐶', '外婆家有一棵樹，樹上長滿紅紅的蘋果。我們摘了一籃帶回家。我們摘了什麼？ | 🍎 | 🍊, 🍌, 🍇', '小狗先洗澡，再吃飯，然後才睡覺。小狗最先做什麼？ | 🛁 | 🍚, 😴, ⚽'];
+  // 一年級：兩三句的短文
+  var READ1 = ['弟弟有三枝鉛筆，他送給我一枝。弟弟送我什麼？ | 鉛筆 | 書本, 餅乾, 貼紙', '星期天，我們全家去爬山。山上的風很涼，大家都很開心。我們去做什麼？ | 爬山 | 游泳, 看電影, 買東西', '小白是一隻小狗，牠的尾巴短短的，最愛玩球。小白最愛什麼？ | 玩球 | 睡覺, 洗澡, 吃草', '下雨了，小美沒有帶傘。小華說：「我們一起撐吧！」誰有帶傘？ | 小華 | 小美, 老師, 媽媽',
+    '媽媽煮了魚湯，爸爸炒了青菜，我幫忙擺筷子。誰煮湯？ | 媽媽 | 爸爸, 我, 奶奶', '池塘裡有五隻鴨子，兩隻上岸了。還在池塘裡的有幾隻？ | 三隻 | 兩隻, 五隻, 七隻', '小明每天先寫功課，再看電視。小明先做什麼？ | 寫功課 | 看電視, 吃晚餐, 去睡覺', '我家門口有一棵大樹。夏天的時候，爺爺喜歡坐在樹下乘涼。爺爺坐在哪裡？ | 樹下 | 屋頂上, 車子裡, 河邊',
+    '姊姊的書包是紅色的，我的書包是藍色的。我的書包是什麼顏色？ | 藍色 | 紅色, 黃色, 綠色', '小鳥在樹上做窩，生了四個蛋。過了幾天，小鳥寶寶出來了。小鳥的窩在哪裡？ | 樹上 | 水裡, 地上, 桌上', '老師說：「走廊上請慢慢走，不要跑。」在走廊上要怎麼做？ | 慢慢走 | 快快跑, 躺下來, 大聲叫', '小英好痛，張開嘴巴給牙醫看。小英哪裡痛？ | 牙齒 | 肚子, 膝蓋, 腳',
+    '阿姨送我一盒彩色筆，我說：「謝謝阿姨！」我為什麼說謝謝？ | 阿姨送我東西 | 我要回家了, 我做錯事了, 我肚子餓了', '哥哥跑步跑第一名，小強跑第二名，我跑第三名。誰跑得最快？ | 哥哥 | 我, 小強, 爸爸', '貓咪跳上桌子，打翻了杯子，牛奶流了滿地。牛奶為什麼流到地上？ | 貓咪打翻了杯子 | 弟弟不想喝, 杯子太小了, 媽媽倒太多', '小芳把種子放進土裡，每天澆水。七天以後，長出了小小的葉子。小芳在做什麼？ | 種花草 | 玩球, 洗手, 畫圖',
+    '外面風好大，我的帽子飛走了，爸爸幫我撿回來。帽子怎麼飛走的？ | 被風吹走 | 被狗咬走, 忘了帶, 送給別人', '今天是奶奶的生日，我畫了一張卡片送給她，奶奶笑了。奶奶覺得怎麼樣？ | 很開心 | 很生氣, 很難過, 很害怕', '小兔子的耳朵長，小豬的鼻子圓，小馬的腿長。誰的鼻子圓圓的？ | 小豬 | 小兔子, 小馬, 小貓', '過馬路的時候，要先看紅綠燈。綠燈亮了，才可以走。什麼時候可以過馬路？ | 綠燈亮了 | 紅燈亮了, 黃燈亮了, 天黑了',
+    '我把玩具收進箱子裡，把書放回書架上。書放在哪裡？ | 書架上 | 箱子裡, 床底下, 書包裡', '我們坐在院子裡看星星，天上的星星好多好多。這是什麼時候？ | 晚上 | 早上, 中午, 下午', '爸爸買了六個包子。我吃一個，爸爸吃兩個，還有三個留給媽媽。留給媽媽幾個？ | 三個 | 一個, 兩個, 六個', '小螞蟻搬不動大餅乾，牠叫來好多朋友，才把餅乾搬回家。小螞蟻怎麼搬餅乾？ | 和朋友一起搬 | 自己一個人搬, 請小狗來搬, 用車子載',
+    '上課的時候，我想說話，就先舉手。老師點到我，我才說。上課想說話要先做什麼？ | 舉手 | 站起來跑, 大聲喊, 寫功課', '地上有一張紙，小安把它撿起來，丟進垃圾桶。小安做了什麼？ | 撿垃圾 | 丟石頭, 畫圖, 摺紙', '青蛙小時候有尾巴，沒有腳。長大以後，有四隻腳，尾巴不見了。青蛙長大以後有什麼？ | 四隻腳 | 長尾巴, 大翅膀, 兩隻角', '我最喜歡星期三，因為那天有體育課，可以打球。我為什麼喜歡星期三？ | 有體育課 | 可以睡覺, 不用上學, 要考試',
+    '媽媽說：「吃飯以前要洗手。」我洗好手，才坐下來吃飯。我什麼時候洗手？ | 吃飯以前 | 吃飯以後, 睡覺以後, 上學路上', '天上的雲一下子像小羊，一下子像棉花糖。這段話說雲像什麼？ | 小羊和棉花糖 | 大樹和石頭, 小船和魚, 帽子和鞋子', '小美踩到同學的腳，她馬上說：「對不起。」同學說：「沒關係。」小美為什麼說對不起？ | 踩到同學的腳 | 拿到禮物, 要回家了, 忘了帶書', '公園裡，叔叔在跳舞，爺爺在下棋，小朋友在盪鞦韆。小朋友在做什麼？ | 盪鞦韆 | 跳舞, 下棋, 釣魚',
+    '大象的鼻子很長，可以捲起樹枝，也可以噴水。大象用什麼噴水？ | 鼻子 | 耳朵, 尾巴, 腳', '火車快要開了，爸爸牽著我的手，走得很快。爸爸為什麼走得很快？ | 火車快開了 | 下雨了, 肚子餓了, 天黑了', '小貓喝水，小狗啃骨頭，小鳥吃蟲。誰在吃蟲？ | 小鳥 | 小貓, 小狗, 小魚', '我有一個妹妹，沒有弟弟。妹妹今年三歲，我七歲。我今年幾歲？ | 七歲 | 三歲, 四歲, 十歲',
+    '圖書館裡很安靜，大家都在看書，說話要小小聲。在圖書館裡要怎麼說話？ | 小小聲 | 很大聲, 用唱的, 用喊的', '月亮圓圓的，我們一邊吃月餅，一邊看月亮。這是哪一個節日？ | 中秋節 | 過年, 端午節, 兒童節', '小河邊有三棵樹，中間那一棵最高，上面有鳥窩。哪一棵樹有鳥窩？ | 中間那一棵 | 左邊那一棵, 右邊那一棵, 每一棵都有', '妹妹看到小狗，躲到媽媽後面，緊緊拉著媽媽的手。妹妹覺得怎麼樣？ | 很害怕 | 很想睡, 很生氣, 很餓'];
+  // 四年級：短文閱讀第二組（第一組在 packs.js 的 g4a-zh-read）
+  var READ4 = ['「蝙蝠不是鳥。牠身上長著毛，媽媽用乳汁餵養寶寶，飛行時靠著聽回音來判斷前面有沒有東西。」蝙蝠在黑暗中怎麼避開障礙物？ | 聽聲音反射回來 | 用眼睛看清楚, 用鼻子聞氣味, 跟著別的鳥飛', '「小誠把時鐘調快十分鐘，這樣他看到七點半時，其實才七點二十分。」小誠為什麼這樣做？ | 想讓自己早一點出門 | 時鐘壞掉了, 想晚一點起床, 不會看時鐘', '「阿嬤的雜貨店很小，卻什麼都有。鄰居忘了帶錢，阿嬤總說：『下次再給就好。』」從這段話可以知道阿嬤怎麼樣？ | 相信鄰居又很大方 | 很容易忘記事情, 不喜歡做生意, 想把店關掉',
+    '「借書規則：每人最多借五本，借期十四天；有人預約的書不能續借。」小玉想把一本有人預約的書再多借幾天，可以嗎？ | 不可以 | 可以再借十四天, 可以再借五天, 付錢就可以', '「竹子長得快，又輕又堅固，從前的人用它來做椅子、籃子，還有蓋房子。」這段話主要在介紹什麼？ | 竹子的好處和用途 | 怎麼種竹子, 房子的歷史, 椅子的價錢', '「比賽最後一分鐘，我們班還落後一分。隊長小傑沒有投籃，而是把球傳給站在籃下的阿良。」小傑為什麼傳球？ | 阿良的位置比較容易得分 | 他不喜歡投籃, 比賽已經結束, 他和阿良吵架了',
+    '「含羞草的葉子被碰到時，葉柄裡的水分會流走，葉子就垂下來；過幾分鐘又慢慢張開。」葉子為什麼會垂下來？ | 葉柄裡的水分流走了 | 太陽太大了, 葉子枯死了, 葉子太重了', '「我以為冬天的海邊一定很無聊，沒想到看見成群的候鳥在沙灘上找東西吃。」這個人後來覺得怎麼樣？ | 冬天的海邊也很有趣 | 海邊真的很無聊, 候鳥太吵了, 再也不去海邊', '「製作果凍：先把果凍粉和糖倒進鍋裡拌勻，再加水煮滾，倒進杯子放涼，最後放進冰箱。」加水煮滾以後，接著要做什麼？ | 倒進杯子放涼 | 放進冰箱, 加果凍粉, 加糖拌勻',
+    '「每到傍晚，麵包店門口就排起長長的隊伍，香味飄過兩條街。」從這段話可以知道什麼？ | 這家麵包店很受歡迎 | 麵包店快要關門, 街上沒有別的店, 麵包賣不出去', '「小琪看著空空的金魚缸，輕輕把小小的飼料罐收進抽屜，一整天都沒有說話。」小琪的心情怎麼樣？ | 難過 | 興奮, 得意, 生氣', '「弟弟說他沒有偷吃巧克力，可是他的嘴角沾著咖啡色的碎屑。」從哪裡可以看出弟弟可能說謊？ | 嘴角沾著碎屑 | 他說話很大聲, 他正在寫功課, 他不喜歡巧克力',
+    '「臺灣黑熊的胸前有一塊 V 字形的白毛。牠們會爬樹，也會游泳，平常大多自己生活。」哪一句話是對的？ | 臺灣黑熊會游泳 | 臺灣黑熊不會爬樹, 臺灣黑熊總是一大群住在一起, 臺灣黑熊全身都是白毛', '「節約用水不難：洗米的水可以澆花，刷牙時關上水龍頭，洗澡用淋浴代替泡澡。」這段話舉了幾個節約用水的方法？ | 三個 | 一個, 兩個, 五個', '「她的聲音像清晨的露珠，乾淨又清亮。」這句話在形容什麼？ | 她的聲音很好聽 | 早上的天氣很好, 她很早起床, 她喜歡喝水',
+    '「告示：本路段施工至十二月二十日止，行人請改走對面人行道。」十二月十日經過的行人應該怎麼做？ | 走到對面的人行道 | 在原地等到二十日, 幫忙施工, 從工地中間穿過去', '「從前寄一封信到國外，要等好幾個星期；現在用電腦寄信，幾秒鐘就到了。」這段話在比較什麼？ | 從前和現在寄信的速度 | 國內和國外的天氣, 信和電腦的價錢, 電腦和電話的大小', '「小橘貓第一次看到鏡子，弓起背，對著鏡子裡的貓哈氣。」小橘貓以為鏡子裡是什麼？ | 另一隻貓 | 牠的主人, 一隻老鼠, 一扇窗戶',
+    '「雖然只得到第四名，小婷還是笑著說：『我比上次快了三秒！』」小婷為什麼開心？ | 她比以前進步了 | 她得到冠軍, 比賽取消了, 她不用再比賽', '「紅樹林長在河口，密密的根像一雙雙手抓住泥土，也讓小魚小蟹有地方躲藏。」紅樹林的根有什麼功能？ | 抓住泥土又保護小動物 | 讓河水變熱, 把魚趕走, 開出漂亮的花', '「媽媽說：『鹽放太多，就很難救回來，所以要一點一點加。』」媽媽煮菜時怎麼放鹽？ | 分幾次慢慢加 | 一次全部倒進去, 完全不放鹽, 煮好以後才買鹽',
+    '「阿公修收音機的時候，把拆下來的螺絲按照順序排在紙上。」阿公為什麼要按照順序排？ | 裝回去時才不會弄錯 | 螺絲排起來比較好看, 要數有幾張紙, 想把螺絲賣掉', '「北極狐冬天的毛是白色的，夏天變成灰褐色。」毛色改變對北極狐有什麼幫助？ | 和周圍顏色相近不容易被發現 | 可以跑得比風快, 可以飛得更高, 讓身體變小', '「今天的值日生是七號和八號，八號生病請假，老師請九號幫忙。」今天是誰當值日生？ | 七號和九號 | 七號和八號, 八號和九號, 只有七號',
+    '「滿地的落葉沙沙作響，風一吹，又有幾片黃葉打著轉飄下來。」這段話描寫的是哪一個季節？ | 秋天 | 春天, 夏天, 梅雨季', '「小漢撿到一個錢包，裡面有三千元和一張學生證。他馬上送到學務處。」學校可以怎麼找到失主？ | 看學生證上的名字 | 數一數有多少錢, 看錢包的顏色, 等三年後再說', '「水黽的腳上有很多細毛，能讓牠站在水面上，不會沉下去。」水黽為什麼不會沉下去？ | 腳上的細毛幫了忙 | 牠一直在跳, 水裡沒有魚, 水面結冰了',
+    '「爸爸上班前看了看天空，又走回屋裡，拿了一把傘才出門。」爸爸可能看到了什麼？ | 天空布滿烏雲 | 一隻小鳥飛過, 一顆氣球飄走了, 一架飛機飛過', '「這間博物館平日門票一百元，星期三下午免費，星期一休館。」想免費參觀，應該什麼時候去？ | 星期三下午 | 星期一下午, 星期三早上, 星期五下午', '「阿德答應妹妹，只要她自己整理房間，就教她騎腳踏車。妹妹聽了，立刻拿起掃把。」妹妹為什麼拿起掃把？ | 想學騎腳踏車 | 想和哥哥打架, 房間裡有老鼠, 她在玩遊戲',
+    '「蜂鳥一秒鐘可以拍動翅膀幾十次，所以能停在空中吸花蜜。」蜂鳥為什麼能停在空中？ | 翅膀拍得非常快 | 身體很重, 腳抓著花朵, 風把牠托住', '「老師把最後一塊拼圖交給一直沒說話的小安。小安把它放進去，全班都鼓掌了。」老師為什麼這樣做？ | 想讓小安也有參與的機會 | 老師不會拼圖, 小安把拼圖藏起來, 拼圖不見了', '「阿姨種的草莓得獎了。這一年來，她每天清晨都到田裡除草、澆水。」這段話想告訴我們什麼？ | 努力才會有好成果 | 草莓要在清晨吃, 得獎全靠運氣, 種田非常輕鬆',
+    '「鯨魚浮出水面時會噴出高高的水柱，那其實是牠呼出來的熱氣遇冷變成的小水滴。」鯨魚噴水柱的時候正在做什麼？ | 呼吸 | 喝水, 睡覺, 抓魚', '「停水通知：星期四上午九點到下午五點停水，請提早儲水。」住戶最好在什麼時候先把水存好？ | 星期三晚上 | 星期四中午, 星期四下午, 星期五早上', '「小宇的座位在窗戶旁邊。夏天有風，他很開心；冬天卻冷得直發抖。」這段話告訴我們什麼？ | 同一件事有好處也有壞處 | 窗戶應該拆掉, 夏天比冬天長, 小宇常常生病'];
+  // 四年級：英文短文（用 Here We Go 3 的單字和句型自己寫的）
+  var ENREAD4 = ["「My name is Ben. I am ten. I have a brown dog.」Ben 養了什麼？ | 一隻狗 | 一隻貓, 一隻鳥, 一條魚", "「It is rainy today. Amy is at home. She is sad.」今天天氣怎麼樣？ | 下雨 | 晴天, 颳風, 下雪", "「Where is Mom? She is at the supermarket.」媽媽在哪裡？ | 超級市場 | 圖書館, 醫院, 公園", "「Tom is hungry. He wants a hamburger and some juice.」Tom 想吃什麼？ | 漢堡 | 披薩, 蛋糕, 熱狗",
+    "「This is my book bag. It is blue. There are three books in it.」書包裡有幾本書？ | 三本 | 一本, 兩本, 五本", "「I like cats. My sister likes dogs. My brother likes birds.」誰喜歡狗？ | 我的姊妹 | 我, 我的兄弟, 我的媽媽", "「It is hot. Let's go to the swimming pool!」他們要去哪裡？ | 游泳池 | 動物園, 火車站, 麵包店", "「Mr. Brown is a teacher. He is at school. He is tired.」Mr. Brown 的工作是什麼？ | 老師 | 醫生, 司機, 廚師",
+    "「Do you like milk? No, I don't. I like tea.」回答的人喜歡喝什麼？ | 茶 | 牛奶, 果汁, 水", "「Look! There are two rabbits and one turtle.」一共有幾隻動物？ | 三隻 | 一隻, 兩隻, 四隻", "「My umbrella is yellow. Your umbrella is red.」說話的人的雨傘是什麼顏色？ | 黃色 | 紅色, 藍色, 綠色", "「It is cold and windy. Put on your jacket.」為什麼要穿外套？ | 又冷又有風 | 天氣很熱, 正在下雨, 要去游泳",
+    "「Amy is thirsty. She has some water. Now she is happy.」Amy 本來怎麼了？ | 口渴 | 肚子餓, 生氣, 很累", "「The cat is under the table. The dog is on the chair.」貓在哪裡？ | 桌子下面 | 椅子上面, 桌子上面, 椅子下面", "「We are at the zoo. I see a lion, a zebra and a panda.」他們沒有提到哪一種動物？ | 猴子 | 獅子, 斑馬, 貓熊", "「Is it a pencil? No, it isn't. It's a marker.」這是什麼？ | 麥克筆 | 鉛筆, 橡皮擦, 蠟筆",
+    "「What are these? They're cookies. They're for Tom.」這些餅乾要給誰？ | Tom | 老師, 小狗, 媽媽", "「Grandpa has a farm. There are ten cows and six pigs on the farm.」農場裡有幾隻豬？ | 六隻 | 十隻, 四隻, 十六隻", "「Dad is a doctor. He is at the hospital now.」爸爸現在在哪裡？ | 醫院 | 學校, 銀行, 郵局", "「I get up at seven. I go to school at eight.」這個人幾點去上學？ | 八點 | 六點, 七點, 九點",
+    "「Happy birthday, Amy! This gift is for you.」今天是什麼日子？ | Amy 的生日 | 聖誕節, 中秋節, 過年", "「How's the weather? It's sunny. Let's play in the park.」他們要去哪裡玩？ | 公園 | 海邊, 學校, 動物園", "「The elephant is big. The mouse is small. They are good friends.」誰很小？ | 老鼠 | 大象, 兔子, 猴子", "「I have two apples. Amy has four apples.」誰的蘋果比較多？ | Amy | 說話的人, 兩個人一樣多, 兩個人都沒有",
+    "「Don't run! The floor is wet.」為什麼不可以跑？ | 地板是濕的 | 地板很髒, 正在上課, 天黑了", "「Ben is at the library. He has a book about fish.」Ben 拿的書在說什麼？ | 魚 | 鳥, 車子, 食物", "「My grandma makes good soup. I like it very much.」誰會煮好喝的湯？ | 奶奶 | 媽媽, 爸爸, 我", "「Can you swim? Yes, I can. But I can't skate.」回答的人不會做什麼？ | 溜冰 | 游泳, 跑步, 唱歌",
+    "「It is Sunday. We have no class today.」今天是星期幾？ | 星期日 | 星期一, 星期五, 星期六", "「The moon is round and big. We eat moon cakes.」這是哪一個節日？ | 中秋節 | 端午節, 聖誕節, 元宵節", "「Mom is angry. My room is not clean.」媽媽為什麼生氣？ | 房間不乾淨 | 我遲到了, 我忘了帶書, 我打破杯子", "「Sam has a red car, a blue boat and a green robot.」機器人是什麼顏色？ | 綠色 | 紅色, 藍色, 黃色",
+    "「I am not hungry. I am not thirsty. I am tired.」這個人最想做什麼？ | 睡覺 | 吃飯, 喝水, 跑步", "「This is my family: Dad, Mom, my brother and me.」這一家一共有幾個人？ | 四個 | 三個, 五個, 六個", "「The bank is by the bakery. I am at the bakery now.」銀行在哪裡？ | 麵包店旁邊 | 學校裡面, 醫院後面, 農場上", "「It is windy. The boy has a kite. He is happy.」男孩有什麼？ | 風箏 | 皮球, 腳踏車, 雨傘"];
+  QF.readings = { k: K_STORY, g1: READ1, g4: READ4, en: ENREAD4 };
+
+  // ---------- 題組登記 ----------
+  function put(s, more) { Object.keys(more || {}).forEach(function (k) { s[k] = more[k]; }); return s; }
+  function set(id, name, subject, ops, more) { return put({ id: id, name: name, subject: subject, kind: 'gen', level: 'practice', timeLimit: 60, gen: { ops: ops, max: 10, tmin: 2, tmax: 9 }, items: [] }, more); }
+  function quiz(id, name, subject, list, more) { return put({ id: id, name: name, subject: subject, kind: 'choice', level: 'practice', timeLimit: 60, items: QF.parseItems(list.join('\n'), 'choice').items }, more); }
+  (QF.morePacks = QF.morePacks || []).push(function () {
+    return [
+      { owner: 'capybara', keep: true, set: quiz('k-story', '大班：聽小故事，回答問題', 'zh', K_STORY, { speak: true }) },
+      { owner: 'tiger', keep: true, set: quiz('g1a-read', '一年級國語：短文閱讀（題目會念出來）', 'zh', READ1, { speak: true }) },
+      { owner: 'tiger', set: set('g1a-en-pic', '英語：讀句子選圖（This is…、There are…）', 'en', ['enpic1'], { speak: true, timeLimit: 45 }) },
+      { owner: 'tiger', set: set('g1a-menu', '一上數學：看菜單（10 元以內）', 'math', ['menu1'], { speak: true }) },
+      { owner: 'tiger', set: set('g1a-table', '生活：看課表、看天氣圖（一年級）', 'life', ['sched1', 'wea1'], { speak: true }) },
+      { owner: 'deer', keep: true, set: quiz('g4a-read2', '四上國語：短文閱讀（第二組）', 'zh', READ4) },
+      { owner: 'deer', keep: true, set: quiz('g4a-en-read', '英語：讀短文回答問題（四年級）', 'en', ENREAD4) },
+      { owner: 'deer', set: set('g4a-menu', '四上數學：看菜單、看公車時刻表', 'math', ['menu4', 'bus4'], { timeLimit: 90 }) },
+      { owner: 'deer', set: set('g4a-table', '生活：看課表、氣溫表、通知單（四年級）', 'life', ['sched4', 'temp4', 'notice4']) }
     ];
   });
 })(window.QF);
@@ -14479,7 +14737,7 @@ window.QF = {};
         var enter = function () { if (!locked && val && val !== '-') submit(val); };
         var extra = q.answers.join('');
         if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));   // 要數的圖案排在題目上面一行
-        body.appendChild(h('div.mathrow', q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null,
+        body.appendChild(h('div.mathrow', q.art ? h('div.qart' + (q.artWide ? '.wide' + (q.artWide === 'big' ? '.bigart' : '') : ''), { html: q.art }) : null,
           h('div.prompt', QF.rich(q.prompt.replace(/[?？]\s*$/, ''))), box, q.suffix ? h('div.prompt', QF.rich(q.suffix)) : null));
         // 數字鍵盤：數字鍵放大、排成兩排；「刪除」在左邊、「確定」在右邊，和數字鍵隔開一段距離，按數字時才不會誤觸送出
         var numKey = function (label, ch) { return h('button.key.nk', { text: label, onmousedown: noFocus, onclick: function () { putN(ch); } }); };
@@ -14527,7 +14785,7 @@ window.QF = {};
         // 聽音題：題目左邊放一顆大喇叭，按了再聽一次（要念的英文不顯示在畫面上）
         var ear = q.listen ? h('button.spk.big', { text: '🔊', title: '再聽一次', onclick: function () { if (!locked) hear(2, false); } }) : null;      // 第 43 版：重聽也是正常速度一次、放慢一次（原本只念慢的）
         if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));      // 第 73 版：選擇題也要畫這一行（漏掉的話「數一數」沒有東西可以數）
-        body.appendChild(h('div.mathrow', ear, q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('div.prompt' + (String(q.prompt).length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
+        body.appendChild(h('div.mathrow', ear, q.art ? h('div.qart' + (q.artWide ? '.wide' + (q.artWide === 'big' ? '.bigart' : '') : ''), { html: q.art }) : null, QF.longText(q.prompt)));
         body.appendChild(grid);
         onKey = function (e) { var k = '1234'.indexOf(e.key); if (e.key.length === 1 && k >= 0 && k < btns.length) { btns[k].click(); e.preventDefault(); } };
         reveal = function () {
@@ -15087,7 +15345,7 @@ window.QF = {};
         // 其他科目：題目和正確答案（答案是圖的題目就把那張圖秀出來）
         var pic = q.optionArt && q.optionArt[q.answers[0]];
         body = [q.pre ? h('div.wpq', { text: q.pre }) : null,
-          h('div.wpq', q.art ? h('div.qart' + (q.artWide ? '.wide' : ''), { html: q.art }) : null, h('span', QF.rich(q.prompt))),
+          h('div.wpq', q.art ? h('div.qart' + (q.artWide ? '.wide' + (q.artWide === 'big' ? '.bigart' : '') : ''), { html: q.art }) : null, h('span', QF.rich(q.prompt))),
           h('div.wpans', h('small', { text: '正確答案' }), q.tileArt ? QF.order.show(q) : q.left ? QF.match.show(q) : q.picks ? QF.multi.show(q) : pic ? h('span.optart', { html: pic }) : h('span', QF.rich(q.answerText + (q.suffix ? ' ' + q.suffix : '')))), q.how ? h('div.slip', '💡 ', QF.rich(q.how)) : null];      // how＝應用題的算式和提示（stories.js）
         if (q.vert) body = [QF.vert.solved(q.vert), h('div.wpq', { text: QF.qLabel(q) }), !res.notyet && q.slip ? h('div.slip', { text: '💡 ' + q.slip }) : null];      // 直式：把整個算好的直式和進位、借位秀出來
         head = res.notyet ? '📖 沒關係，先看正確答案，等一下換你試試看' : res.timeout ? '⏰ 時間到，看一下正確答案' : '✘ 答錯了，看一下正確答案';
@@ -16829,7 +17087,7 @@ window.QF = {};
         var grid = h('div.choices' + (ltr ? '.ltr' + (ltr === 'long' ? '.long' : '') : pics ? '.pics' : wordy ? '.wordy' : ''));
         q.options.forEach(function (op, k) { var b = h('button.choice', { disabled: 'disabled' }, h('small', { text: String(k + 1) }), h('span', QF.rich(op))); btns.push(b); grid.appendChild(b); });
         if (q.pre) body.appendChild(h('div.prompt.pre', { text: q.pre }));
-        body.appendChild(h('div.mathrow', q.listen ? h('span.spk.big', { text: '🔊' }) : null, h('div.prompt' + (q.prompt.length > 18 ? '.longq' : ''), QF.rich(q.prompt))));
+        body.appendChild(h('div.mathrow', q.listen ? h('span.spk.big', { text: '🔊' }) : null, QF.longText(q.prompt)));
         body.appendChild(grid);
       }
       if (q.pic) body.appendChild(h('div.tip', { text: '（這一題有圖，圖沒有傳過來）' }));
@@ -17867,7 +18125,7 @@ window.QF = {};
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
     ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'], ['kodd', '分分看（哪一個不是同一類）'], ['kfill', '放滿盒子（5 和 10）'], ['knth', '第幾個'],
-    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kmem', '記憶遊戲（大班）'], ['mem1', '記憶遊戲：記圖片（一年級）'], ['memn1', '記憶遊戲：記數字（一年級）'], ['mem4', '記憶遊戲：記圖片（四年級）'], ['memn4', '記憶遊戲：記數字（四年級）'], ['memw4', '記憶遊戲：購物清單'], ['join1', '拼國字、拆國字'], ['join4', '同一個偏旁，加哪個部首'], ['ordword1', '把字母排成單字（一年級）'], ['ordword4', '把字母排成單字（四年級）'], ['guess1', '猜數字（20 以內）'], ['guess4', '看線索猜數字（四年級）'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'],
+    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kmem', '記憶遊戲（大班）'], ['mem1', '記憶遊戲：記圖片（一年級）'], ['memn1', '記憶遊戲：記數字（一年級）'], ['mem4', '記憶遊戲：記圖片（四年級）'], ['memn4', '記憶遊戲：記數字（四年級）'], ['memw4', '記憶遊戲：購物清單'], ['join1', '拼國字、拆國字'], ['join4', '同一個偏旁，加哪個部首'], ['ordword1', '把字母排成單字（一年級）'], ['ordword4', '把字母排成單字（四年級）'], ['guess1', '猜數字（20 以內）'], ['guess4', '看線索猜數字（四年級）'], ['enpic1', '讀英文句子選圖'], ['menu1', '看菜單（10 元以內）'], ['menu4', '看菜單（一共幾元、找回幾元）'], ['sched1', '看課表（一年級）'], ['sched4', '看課表（四年級）'], ['wea1', '看天氣圖'], ['temp4', '看氣溫表'], ['bus4', '看公車時刻表'], ['notice4', '讀通知單'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
 
