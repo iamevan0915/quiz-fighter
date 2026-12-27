@@ -71,7 +71,10 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 @keyframes winjump { from { transform: translateY(0); } to { transform: translateY(-26px); } }
 
 /* ---------- 主選單 ---------- */
-.title { justify-content: center; background: radial-gradient(ellipse at 50% 28%, #3d3184 0%, var(--bg) 70%); }
+.title { background: radial-gradient(ellipse at 50% 28%, #3d3184 0%, var(--bg) 70%); }
+/* 垂直置中改用上下自動留白：內容比螢幕高的時候從最上面開始排、捲得到，標題才不會被切掉（第 90 版） */
+.title::before { content: ''; margin: auto 0 -18px; }
+.title::after { content: ''; margin: -18px 0 auto; }
 .logo { text-align: center; }
 .logo small { display: block; letter-spacing: .6em; padding-left: .6em; color: var(--yellow); font-weight: 800; font-size: 16px; }
 .logo h1 { font-size: clamp(54px, 11vw, 120px); font-weight: 900; font-style: italic; line-height: 1.1; color: #fff; -webkit-text-stroke: 12px var(--ol); paint-order: stroke fill; text-shadow: 0 8px 0 var(--pink); letter-spacing: .04em; }
@@ -1287,6 +1290,46 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
 .palkid { display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .palkid .portrait { width: 44px; height: 44px; }
 .askbell { display: inline-block; margin-left: 10px; padding: 3px 12px; border-radius: 999px; background: #ff5b8d; color: #fff; font-size: .72em; font-weight: 800; vertical-align: middle; }
+/* 第 90 版：首頁的好友請求、對戰請求泡泡（js\friends.js 的 put） */
+.flyers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; max-width: 100%; }
+.fly { --fc: #ff5b8d; --fbg: #ffe3ee; --ftx: #5a1236; display: flex; align-items: center; gap: 20px; max-width: 440px; }
+.fly.duel { --fc: #ffb21f; --fbg: #d93a12; --ftx: #fff; }
+.flyball { position: relative; flex: none; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, rgba(150,215,255,.12) 52%, rgba(190,235,255,.5) 68%, rgba(255,255,255,.75)); box-shadow: 0 0 22px 2px var(--fc); animation: flyup 1.15s cubic-bezier(.2, .9, .3, 1.15) both, flyfloat 3.4s ease-in-out 1.15s infinite alternate; }
+.flyball .portrait { width: 88px; height: 88px; border: 0; }
+.flyball .shine { position: absolute; left: 17%; top: 9%; width: 34%; height: 20%; border-radius: 50%; background: rgba(255,255,255,.75); filter: blur(1.5px); transform: rotate(-32deg); pointer-events: none; }
+.flyball .bub { position: absolute; left: 4%; bottom: 0; width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(215,242,255,.85); background: rgba(190,235,255,.25); opacity: 0; animation: flybub 3s ease-in 1.2s infinite; pointer-events: none; }
+.flyball .bub.b2 { left: 80%; width: 11px; height: 11px; animation-delay: 2.1s; }
+.flyball .bub.b3 { left: 46%; width: 8px; height: 8px; animation-delay: 2.9s; }
+.flysay { position: relative; background: var(--fbg); color: var(--ftx); border: 4px solid var(--fc); border-radius: 20px; padding: 10px 16px 12px; box-shadow: 0 6px 0 var(--ol); animation: flysay .4s cubic-bezier(.3, 1.6, .5, 1) .95s both; transform-origin: 0 50%; }
+.flysay::before { content: ''; position: absolute; left: -11px; top: 50%; width: 14px; height: 14px; margin-top: -9px; background: var(--fbg); border: solid var(--fc); border-width: 0 0 4px 4px; transform: rotate(45deg); }
+.flysay b { font-size: 15px; }
+.flysay p { margin: 2px 0 9px; font-size: 20px; font-weight: 900; line-height: 1.35; }
+.flybtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.flybtns .btn.yes { background: #ffd54a; color: #2a1c00; }
+.fly.still .flyball { animation: flyfloat 3.4s ease-in-out infinite alternate; }
+.fly.still .flysay { animation: none; }
+@keyframes flyup { 0% { transform: translateY(70vh) scale(.25); opacity: 0; } 20% { opacity: 1; } 60% { transform: translateY(-16px) scale(1.12, .94); } 80% { transform: translateY(6px) scale(.96, 1.05); } 100% { transform: none; opacity: 1; } }
+@keyframes flyfloat { from { transform: translateY(-5px) rotate(-3deg); } to { transform: translateY(7px) rotate(3deg); } }
+@keyframes flysay { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flybub { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-120px); opacity: 0; } }
+@media (min-width: 1640px) {      /* 左右兩側有空位：好友在左、對戰在右，對話框在泡泡下面 */
+  .flyers { display: contents; }
+  .fly { position: fixed; z-index: 5; top: 26vh; left: calc(25vw - 395px); width: 250px; flex-direction: column; }
+  .fly.duel { left: auto; right: calc(25vw - 395px); }
+  .flyball { width: 150px; height: 150px; }
+  .flyball .portrait { width: 118px; height: 118px; }
+  .flysay { width: 100%; box-sizing: border-box; text-align: center; transform-origin: 50% 0; }
+  .flysay::before { left: 50%; top: -11px; margin: 0 0 0 -9px; border-width: 4px 0 0 4px; }
+  .flybtns { justify-content: center; }
+}
+@media (max-width: 480px) {
+  .fly { gap: 14px; }
+  .flyball { width: 84px; height: 84px; }
+  .flyball .portrait { width: 66px; height: 66px; }
+  .flysay { padding: 8px 12px 10px; }
+  .flysay p { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .flyball, .flysay, .fly.still .flyball { animation: none; } .flyball .bub { display: none; } }
 .palcode { font-size: 34px; font-weight: 900; letter-spacing: .12em; color: #ffd54a; }
 </style>
 </head>
@@ -1491,7 +1534,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(89)';
+  QF.VERSION = '2026.12.28(90)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -17756,7 +17799,7 @@ window.QF = {};
   var h = QF.h, HOME = !!window.QF_HOME, EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
   var DOOR = 'https://zoo-duel.github.io/';      // 給每個家庭的短網址，頁面裡就寫著好友大廳的位址
   var FAST = 12000, BUSY = 40000, LONE = 60000;      // 在主選單、玩到一半、還沒有好友（只看有沒有人想加我們）
-  var S = { has: false, asks: 0, friends: [], calls: [], ok: false }, seen = {}, timer = 0, busy = false, lastSt = 0, pop = null, sentKids = '';
+  var S = { has: false, asks: 0, friends: [], calls: [], ok: false }, seen = {}, timer = 0, busy = false, lastSt = 0, pop = '', sentKids = '', who = [], whoN = 0, whoAt = 0, away = {}, born = {};
 
   // ---------- 連到哪裡 ----------
   function link() {
@@ -17805,6 +17848,7 @@ window.QF = {};
       S.calls = (Array.isArray(res.calls) ? res.calls : []).slice(0, 3).filter(function (c) { return c && /^\d{5}$/.test(String(c.room)); }).map(function (c) { var x = card(c, c.id); x.room = String(c.room); return x; });
       var kids = JSON.stringify(cast().map(cardOf));      // 名單有變（改暱稱、換角色、新增孩子）：送上去，好友那邊才會跟著變
       if (S.has && (!res.known || kids !== sentKids)) { sentKids = kids; ask({ act: 'me', kids: cast().map(cardOf) }).then(function () { if (!res.known) beat(); }, function () { sentKids = ''; }); }
+      whoAsks();
       paint();
       if (st !== (onTitle() ? 1 : 2)) plan(500); else plan(!S.friends.length ? LONE : st === 1 ? FAST : BUSY);
     }, function () { busy = false; S.ok = false; plan(FAST * 2); });
@@ -17834,6 +17878,7 @@ window.QF = {};
     if (old) { var at = old.querySelector('.palfaces').scrollLeft; if (row) { old.replaceWith(row); row.querySelector('.palfaces').scrollLeft = at; } else old.remove(); }
     else if (row) menu.parentNode.insertBefore(row, menu.parentNode.querySelector('.advrow') || menu);      // 放在角色下面、按鈕上面：不用往下捲就看得到
     bell(menu);
+    knock();
     ring();
   }
   // 有別家想加好友：主選單的「家長設定」按鈕掛一個提示，還沒按接受或不要就一直在（家長 2026-12-28：「有人加我好友會在哪裡跳出通知」）
@@ -17858,24 +17903,51 @@ window.QF = {};
       uncall: function () { ask({ act: 'uncall', p: String(me.id), id: k.id, to: k.p }).catch(function () { /* 沒收回來：90 秒後自己會消失 */ }); } });
   }
 
-  // ---------- 有人約我 ----------
-  function closePop() { if (pop) { pop.el.remove(); pop = null; } }
+  // ---------- 首頁的泡泡：好友請求、對戰請求（第 90 版） ----------
+  // 家長 2026-12-28：「如果有好友請求或對戰請求，能不能在首頁冒出泡泡（泡泡內是對方角色的頭像）動畫，並出現對話框…不同請求對話框顏色不同」
+  // 寬螢幕浮在左右兩側的空位（左＝好友、右＝對戰），平板和手機排在標題下面（css .flyers）。主選單重畫時放回同一顆，不再從頭冒一次
+  function put(kind, key, make) {
+    var scr = document.querySelector('#app .screen.title'), logo = scr && scr.querySelector('.logo'), old = scr && scr.querySelector('.fly.' + kind), box;
+    if (!logo || (old && old.dataset.key === key)) return;
+    if (old) { box = old.parentNode; old.remove(); if (!box.children.length) box.remove(); }
+    if (!key) return;
+    box = scr.querySelector('.flyers') || scr.insertBefore(h('div.flyers'), logo.nextSibling);
+    var o = make(), el = h('div.fly.' + kind + (born[o.id] ? '.still' : ''), h('div.flyball', pic(o.f), h('i.shine'), h('i.bub'), h('i.bub.b2'), h('i.bub.b3')),
+      h('div.flysay', h('b', { text: o.name }), h('p', { text: o.say }), h('div.flybtns', o.btns)));
+    el.dataset.key = key;
+    if (kind === 'pal') box.insertBefore(el, box.firstChild); else box.appendChild(el);
+    if (!born[o.id]) { born[o.id] = 1; QF.sfx('ok'); }
+  }
+  // 好友請求：孩子看得到是誰，接不接受還是到家長設定裡按。先收起來＝這次不再冒出來，「家長設定」按鈕上的提示還在
+  function knock() {
+    var list = link() && S.asks ? who.filter(function (f) { return !away[f.id]; }) : [], f = list[0], k = f && f.kids[0];
+    put('pal', f ? f.id + ':' + list.length : '', function () {
+      return { id: 'p' + f.id, f: k ? k.f : 'elephant', name: (k ? '「' + k.n + '」' + (f.kids.length > 1 ? '和家人' : '') : '有一家人') + (list.length > 1 ? '（還有 ' + (list.length - 1) + ' 家）' : ''), say: '拜託，我想和你當朋友',
+        btns: [h('button.btn.sm.pink', { text: '請家長看看', onclick: function () { QF.showSettings('pals'); } }), h('button.btn.sm', { text: '先收起來', onclick: function () { away[f.id] = 1; knock(); } })] };
+    });
+  }
+  // 報到只拿得到「有幾家」；數目變了（或過了 5 分鐘）才去問是哪幾家
+  function whoAsks() {
+    if (!S.asks) { who = []; whoN = 0; return; }
+    if (whoN === S.asks && Date.now() - whoAt < 300000) return;
+    whoN = S.asks; whoAt = Date.now();
+    ask({ act: 'me', kids: cast().map(cardOf) }).then(function (res) { if (res && res.code) { who = fams(res.asks); paint(); } }, function () { whoN = 0; });
+  }
+  function closePop() { pop = ''; }
   function ring() {
     var me = mine(), c = me ? S.calls.filter(function (x) { return !seen[x.room]; })[0] : null;
-    if (pop && !S.calls.some(function (x) { return x.room === pop.room; })) { closePop(); QF.toast('對方先不約了。'); }
-    if (pop && !pop.el.isConnected) { c = S.calls.filter(function (x) { return x.room === pop.room; })[0]; pop = null; }      // 主選單重畫過：再放回去，不要再響一次
-    else if (pop || !c) return;
-    if (!c || document.querySelector('#app .shade')) return;      // 正在輸入密碼、看紀錄：等他關掉，下一次報到再跳出來
-    var L = link(), o = { url: L.url, code: c.room, kid: me, who: { n: c.n, f: c.f } };
-    function done() { seen[c.room] = 1; closePop(); }
-    var el = shade([h('div.duelwho', pic(c.f), h('b', { text: '「' + c.n + '」想跟你對戰！' })),
-      h('button.btn.big.pink', { text: '⚔ 接受', onclick: function () { done(); o.go = true; QF.net.answer(o); } }),
-      h('button.btn', { text: '先換角色或題庫', onclick: function () { done(); QF.net.answer(o); } }),
-      h('button.btn', { text: '現在不要', onclick: function () { done(); QF.net.refuse(o); } })]);
-    pop = { room: c.room, el: el };
-    if (!seen['r' + c.room]) { seen['r' + c.room] = 1; QF.sfx('ok'); }
+    if (pop && !S.calls.some(function (x) { return x.room === pop; })) { pop = ''; if (!c) QF.toast('對方先不約了。'); }
+    if (!c) { put('duel', ''); return; }
+    pop = c.room;
+    put('duel', c.room, function () {
+      var L = link(), o = { url: L.url, code: c.room, kid: me, who: { n: c.n, f: c.f } };
+      function done() { seen[c.room] = 1; pop = ''; put('duel', ''); }
+      return { id: 'd' + c.room, f: c.f, name: '「' + c.n + '」', say: '敢不敢跟我對戰',
+        btns: [h('button.btn.sm.yes', { text: '⚔ 接受', onclick: function () { done(); o.go = true; QF.net.answer(o); } }),
+          h('button.btn.sm', { text: '先換角色或題庫', onclick: function () { done(); QF.net.answer(o); } }),
+          h('button.btn.sm', { text: '現在不要', onclick: function () { done(); QF.net.refuse(o); } })] };
+    });
   }
-
   // ---------- 家長設定 → 好友 ----------
   var WHY = { none: '找不到這個好友碼，請再確認一次。', self: '這是我們自己家的好友碼。', already: '已經是好友了。', sent: '✔ 送出了。等對方家長在「家長設定 → 好友」按「接受」，就會出現在名單上。', joined: '✔ 已經是好友了！',
     full: '好友人數滿了（最多 30 家），或對方等待接受的邀請太多。', locked: '輸入錯太多次了，請 10 分鐘後再試。', auth: '這台裝置要重新登入，請先回主選單。', off: '這個帳號目前停用了。', must: '密碼被重設過，請重新登入。' };
@@ -17891,7 +17963,7 @@ window.QF = {};
       ask(req).then(function (res) {
         if (!box.isConnected && note === null) return;
         if (el) el.disabled = false;
-        if (res && res.code) { sentKids = JSON.stringify(req.kids); S.has = true; S.asks = (res.asks || []).length; note = WHY[res.why] || ''; draw(res); return; }
+        if (res && res.code) { sentKids = JSON.stringify(req.kids); S.has = true; S.asks = (res.asks || []).length; who = fams(res.asks); whoN = S.asks; whoAt = Date.now(); note = WHY[res.why] || ''; draw(res); return; }
         fail(WHY[res && res.why] || '現在沒辦法處理，請稍後再試。');
       }, function () { if (el) el.disabled = false; fail(OFFLINE); });
     }
