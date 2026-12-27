@@ -380,7 +380,9 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.auroraclaw { width: 260px; height: 260px; filter: drop-shadow(0 0 10px #6fe3d0) drop-shadow(0 0 22px #a58bff); }
 .afx.auroraclaw svg { width: 100%; height: 100%; display: block; }
 .afx.auroraclaw path { fill: #d9fff6; stroke: #4fd3bd; stroke-width: 5; stroke-linejoin: round; }
-.losttag { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); z-index: 4; padding: 1px 9px; border-radius: 999px; background: #5c2a10; border: 2px solid var(--ol); color: #ffd9a8; font-size: 13px; font-weight: 900; white-space: nowrap; }
+.losttag span { display: inline-block; }
+.arena .losttag.t1 { left: 73%; }
+.losttag { position: absolute; left: 27%; bottom: 6px; transform: translateX(-50%); z-index: 4; padding: 1px 9px; border-radius: 14px; width: max-content; max-width: min(46vw, 440px); text-align: center; line-height: 1.35; background: #5c2a10; border: 2px solid var(--ol); color: #ffd9a8; font-size: 13px; font-weight: 900; }
 .flyoff img, .flyoff svg { width: 150px; height: 150px; object-fit: contain; display: block; }
 .afx.drop.venom { width: 22px; height: 22px; background: radial-gradient(circle at 35% 30%, #f3e6ff, #b06cff 70%); }
 .afx.smokeball { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ol); background: radial-gradient(circle at 35% 30%, #f4ffd6, #a8d85a 70%); }
@@ -1011,6 +1013,11 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 @keyframes kmRoll { from { transform: rotate(720deg); } to { transform: none; } }
 @keyframes kmGrow { from { transform: scale(.1); } 70% { transform: scale(1.18); } to { transform: none; } }
 
+/* 第 75 版：對戰背景的地名，開打後幾秒自己淡掉 */
+.place { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; padding: 3px 14px; border-radius: 999px; background: rgba(21, 19, 46, .72); color: #fff; font-weight: 800; font-size: clamp(13px, 1.7vw, 18px); white-space: nowrap; pointer-events: none; animation: placeout .8s 6s forwards; }
+@keyframes placeout { to { opacity: 0; } }
+.guesttag { align-self: center; padding: 5px 16px; border-radius: 999px; border: 2px solid var(--yellow); color: var(--yellow); font-weight: 800; font-size: 15px; text-align: center; }      /* 第 75 版：訪客版標示放在角色上面 */
+
 </style>
 </head>
 <body>
@@ -1135,7 +1142,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(74)';
+  QF.VERSION = '2026.12.27(75)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6798,6 +6805,9 @@ window.QF = {};
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }               // 一週從週一開始
   function todayDate() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  // 第 75 版（家長 2026-12-27 傳圖：「這裡的道具紀錄請檢查，道一應該都挑完了，姊姊還有兩個聖誕道具沒挑才對」）：雲端紀錄沒有錯，是那個網頁沒連到雲端、紀錄是空的，
+  //   而直接發給某個孩子的福利（PASS_DAYS、MAKEUPS、PERFECT_WEEKS 的 grant）寫在程式裡，空白的頁面就以為他還沒領。這些只在讀得到家裡紀錄的頁面才算；訪客版、還沒連雲端的公開頁一律不算。
+  QF.homeData = function () { return !window.QF_GUEST && !(window.QF_SITE && !window.QF_SITE.linked); };
   function eventOn(date) { return QF.EVENTS.filter(function (e) { return date >= e.from && date <= e.to; })[0] || null; }
   // 這一週（mon 起的七天）有沒有碰到活動：活動週只能挑活動套裝（家長 2026-12-25：「這週是聖誕週，所以這週只能選聖誕套裝」）
   function eventWeek(mon) {
@@ -6913,7 +6923,7 @@ window.QF = {};
   // 補領：這位玩家的 date 這一天（'YYYY-MM-DD'）有沒有補領的安排，以及補領那一天現在打得怎麼樣
   //（n＝那一天打完幾場完整對戰、avg＝最高 top 場的平均、ok＝達到了）
   QF.makeupOf = function (player, date) {
-    var m = QF.MAKEUPS.filter(function (x) { return player && x.fighter === player.fighter && x.day === date; })[0];
+    var m = QF.homeData() && QF.MAKEUPS.filter(function (x) { return player && x.fighter === player.fighter && x.day === date; })[0];
     if (!m) return null;
     var rates = dayRates(stats(player), QF.dayKey(dateOf(m.on)));
     var avg = rates.length >= m.top ? rates.slice(0, m.top).reduce(function (a, b) { return a + b; }, 0) / m.top : null;
@@ -6922,7 +6932,7 @@ window.QF = {};
   // 今天和這位玩家有關的補領（道具庫畫面用）：today＝今天就是補領的那一天；否則今天是「被補領」的那一天
   QF.makeupsToday = function (player) {
     var today = QF.dayKey().slice(2);
-    return QF.MAKEUPS.filter(function (m) { return player && m.fighter === player.fighter && (m.on === today || m.day === today); }).map(function (m) {
+    return (QF.homeData() ? QF.MAKEUPS : []).filter(function (m) { return player && m.fighter === player.fighter && (m.on === today || m.day === today); }).map(function (m) {
       var mk = QF.makeupOf(player, m.day), past = dayInfo(player, dateOf(m.day));
       return { m: m, today: m.on === today, n: mk.n, avg: mk.avg, ok: mk.ok, got: past.done || past.gift, self: past.earned || past.free };
     });
@@ -6950,7 +6960,7 @@ window.QF = {};
     o.gift = has(player, k + '|🎁');
     o.done = o.gift || has(player, k + '|✅');
     o.earned = o.okTime && o.okRate;                                   // 靠自己練到達標
-    o.free = !o.earned && QF.PASS_DAYS.some(function (g) { return g.fighter === player.fighter && g.date === o.date; });   // 家長直接開放的那一天
+    o.free = !o.earned && QF.homeData() && QF.PASS_DAYS.some(function (g) { return g.fighter === player.fighter && g.date === o.date; });   // 家長直接開放的那一天
     var mk = QF.makeupOf(player, o.date);
     o.made = !o.earned && !o.free && !!mk && mk.ok;                    // 補領：另一天的成績夠好，這一天補算達標（QF.MAKEUPS）
     o.pass = o.done || o.earned || o.free || o.made;
@@ -7044,7 +7054,7 @@ window.QF = {};
   }
   // 那一週有沒有「一回合全對」：家長直接發放的、有 💯# 紀錄的（打贏的一回合全部答對），或整場完整對戰全部答對的
   function perfectIn(player, w) {
-    if ((w.grant || []).indexOf(player.fighter) >= 0) return true;
+    if (QF.homeData() && (w.grant || []).indexOf(player.fighter) >= 0) return true;
     var st = stats(player), keys = Object.keys(st);
     return bonusDays(w).some(function (d) {
       var k = QF.dayKey(d), pre = k + '|💯#';
@@ -9087,13 +9097,27 @@ window.QF = {};
 
   // 對戰背景：有圖就用圖，沒有（公開網站、圖還沒畫）就用原本程式畫的道場。
   // 最上面蓋一層很淡的深色，把背景壓暗一點，角色才跳得出來（和原本道場那層薄霧同一個用意）
+  // 第 75 版 台灣景點對戰背景（家長 2026-12-27：「背景能不能多找幾個台灣著名景點，比如五都特色景點、總統府前、101前...」，畫風比照校門口）。
+  //   挑戰電腦（夢魘級除外）、雙人對戰、連線對戰每一場隨機一個，最近三場用過的不抽；闖關照自己的場景。連線對戰由房主抽、寫在開打的事件裡（js\net.js），兩邊和觀賽看到的一樣。
+  //   第三個數字＝整張圖往下移多少（1600×900 的座標）：對戰畫面很扁，會裁掉圖的上緣，高的建築要往下移才看得到塔頂。
+  var PLACES = [['bg-gate', '校門口', 0], ['bg-tw-101b', '台北 101', 40], ['bg-tw-palace2', '台北・總統府', 40], ['bg-tw-jiufen', '新北・九份老街', 60], ['bg-tw-gaomei', '台中・高美濕地', 170],
+    ['bg-tw-chihkan2', '台南・赤崁樓', 40], ['bg-tw-lotus', '高雄・蓮池潭龍虎塔', 60], ['bg-tw-sunmoon', '南投・日月潭', 0], ['bg-tw-alishan', '嘉義・阿里山森林鐵路', 30]], usedPlaces = [];
+  function placeOf(id) { return PLACES.filter(function (p) { return p[0] === id; })[0] || null; }
+  QF.pickPlace = function () {
+    var pool = PLACES.filter(function (p) { return usedPlaces.indexOf(p[0]) < 0; }), p = pool[Math.floor(Math.random() * pool.length)];
+    usedPlaces.push(p[0]); if (usedPlaces.length > 3) usedPlaces.shift();
+    return p[0];
+  };
+  QF.placeOk = function (id) { return placeOf(id) ? id : 'bg-gate'; };      // 別台裝置傳來的場景：只認清單裡有的（舊版沒有傳＝校門口）
+  QF.placeName = function (id) { var p = QF.ART.on && placeOf(id); return p ? p[1] : ''; };
   var stage = QF.stageSVG;
   QF.stageSVG = function (name) {      // name＝指定用哪一張背景（闖關的場景）；沒給就是校門口
     var st = name ? { f: name } : STAGE;
-    var u = QF.ART.on && QF.ART.stage !== false && src(st, st);
+    var u = QF.ART.on && QF.ART.stage !== false && src(st, st), pl = placeOf(st.f), dy = pl ? pl[2] : 0;
     if (!u) return stage.call(QF);
     return '<svg class="stage art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<image href="' + u + '" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>' +
+      (dy ? '<image href="' + u + '" transform="matrix(1 0 0 -1 0 ' + (2 * dy + 1.5) + ')" x="0" y="' + dy + '" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>' : '') +      // 往下移之後上面空出來的一條，用上下翻過來的天空補滿（畫面比較高的手機才看得到）
+      '<image href="' + u + '" x="0" y="' + dy + '" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>' +
       '<rect width="1600" height="900" fill="#1d1640" opacity=".16"/></svg>';
   };
 
@@ -9432,6 +9456,7 @@ window.QF = {};
     // 電腦身上穿什麼：夢魘級＝隨機的武器、盾牌、裝飾品；其他一律不穿。就算電腦用的是家人的本命角色，也不套用本人的道具（第 74 版，家長 2026-12-27：「電腦對戰如果對面是出現本命角色，不需要套用本命角色的道具狀態」）。
     //   兩邊可能是同一個角色，所以跟著「哪一邊」走（下面的 wearNow），不能只看角色代號。
     var foeWear = nmCpu ? QF.nightWear() : night ? adv.foeWear : null;
+    var scene = nmCpu ? QF.nightScene() : adv ? adv.bg : net ? QF.placeOk(cfg.bg) : QF.pickPlace();      // 對戰背景：第 75 版起每一場換一個台灣景點（js\art.js 的 PLACES）
     if (QF.lockGear) QF.lockGear(net ? true : adv ? false : QF.gearLocked(cfg.mode, cfg.cpu));
     var alive = true, keyFn = null, timers = [], quitArmed = 0, asking = -1;
     var need = adv ? 1 : (net && cfg.rounds) || QF.state.options.rounds || 2, round = 1;
@@ -9484,7 +9509,7 @@ window.QF = {};
       quitArmed = Date.now(); quitBtn.textContent = '再按一次離開';
       setTimeout(function () { quitBtn.textContent = '✕ 離開'; }, 2500);
     } });
-    var arena = h('div.arena' + (night ? '.nmare' : ''), { html: QF.stageSVG(nmCpu ? QF.nightScene() : adv && adv.bg) }, night ? h('div.nmfog') : null, F[0], F[1], night ? QF.darkSmoke(16) : null, fx, flash, ann, quitBtn);
+    var arena = h('div.arena' + (night ? '.nmare' : ''), { html: QF.stageSVG(scene) }, night ? h('div.nmfog') : null, !night && !adv && QF.placeName(scene) ? h('div.place', { text: '📍 ' + QF.placeName(scene) }) : null, F[0], F[1], night ? QF.darkSmoke(16) : null, fx, flash, ann, quitBtn);
     var root = h('div.battle', h('div.hud', sideHud(S[0]), h('div.mid', roundEl, clock), sideHud(S[1])), arena, panel);
 
     // 遊戲時間（首頁點角色可以看「最近七天」）：畫面開著才算秒數；開打時記一場，每回合開始、打完或中途離開時把累積的秒數記進今天。
@@ -11696,25 +11721,29 @@ window.QF = {};
 
     // 第 67 版（家長 2026-12-27：「之後還能出現猩猩、熊，這種蠻力怪。可以打掉對手的武器或防具1~3回合」）
     //   角色表（js\fighters.js 的 QF.FIGHTERS）標 smash 的角色，變成動物型態或王者型態之後打中對手、沒被擋下來 → 有機會把對手手上的武器、盾牌或頭上的帽子打飛一件。
-    //   以下是 Claude 定的：動物型態一半的機率、王者型態和必殺技一定打掉；一次只掉一件，撿回來之前不會再掉第二件；掉幾回合是 1～3 隨機；
+    //   以下是 Claude 定的：動物型態一半的機率、王者型態和必殺技一定打掉；打中一次掉一件，掉幾回合是 1～3 隨機；
+    //   第 75 版（家長 2026-12-27：「不限制只掉一個裝備，可以連續被打掉第二個、第三個裝備」）：前一件還沒撿回來，再被打中也會掉第二件、第三件，每一件自己數回合（lost＝陣列，都撿回來了＝null）；
     //   衣服、褲子和裝飾品不會被打掉（給小孩玩的，不打掉衣服）；只打得掉真人玩家身上的（電腦只是借外型，沒有加成）；每一回合（round）開始全部撿回來；連線對戰沒有道具加成，所以也不打掉。
     //   掉了的那一件：身上看不到、加成也不算（闖關時，那一件如果是本週限定裝備，倍數也少一件）。武器算「自己出手幾次」、防具算「對手出手幾次」，這樣掉 1 回合也真的有差。
     var SMASH = { cats: ['weapon', 'shield', 'hat'], beast: 0.5, max: 3 };
     function wearNow(i) {
-      var w = bot(i) ? foeWear : QF.wearOf && QF.wearOf(S[i].meta.id), out = {}, lost = S[i].lost;
+      var w = bot(i) ? foeWear : QF.wearOf && QF.wearOf(S[i].meta.id), out = {}, lost = S[i].lost || [];
       if (!w) return null;
-      Object.keys(w).forEach(function (c) { if (!lost || lost.it.cat !== c) out[c] = w[c]; });
+      Object.keys(w).forEach(function (c) { if (!lost.some(function (l) { return l.it.cat === c; })) out[c] = w[c]; });
       return out;
     }
     function bot(i) { return S[i].cpu && !S[i].remote; }
     // 畫角色時身上穿什麼：有東西被打掉要少畫那一件；電腦只穿夢魘級帶的那幾件（geared：第三型態也要看得到）
     function dress(i, o) { if (S[i].lost || bot(i)) o.wear = wearNow(i); if (bot(i) && foeWear) o.geared = true; return o; }
-    function advMul(i) { return Math.max(1, (adv.gear || 1) - (S[i].lost && (adv.gearIds || []).indexOf(S[i].lost.it.id) >= 0 ? adv.gearStep || 0 : 0)); }
+    function advMul(i) { return Math.max(1, (adv.gear || 1) - (S[i].lost || []).filter(function (l) { return (adv.gearIds || []).indexOf(l.it.id) >= 0; }).length * (adv.gearStep || 0)); }
     function lostTag(i) {      // 角色腳下的小牌子：掉了哪一件、還要幾回合
-      var l = S[i].lost, tg = F[i].querySelector('.losttag');
+      var l = S[i].lost, tg = arena.querySelector('.losttag.t' + i);      // 第 75 版：放在對戰畫面最上層（原本貼在角色身上，會被夢魘級的黑煙和對手的影子蓋住）
       if (!l) { if (tg) tg.remove(); return; }
-      if (!tg) F[i].appendChild(tg = h('div.losttag'));
-      tg.textContent = '💢 ' + l.it.name + '掉了，' + l.left + ' 回合後撿回來';
+      if (!tg) arena.appendChild(tg = h('div.losttag.t' + i));
+      tg.innerHTML = '';
+      if (l.length === 1) { tg.textContent = '💢 ' + l[0].it.name + '掉了，' + l[0].left + ' 回合後撿回來'; return; }
+      tg.appendChild(h('span', { text: '💢 掉了 ' + l.length + ' 件：' }));
+      l.forEach(function (x, n) { tg.appendChild(h('span', { text: x.it.name + ' ' + x.left + ' 回合' + (n < l.length - 1 ? '、' : '') })); });
     }
     function regear(i) {      // 掉了或撿回來：加成、血條旁邊的標示、身上的樣子一起更新
       var s = S[i], el = s.el;
@@ -11729,11 +11758,11 @@ window.QF = {};
       el.port.innerHTML = QF.fighterSVG(s.meta.id, dress(i, { portrait: true, human: !s.beast && !s.king, king: s.king }));
     }
     function smashHit(di, special) {
-      var a = S[1 - di], d = S[di], w = !net && a.meta.smash && (a.beast || a.king) && !d.cpu && !d.lost && d.hp > 0 ? wearNow(di) : null;
+      var a = S[1 - di], d = S[di], w = !net && a.meta.smash && (a.beast || a.king) && !d.cpu && d.hp > 0 ? wearNow(di) : null;
       var can = w ? SMASH.cats.filter(function (c) { return w[c] && c !== d.safe; }) : [];
       if (!can.length || !(a.king || special || Math.random() < SMASH.beast)) return;
       var it = w[can[Math.floor(Math.random() * can.length)]];
-      d.lost = { it: it, left: 1 + Math.floor(Math.random() * SMASH.max), by: it.cat === 'weapon' ? di : 1 - di, fresh: it.cat !== 'weapon' };
+      d.lost = (d.lost || []).concat({ it: it, left: 1 + Math.floor(Math.random() * SMASH.max), by: it.cat === 'weapon' ? di : 1 - di, fresh: it.cat !== 'weapon' });
       regear(di);
       var c = center(di, it.cat === 'hat' ? 0.15 : 0.45), dir = di === 1 ? 1 : -1, url = QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl(it.id) : '';
       var el = afx('flyoff', c.x, c.y, url ? '<img src="' + url + '" alt="">' : QF.itemIcon(it), 1600);
@@ -11748,14 +11777,19 @@ window.QF = {};
     function smashTick(turn) {
       S.forEach(function (s, i) {
         if (i === turn) s.safe = '';
-        if (!s.lost || s.lost.by !== turn) return;
-        if (s.lost.fresh) { s.lost.fresh = false; return; }
-        s.lost.left--;
-        if (s.lost.left > 0) { lostTag(i); return; }
-        var nm = s.lost.it.name;
-        if (s.lost.it.cat === 'weapon') s.safe = 'weapon';
-        s.lost = null; regear(i);
-        if (s.hp > 0) { floatNum(i, '撿回' + nm + '！', 'tick.smash'); QF.sfx('chime'); }
+        if (!s.lost) return;
+        var back = [];
+        var rest = s.lost.filter(function (l) {
+          if (l.by !== turn) return true;
+          if (l.fresh) { l.fresh = false; return true; }
+          l.left--;
+          if (l.left > 0) return true;
+          back.push(l.it); return false;
+        });
+        if (!back.length) { lostTag(i); return; }
+        if (back.some(function (it) { return it.cat === 'weapon'; })) s.safe = 'weapon';
+        s.lost = rest.length ? rest : null; regear(i);
+        if (s.hp > 0) { floatNum(i, '撿回' + back.map(function (it) { return it.name; }).join('、') + '！', 'tick.smash'); QF.sfx('chime'); }
       });
     }
     // 第 58 版（家長 2026-12-27：「扣血方式不見得一次扣滿，若要扣"15血"也可以分成10次。這樣更有持續攻擊的感覺。」）
@@ -12484,7 +12518,7 @@ window.QF = {};
     if (site && site.clash) { site.clash = false; QF.toast('這台裝置已經連到一份雲端紀錄，剛才連結裡的網址沒有套用。要換的話請到「家長設定 → 備份」先解除連結。'); }
     // 每個本命角色的主人現在可以挑幾件道具（QF.picksFor：手上的次數，加上家長直接開放、還沒領的那一次）
     function ownerOf(id) { return QF.state.players.filter(function (p) { return p.fighter === id; })[0] || null; }
-    function pickN(p) { return p && QF.picksFor ? QF.picksFor(p) : 0; }
+    var apart = !!site && !site.linked && !site.guest; function pickN(p) { return p && QF.picksFor && !apart ? QF.picksFor(p) : 0; }      /* apart＝公開網站版還沒連到雲端：道具數字不是家裡的，不顯示（第 75 版） */
     var picks = QF.state.players.reduce(function (a, p) { return a + pickN(p); }, 0);
     // 家長 2026-12-26：「我希望它是每3秒會人形跟動物形輪流變化」。主選單的四個角色每 QF.TITLE_SWAP 毫秒在本人型態、動物型態之間換一次（從動物型態開始）。
     // 離開主選單後這個格子就不在畫面上了，計時器自己停掉。
@@ -12498,7 +12532,7 @@ window.QF = {};
       }, QF.TITLE_SWAP || 3000);
     }
     QF.show(h('div.screen.title',
-      h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' }), h('p', { text: '答對題目，就是你的必殺技！' })),
+      h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' }), h('p', { text: '答對題目，就是你的必殺技！' })), QF.cloudWarn(), window.QF_GUEST ? h('div.guesttag', { text: '👋 訪客版：這裡的紀錄和道具只存在這台裝置' }) : null,      /* 第 75 版：提示移到角色上面，截圖或小螢幕才看得到 */
       h('div.lineup' + (picks ? '.hasbubble' : ''), QF.FIGHTER_IDS.map(function (id, i) {
         // 點角色：跳出這位玩家最近七天的遊戲時間和答題分析
         var box = fighterBox('lineup-f', id, i >= 2), owner = ownerOf(id), n = pickN(owner);
@@ -12518,8 +12552,7 @@ window.QF = {};
         // 有人可以挑道具的時候，「道具庫」按鈕亮黃框；「可以挑幾件」寫在那位玩家的角色頭上（見上面的對話框）
         h('button.btn' + (picks ? '.haspick' : ''), { text: '🎒 道具庫', onclick: function () { QF.showWardrobe(); } }),
         window.QF_GUEST ? null : h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),      /* 訪客版沒有家長設定 */
-      h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') }),
-      QF.cloudWarn()));
+      h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') })));
   };
 
   // 第 19 版：公開網站版還沒連到雲端紀錄時的大提示（主選單、道具庫共用）。
@@ -14328,7 +14361,16 @@ window.QF = {};
     QF.show(h('div.screen.title', logo(), h('div.cloud', { text: '☁ 讀取雲端紀錄中…' })));
     at = 'boot';
     var gone = false;
-    function go() { if (gone) return; gone = true; QF.showTitle(); }
+    // 第 75 版：這台裝置從來沒有讀到過雲端紀錄時，不可以先用空白的紀錄開始（會以為獎勵都還沒領）；等到讀到為止，讀不到就按「再試一次」
+    function go() {
+      if (gone) return;
+      if (!meta.rev && !needPass && state !== 'ok') {
+        if (busy) return;
+        QF.show(h('div.screen.title', logo(), h('div.card.passcard', h('b', { text: '讀不到雲端紀錄' }), h('div.dim', { text: '這台裝置是第一次使用，要先讀到家裡的紀錄才能開始。請確認網路，再按一次。' }), h('button.btn.big.pink', { text: '再試一次', onclick: boot }))));
+        at = 'boot'; gone = true; return;
+      }
+      gone = true; QF.showTitle();
+    }
     sync().then(go, go);
     setTimeout(go, 8000);       // 網路慢就先用這台上次的資料開始，同步完成後會自己更新
   }
@@ -14619,7 +14661,7 @@ window.QF = {};
     sides[mine].sets = local.sets;
     if (local.guest) sides[mine].guest = true;
     if (st.ver !== QF.VERSION) QF.toast('兩邊的遊戲版本不一樣，畫面可能會對不起來。打完這一場之後，請兩邊都重新整理網頁。');
-    QF.startBattle({ mode: 'net', net: conn.api, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2, sides: sides, resume: re || null });
+    QF.startBattle({ mode: 'net', net: conn.api, bg: st.bg, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2, sides: sides, resume: re || null });
   }
 
   // 重新整理之後：有記著還沒打完的那一場，而且房間還在，就連回去。回傳 true＝已經接手畫面（主選單不用再畫）
@@ -14704,7 +14746,7 @@ window.QF = {};
       if (tail.length) c.inject(tail);
       var a = side(st.a, '房主'), b = side(st.b, '同學'), rounds = parseInt(st.rounds, 10);
       if (st.ver !== QF.VERSION) QF.toast('這台的遊戲版本和對戰的人不一樣，畫面可能會對不起來。');
-      QF.startBattle({ mode: 'net', net: c.api, spectate: true, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2,
+      QF.startBattle({ mode: 'net', net: c.api, spectate: true, bg: st.bg, rounds: rounds >= 1 && rounds <= 3 ? rounds : 2,
         sides: [{ fighter: a.f, name: a.name, remote: true }, { fighter: b.f, name: b.name, remote: true }], resume: { turns: turns, keep: null, watch: !!drilling } });
     };
     c.api.onGone = function () { fail('這個房間已經關了。'); };
@@ -14838,7 +14880,7 @@ window.QF = {};
       handed = true;
       var sets = hostSets(player);
       var st = { t: 'start', to: j.from, a: { name: QF.fighterName(player.fighter), f: player.fighter }, b: side(j.d, '同學'),
-        rounds: QF.state.options.rounds || 2, sets: sets, grade: gradeOf(player), ver: QF.VERSION };
+        rounds: QF.state.options.rounds || 2, sets: sets, grade: gradeOf(player), bg: QF.pickPlace(), ver: QF.VERSION };
       while (st.sets.length > 1 && JSON.stringify(st).length > 1900) st.sets = st.sets.slice(0, -1);      // 一個事件最多 2000 個字
       conn.setPeer(j.from);
       conn.api.send(st);
