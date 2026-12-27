@@ -78,7 +78,8 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .logo p { margin: 8px 0 0; font-size: 18px; color: var(--dim); font-weight: 700; }
 .lineup { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0px, 1.5vw, 24px); }
 .lineup-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.lineup-f { height: clamp(140px, 27vh, 240px); aspect-ratio: 240 / 290; }
+/* 第 57 版：主選單站五個角色（多了水豚）。窄螢幕時照寬度縮小：一個角色最多佔畫面寬度的五分之一（290/240＝1.208 是圖的高寬比） */
+.lineup-f { height: min(clamp(140px, 27vh, 240px), calc((100vw - 32px) / 5 * 1.208)); aspect-ratio: 240 / 290; }
 .lineup-name { padding: 2px 14px; border-radius: 999px; background: var(--panel2); border: 2px solid var(--ol); font-weight: 900; font-size: 16px; }
 .nameprev { font-weight: 900; color: var(--yellow); font-size: 15px; }
 
@@ -341,6 +342,9 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.mmark.claw { animation: mwipe .6s ease-out forwards; }
 .afx.mmark.stripe, .afx.mmark.wave { transform-origin: 50% 100%; animation: mrise .9s ease-out forwards; }
 .afx.mmark.pillar { width: 170px; height: 360px; margin: -360px 0 0 -85px; border-radius: 85px 85px 24px 24px; background: linear-gradient(to top, var(--pc, #fff) 0%, rgba(255, 255, 255, .8) 45%, rgba(255, 255, 255, 0) 100%); filter: blur(3px); transform-origin: 50% 100%; animation: mrise .9s ease-out forwards; }
+/* 第 57 版：水豚潑出去的溫泉水花（battle.js 的 splashDrop）。steam＝夾在裡面的一小團蒸氣 */
+.afx.drop { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--ol); background: radial-gradient(circle at 35% 30%, #f1fdff, #6fd0f5 70%); }
+.afx.drop.steam { width: 26px; height: 26px; border-color: rgba(21, 19, 46, .25); background: radial-gradient(circle at 40% 35%, #ffffff, #e3f6ff 75%); }
 /* 第 56 版：丟出去的躲避球（battle.js 的 throwBall）。plain＝沒有道具圖時用程式畫的紅球 */
 .afx.ballshot { width: 74px; height: 74px; filter: drop-shadow(0 6px 0 rgba(14, 12, 34, .3)); }
 .afx.ballshot img { width: 100%; height: 100%; display: block; }
@@ -996,7 +1000,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(56)';
+  QF.VERSION = '2026.12.27(57)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1411,9 +1415,12 @@ window.QF = {};
     pig:      { id: 'pig',      name: '小豬圓圓',   suffix: '豬', animal: '小豬',   move: '圓滾滾衝撞', tag: '鼻子很靈，答案在哪都聞得到。',   color: '#ffd3df', scale: 0.9 },
     croc:     { id: 'croc',     name: '鱷魚大牙',   suffix: '鱷', animal: '鱷魚',   move: '旋轉大咬',   tag: '嘴巴一張，題目自己跳進來。',     color: '#8fe0a0', scale: 1.06 },
     shark:    { id: 'shark',    name: '鯊魚阿浪',   suffix: '鯊', animal: '鯊魚',   move: '巨浪利齒',   tag: '在題目的海裡，游得最快。',       color: '#8fd3f4', scale: 1.06 },
-    unicorn:  { id: 'unicorn',  name: '獨角獸虹虹', suffix: '獸', animal: '獨角獸', move: '彩虹星角衝', tag: '相信自己，角就會發光。',         color: '#e9dcff', scale: 0.98 }
+    unicorn:  { id: 'unicorn',  name: '獨角獸虹虹', suffix: '獸', animal: '獨角獸', move: '彩虹星角衝', tag: '相信自己，角就會發光。',         color: '#e9dcff', scale: 0.98 },
+    // 第 57 版（家長 2026-12-27：「幫大姪女創造一個角色，卡皮巴拉」「水豚若完成，可以加到左邊的玩家練習區，也能闖關蒐集寶物」）：第五位玩家的本命角色，幼兒園大班，個子最小。
+    // 名字、招式、個性是 Claude 定的（原創）；玩家的名字可以在家長設定改，角色名會跟著換（最後一個字換成「豚」）
+    capybara: { id: 'capybara', name: '小豚', suffix: '豚', animal: '水豚', move: '溫泉水花', tag: '不急，慢慢來，答案會自己浮上來。', color: '#e6c39a', scale: 0.78 }
   };
-  QF.FIGHTER_IDS = ['wolf', 'tiger', 'deer', 'cat'];                     // 一家四口的本命角色（玩家各綁一個、主選單站一排）
+  QF.FIGHTER_IDS = ['wolf', 'tiger', 'deer', 'cat', 'capybara'];                     // 一家四口的本命角色（玩家各綁一個、主選單站一排）
   QF.EXTRA_IDS = ['giraffe', 'elephant', 'lion', 'mouse', 'mantis', 'pig'];
   QF.SKIN_IDS = QF.FIGHTER_IDS.concat(QF.EXTRA_IDS);                     // 開打前可以選的全部外型（電腦也從這裡隨機挑）
   QF.LOCKED_IDS = ['trex', 'croc', 'shark', 'unicorn'];                  // 顯示在選角畫面、但還不能選的特殊角色
@@ -1799,6 +1806,22 @@ window.QF = {};
     };
   }
 
+  // 水豚（女生，第 57 版）：圓圓的暖棕色、小小的圓耳朵、方方的大鼻子、瞇瞇眼，頭上頂一顆小橘子；薄荷綠上衣配橘色裙子。沒有尾巴
+  function capybara() {
+    var fur = '#c79a6b', dark = '#9a7248', top = '#8fd9c4';
+    return {
+      fur: fur, paw: '#e6c9a4', sleeve: fur, cap: top, leg: fur, legW: 17, shoe: '#e58a3c',
+      iris: '#3a2a1c', eye: 'round', lash: true, mouth: 'M100,128 Q108,132 116,128', mshift: [0, 7],
+      head: ROUND_HEAD,
+      tail: function () { return ''; },
+      ears: function () { return C(64, 48, 12, fur) + C(64, 48, 5.5, dark, true) + C(144, 48, 12, fur) + C(144, 48, 5.5, dark, true); },
+      marks: function () { return E(60, 117, 10, 6.5, '#eba98a', true) + E(156, 117, 10, 6.5, '#eba98a', true); },
+      over: function () { return C(104, 30, 13, '#ff9f1c') + P('M104,19 C108,10 118,10 120,15 C116,21 109,22 104,19 Z', '#5fbf5a'); },
+      nose: function () { return P('M90,102 C90,95 126,95 126,102 L126,114 C126,123 90,123 90,114 Z', dark) + E(100, 107, 2.6, 3.4, '#4a3320', true) + E(116, 107, 2.6, 3.4, '#4a3320', true); },
+      body: function () { return P(TORSO, top) + L('M88,140 Q104,151 120,140', OL, 2.5) + C(104, 176, 7, '#ff9f1c') + P(SKIRT, '#f4a261') + L('M60,216 Q104,224 148,216', '#ffffff', 2); }
+    };
+  }
+
   // 鱷魚（男生，鎖住）：寬寬的大下巴、露在外面的一排尖牙、往眉心壓的眼睛、尾巴上一排背棘；海盜打扮（紅頭巾、藍白條紋衫、皮帶）
   function crocBandana() {
     var s = P('M48,78 C50,50 76,34 104,34 C132,34 158,50 160,78 C142,66 124,61 104,61 C84,61 66,66 48,78 Z', '#e5484d') +
@@ -1920,7 +1943,7 @@ window.QF = {};
   // 每種動物只用一款：長頸鹿＝女生、大象＝男生、獅子＝男生（想換成另一款：改這裡的 true／false，下面 HUMAN 的髮型也要跟著換）
   SPEC.giraffe = giraffe(true); SPEC.elephant = elephant(false); SPEC.lion = lion(false);
   SPEC.mouse = mouse(); SPEC.mantis = mantis(); SPEC.trex = trex();
-  SPEC.pig = pig(); SPEC.croc = croc(); SPEC.shark = shark(); SPEC.unicorn = unicorn();
+  SPEC.capybara = capybara(); SPEC.pig = pig(); SPEC.croc = croc(); SPEC.shark = shark(); SPEC.unicorn = unicorn();
 
   // ---------- 本人型態（第一型態）：同一副骨架、同一套衣服，把動物的零件換成人的 ----------
   // 只寫「跟動物型態不一樣的地方」；其餘（衣服、鞋子、表情）沿用 SPEC
@@ -1976,6 +1999,10 @@ window.QF = {};
   // 小豬（女生）：齊耳的短髮，耳邊同一朵小花
   HUMAN.pig = kid('#8e5bd0',
     function () { return P('M49,100 C40,58 70,34 104,34 C138,34 168,58 159,100 C156,88 152,80 146,74 C128,81 84,81 62,74 C56,80 52,88 49,100 Z', BROWN) + flower(70, 56); },
+    function () { return P('M54,70 C38,96 40,126 52,142 L68,138 C60,118 60,96 68,80 Z', BROWN) + P('M154,70 C170,96 168,126 156,142 L140,138 C148,118 148,96 140,80 Z', BROWN); });
+  // 水豚（女生）：齊耳的短髮，頭上夾一個橘子髮夾
+  HUMAN.capybara = kid('#e58a3c',
+    function () { return P('M49,100 C40,58 70,34 104,34 C138,34 168,58 159,100 C156,88 152,80 146,74 C128,81 84,81 62,74 C56,80 52,88 49,100 Z', BROWN) + C(140, 58, 7, '#ff9f1c') + P('M140,52 C143,46 150,46 151,50 C148,54 143,54 140,52 Z', '#5fbf5a'); },
     function () { return P('M54,70 C38,96 40,126 52,142 L68,138 C60,118 60,96 68,80 Z', BROWN) + P('M154,70 C170,96 168,126 156,142 L140,138 C148,118 148,96 140,80 Z', BROWN); });
   // 鱷魚（男生）：同一條紅色海盜頭巾，下面露出一點深綠色的短髮
   HUMAN.croc = kid('#3a2f4f', function () {
@@ -2109,7 +2136,7 @@ window.QF = {};
   })(KING.trex);
   // 第 15 版（家長 2026-12-26：「還沒有第三型態的角色，你全部自己發揮創造第三型態。」）：其餘八隻的王者型態，都是原創設計。
   // 平常用的是畫好的圖（js\art.js 的 king）；這裡是圖片關掉時的備用樣子：動物型態頭上多一頂金色小王冠（招式、名字照樣是王者型態的）。
-  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn', 'mantis'].forEach(function (id) {
+  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn', 'mantis', 'capybara'].forEach(function (id) {
     var base = SPEC[id], k = KING[id] = Object.create(base);
     k.over = function () {
       return (base.over ? base.over.call(this) : '') + P('M84,34 L87,14 L96,27 L104,9 L112,27 L121,14 L124,34 Q104,40 84,34 Z', '#ffd23f') + C(104, 25, 3, '#e5484d');
@@ -2136,7 +2163,9 @@ window.QF = {};
     croc: { name: '旋風鱷霸', icon: '🌪️', at: QF.KING_AT, grow: 1.12, glow: '#6fbf4a', move: 'twister', special: '沼澤大龍捲' },
     unicorn: { name: '星虹天馬', icon: '🌈', at: QF.KING_AT, grow: 1.08, glow: '#c59bff', move: 'rainbow', special: '彩虹星光砲' },
     // 第 49 版：螳螂的王者型態（原創）。沒有專用招式（move），出招照舊是雙鐮斬，圖上的鐮刀本身就帶綠色刀光
-    mantis: { name: '森林守護者', icon: '🍃', at: QF.KING_AT, grow: 1.1, glow: '#7ddc5a', special: '森林雙鐮風暴' }
+    mantis: { name: '森林守護者', icon: '🍃', at: QF.KING_AT, grow: 1.1, glow: '#7ddc5a', special: '森林雙鐮風暴' },
+    // 第 57 版：水豚的王者型態（原創）。沒有專用招式（move）：出招照舊是溫泉水花（battle.js 的 splash），必殺技水花比較多
+    capybara: { name: '溫泉水豚王', icon: '♨️', at: QF.KING_AT, grow: 1.08, glow: '#8fd3f4', special: '暖呼呼溫泉浪' }
   };
   QF.kingInfo = function (id) { return KING[id] && KINGS[id] ? KINGS[id] : null; };
   function spec(id, human, king) {
@@ -2405,8 +2434,9 @@ window.QF = {};
     return {
       v: 1,
       // 一家四口各一位玩家，各自綁定一個本命角色（fighter），名字預設就是角色名
-      players: ['tiger', 'deer', 'wolf', 'cat'].map(function (fid, i) {
-        return { id: 'p' + (i + 1), name: QF.FIGHTERS[fid].name, fighter: fid, timeScale: 1, sets: all.slice() };
+      // 第 57 版：第五位＝水豚（幼兒園大班）。她的題組由下面的 seedPacks 加（k- 開頭那五組），不出示範題組
+      players: ['tiger', 'deer', 'wolf', 'cat', 'capybara'].map(function (fid, i) {
+        return { id: 'p' + (i + 1), name: QF.FIGHTERS[fid].name, fighter: fid, timeScale: 1, sets: fid === 'capybara' ? [] : all.slice() };
       }),
       sets: [
         { id: 'en-demo', name: '英文單字（示範）', subject: 'en', kind: 'spell', level: 'practice', timeLimit: 20, speak: true, items: en },
@@ -2543,7 +2573,13 @@ window.QF = {};
       { owner: 'tiger', set: { id: 'g1a-number', name: '一上數學：數一數、第幾個、接著數', subject: 'math', kind: 'gen', level: 'mastered', timeLimit: 25, speak: true, gen: { ops: ['count', 'nth', 'seq'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-bond', name: '一上數學：分與合、10 以內加減', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 20, speak: true, gen: { ops: ['bond', 'add', 'sub'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'tiger', set: { id: 'g1a-clock', name: '一上數學：看時鐘（整點、半點）', subject: 'math', kind: 'gen', level: 'new', timeLimit: 25, speak: true, gen: { ops: ['clock'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
-      { owner: 'tiger', set: { id: 'g1a-time', name: '一上數學：時間的先後與長短', subject: 'math', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: QF.parseItems(time.join('\n'), 'choice').items } }
+      { owner: 'tiger', set: { id: 'g1a-time', name: '一上數學：時間的先後與長短', subject: 'math', kind: 'choice', level: 'practice', timeLimit: 30, speak: true, items: QF.parseItems(time.join('\n'), 'choice').items } },
+      // ---- 水豚（幼兒園大班～一年級，第 57 版）：五組都是「聽題目、按大按鈕」，出題程式在下面的 KG ----
+      { owner: 'capybara', set: { id: 'k-number', name: '大班：認識數字、數一數、比大小', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['knum', 'cmp'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-shape', name: '大班：找形狀、比長短、認識左右', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kshape', 'len', 'lr'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-zhuyin', name: '大班：注音符號（找一樣的、第一個聲音）', subject: 'zh', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kzy'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-abc', name: '大班：英文字母（大小寫、聽字母）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kabc'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: { id: 'k-color', name: '大班：英文顏色（RED 是什麼顏色？）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kcolor'], max: 10, tmin: 2, tmax: 9 }, items: [] } }
     ].concat(QF.schoolPacks ? QF.schoolPacks() : [])    // 照學校課本版本做的題組放在 packs.js
       // 下學期的題組各放在自己的檔（packs-g1b.js、packs-g4b.js），每個檔把一個函式放進 QF.morePacks；都是「先關掉」的，家長勾了才出題
       .concat((QF.morePacks || []).reduce(function (all, f) { return all.concat(f()); }, []));
@@ -2888,6 +2924,73 @@ window.QF = {};
   var LR_PICS = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '小熊'], ['🐸', '青蛙'], ['🐷', '小豬'], ['🐟', '小魚'], ['🍎', '蘋果'], ['🍌', '香蕉'], ['🍇', '葡萄'],
     ['🚗', '車子'], ['⚽', '足球'], ['🌟', '星星'], ['🎈', '氣球'], ['🌸', '小花']];
   Object.keys(G1).forEach(function (k) { EXTRA[k] = G1[k]; });
+
+  // ---------- 幼兒園大班～一年級（第 57 版，水豚的題庫）----------
+  // 家長 2026-12-27：「大班~1年級適合的練習就好(認識數字、注音、字母，RED是甚麼顏色?然後給色塊，其他問題你再補充)。你現做題庫太難太簡單再調整」
+  // 這個年紀還不太會認字、也不會用鍵盤：題目全部用念的，答案全部是「按一顆大按鈕」（上面是數字、符號或圖），一題三個選項，不用打字。
+  //   knum   認識數字：聽到數字按出來｜數一數有幾個（1～10）
+  //   kshape 找形狀：聽到形狀的名字，按出那個形狀
+  //   kzy    注音符號：找出一樣的符號｜聽語詞、選第一個聲音
+  //   kabc   英文字母：大寫找小寫、小寫找大寫｜聽字母按出來
+  //   kcolor 英文顏色：RED 是什麼顏色？答案是色塊
+  // 要調難度：選項個數改 K_OPTS；數字範圍看題組的 max；顏色、注音的清單在下面三張表
+  var K_OPTS = 3;
+  var K_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  var K_COLORS = [['red', '紅色', '#ef4444'], ['blue', '藍色', '#3b82f6'], ['yellow', '黃色', '#facc15'], ['green', '綠色', '#22c55e'], ['orange', '橘色', '#fb923c'], ['purple', '紫色', '#a855f7'],
+    ['pink', '粉紅色', '#f9a8d4'], ['black', '黑色', '#1f2937'], ['white', '白色', '#ffffff'], ['brown', '咖啡色', '#92400e'], ['gray', '灰色', '#9ca3af']];
+  var K_CLASH = ['red pink', 'orange yellow', 'orange brown', 'gray white', 'gray black', 'purple pink', 'red orange'];      // 太像的兩個顏色不放在同一題
+  // [符號, 圖, 語詞（第一個聲音就是這個符號）, 容易搞混的符號]
+  var K_ZY = [['ㄅ', '🥤', '杯子', 'ㄆㄉㄋ'], ['ㄆ', '🍎', '蘋果', 'ㄅㄈㄊ'], ['ㄇ', '🐱', '貓咪', 'ㄋㄈㄅ'], ['ㄈ', '✈️', '飛機', 'ㄏㄆㄇ'], ['ㄉ', '🐘', '大象', 'ㄊㄅㄌ'], ['ㄊ', '🐰', '兔子', 'ㄉㄆㄎ'],
+    ['ㄋ', '🐮', '牛', 'ㄌㄇㄉ'], ['ㄌ', '🐯', '老虎', 'ㄋㄖㄉ'], ['ㄍ', '🐶', '狗', 'ㄎㄏㄉ'], ['ㄎ', '🦖', '恐龍', 'ㄍㄏㄊ'], ['ㄏ', '🐵', '猴子', 'ㄈㄎㄍ'], ['ㄐ', '🐔', '雞', 'ㄑㄒㄓ'],
+    ['ㄑ', '🐧', '企鵝', 'ㄐㄒㄔ'], ['ㄒ', '🍉', '西瓜', 'ㄙㄐㄑ'], ['ㄓ', '🐷', '豬', 'ㄗㄔㄐ'], ['ㄔ', '🚗', '車子', 'ㄘㄓㄑ'], ['ㄕ', '🦁', '獅子', 'ㄙㄒㄓ'], ['ㄖ', '🍖', '肉', 'ㄌㄓㄋ'],
+    ['ㄗ', '⚽', '足球', 'ㄓㄘㄙ'], ['ㄘ', '🍓', '草莓', 'ㄔㄗㄙ'], ['ㄙ', '☂️', '傘', 'ㄕㄒㄘ'], ['ㄧ', '👕', '衣服', 'ㄩㄨㄝ'], ['ㄨ', '🐢', '烏龜', 'ㄩㄧㄛ'], ['ㄩ', '🐟', '魚', 'ㄧㄨㄝ'], ['ㄦ', '👂', '耳朵', 'ㄜㄚㄛ']];
+  var K_NEAR = { b: 'dpq', d: 'bpq', p: 'qbd', q: 'pbd', m: 'nw', n: 'mu', u: 'nv', v: 'uw', w: 'vm', i: 'lj', l: 'it', j: 'il', t: 'lf', f: 't', a: 'oe', o: 'ac', c: 'oe', e: 'ca', g: 'qy', y: 'g', h: 'n', s: 'z', z: 's', k: 'x', x: 'k', r: 'n' };
+  // 一張白底的大字卡（按鈕上、題目上都用它）。英文字母用圓圓的手寫體：小寫 a、g 是小朋友學寫的那一種
+  function glyph(ch) {
+    var latin = /^[A-Za-z]$/.test(ch);
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="108" height="108" rx="18" fill="#fffdf5" stroke="#15132e" stroke-width="5"/>' +
+      '<text x="60" y="' + (latin ? 90 : 88) + '" font-size="' + (String(ch).length > 1 ? 64 : 80) + '" font-weight="800" text-anchor="middle" fill="#15132e"' +
+      (latin ? ' font-family="\'Comic Sans MS\', \'Chalkboard SE\', \'Comic Neue\', sans-serif"' : '') + '>' + ch + '</text></svg>';
+  }
+  function cards(opts) { var arts = {}; opts.forEach(function (o) { arts[o] = glyph(o); }); return arts; }
+  var KG = {
+    knum: function (max) {
+      var top = Math.max(5, Math.min(max, 10)), n = QF.rand(1, top), opts = [n], w, guard = 0;
+      while (opts.length < K_OPTS && guard++ < 60) { w = QF.rand(Math.max(0, n - 3), Math.min(top, n + 3)); if (opts.indexOf(w) < 0) opts.push(w); }
+      opts = QF.shuffle(opts).map(String);
+      if (Math.random() < 0.5) return { type: 'choice', prompt: '聽一聽，按出這個數字', answer: String(n), options: opts, optionArt: cards(opts), label: '認識數字：聽到 ' + n + ' 按出來', say: '哪一個是' + K_NUM[n] + '？' };
+      return { type: 'choice', pre: new Array(n + 1).join(QF.pick(THINGS)), prompt: '數一數，有幾個？', answer: String(n), options: opts, optionArt: cards(opts), label: '認識數字：數一數 ' + n + ' 個', say: '數一數，有幾個？' };
+    },
+    kshape: function () {
+      var names = QF.shuffle(Object.keys(SHAPES)).slice(0, K_OPTS), ans = names[0], arts = {}, cols = QF.shuffle(['#ff8a5c', '#5cc8ff', '#8ce99a', '#ffd43b', '#d0a2ff']);
+      names.forEach(function (n, i) { arts[n] = BOX + ' fill="' + cols[i % cols.length] + '">' + SHAPES[n] + '</svg>'; });
+      return { type: 'choice', prompt: '哪一個是' + ans + '？', answer: ans, options: QF.shuffle(names.slice()), optionArt: arts, label: '找形狀：' + ans, say: '哪一個是' + ans + '？' };
+    },
+    kzy: function () {
+      var z = QF.pick(K_ZY), opts = QF.shuffle([z[0]].concat(QF.shuffle(Array.from(z[3])).slice(0, K_OPTS - 1)));
+      if (Math.random() < 0.4) return { type: 'choice', art: glyph(z[0]), prompt: '找出一樣的注音', answer: z[0], options: opts, optionArt: cards(opts), label: '注音：找出一樣的 ' + z[0], say: '找出一樣的注音' };
+      return { type: 'choice', pre: z[1], prompt: '「' + z[2] + '」的第一個聲音是哪一個？', answer: z[0], options: opts, optionArt: cards(opts), label: '注音：「' + z[2] + '」的第一個聲音是 ' + z[0],
+        say: z[2] + '。' + z[2] + '的第一個聲音，是哪一個？' };
+    },
+    kabc: function () {
+      var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', up = A[QF.rand(0, 25)], lo = up.toLowerCase(), f = QF.rand(0, 2), pool = Array.from(K_NEAR[lo] || ''), c, opts, guard = 0;
+      while (pool.length < K_OPTS - 1 && guard++ < 60) { c = A[QF.rand(0, 25)].toLowerCase(); if (c !== lo && pool.indexOf(c) < 0) pool.push(c); }
+      pool = QF.shuffle(pool).slice(0, K_OPTS - 1);
+      opts = QF.shuffle(f === 0 ? [lo].concat(pool) : [up].concat(pool.map(function (x) { return x.toUpperCase(); })));
+      if (f === 0) return { type: 'choice', art: glyph(up), prompt: '找出它的小寫', answer: lo, options: opts, optionArt: cards(opts), label: '英文字母：' + up + ' 的小寫是 ' + lo, say: '找出它的小寫' };
+      if (f === 1) return { type: 'choice', art: glyph(lo), prompt: '找出它的大寫', answer: up, options: opts, optionArt: cards(opts), label: '英文字母：' + lo + ' 的大寫是 ' + up, say: '找出它的大寫' };
+      return { type: 'choice', prompt: '聽一聽，按出這個字母', answer: up, options: opts, optionArt: cards(opts), label: '英文字母：聽到 ' + up + ' 按出來', say: 'en:' + up };
+    },
+    kcolor: function () {
+      var cs, c, arts = {}, guard = 0;
+      do { cs = QF.shuffle(K_COLORS.slice()).slice(0, K_OPTS); }
+      while (guard++ < 40 && cs.some(function (a) { return cs.some(function (b) { return K_CLASH.indexOf(a[0] + ' ' + b[0]) >= 0; }); }));
+      c = cs[0];
+      cs.forEach(function (x) { arts[x[1]] = BOX + ' fill="' + x[2] + '"><rect x="12" y="12" width="96" height="96" rx="20"/></svg>'; });
+      return { type: 'choice', prompt: c[0].toUpperCase() + ' 是什麼顏色？', answer: c[1], options: QF.shuffle(cs.map(function (x) { return x[1]; })), optionArt: arts, label: '英文顏色：' + c[0] + '＝' + c[1], say: 'en:' + c[0] };
+    }
+  };
+  Object.keys(KG).forEach(function (k) { EXTRA[k] = KG[k]; });
 
   // ---------- 把題庫裡的一筆資料變成一道可以作答的題目 ----------
   // ops＝這一次可以出的運算（已經扣掉這位玩家標成「還沒學到」的）；回傳的題目會記下它是哪一種運算（op）
@@ -7158,6 +7261,25 @@ window.QF = {};
         atk: { f: 'giraffe-king-atk', a: 0.880, k: 0.98, dx: 16 },
         hit: { f: 'giraffe-king-hit', a: 0.736, k: 1.00, dx: -6 } }
     },
+    // 水豚（第 57 版，家長 2026-12-27：「幫大姪女創造一個角色，卡皮巴拉」）：原創。溫和、慢慢來、愛泡溫泉。
+    //   本人型態＝5～6 歲小女孩，水豚色連帽上衣（帽子拉起來、帽頂兩個小圓耳朵）、胸口一顆橘子圖案、淺藍短褲、白球鞋、兩條低馬尾
+    //   動物型態＝站立的圓滾滾水豚，頭頂一顆橘子、脖子掛白毛巾、淺藍短褲；出招是往前一拳
+    capybara: {
+      human: { h: 224, pbox: [59, 46, 112],
+        idle: { f: 'capybara-human-idle', a: 0.595 },
+        atk: { f: 'capybara-human-atk', a: 0.912, k: 0.94, dx: 14 },
+        hit: { f: 'capybara-human-hit', a: 0.755, k: 1.00, dx: -8 } },
+      beast: { h: 238, pbox: [45, 33, 116],
+        idle: { f: 'capybara-beast-idle', a: 0.628 },
+        atk: { f: 'capybara-beast-atk', a: 0.846, k: 0.96, dx: 16 },
+        hit: { f: 'capybara-beast-hit', a: 0.726, k: 0.99, dx: -6 } },
+      // 溫泉水豚王（原創）：橘子小金冠、米白浴衣（橘色滾邊、淺藍腰帶）、白毛巾披在肩上像小披風，肩膀兩側冒幾朵白色蒸氣（實心、有描邊，跟著圖一起切）；
+      //   出招是張開手掌往前一推（不是握拳）
+      king: { h: 250, pbox: [60, 22, 116],
+        idle: { f: 'capybara-king-idle', a: 0.727 },
+        atk: { f: 'capybara-king-atk', a: 0.936, k: 0.96, dx: 18 },
+        hit: { f: 'capybara-king-hit', a: 0.758, k: 0.99, dx: -6 } }
+    },
     // 小豬圓圓：粉紅圓滾滾，黃上衣、藍吊帶短褲，出招是壓低身體衝撞
     pig: {
       human: { h: 226, pbox: [38, 36, 116],
@@ -7534,6 +7656,17 @@ window.QF = {};
     'pig-human-idle': { hd: [0.60, 0.235, 0.37, 0], hn: [0.905, 0.45, -40] },
     'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68] },
     'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48] },
+    // 水豚（第 57 版）。本人型態的頭寬含連帽（帽子、頭套要罩得住帽兜）；動物型態的頭中心不含頭頂的橘子（戴帽子會蓋住橘子）
+    'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], hn: [0.905, 0.44, -40] },
+    'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], hn: [0.93, 0.495, 68] },
+    'capybara-human-hit': { hd: [0.34, 0.235, 0.41, -12], hn: [0.80, 0.41, -48] },
+    'capybara-beast-idle': { hd: [0.505, 0.25, 0.33, 0], hn: [0.915, 0.40, -40] },
+    'capybara-beast-atk': { hd: [0.475, 0.28, 0.35, 0], hn: [0.92, 0.415, 68] },
+    'capybara-beast-hit': { hd: [0.35, 0.25, 0.35, -12], hn: [0.89, 0.41, -48] },
+    // 王者型態不貼道具，下面三行只是備用（照 mantis-king 的做法留著）
+    'capybara-king-idle': { hd: [0.58, 0.26, 0.32, 0], hn: [0.89, 0.40, -40] },
+    'capybara-king-atk': { hd: [0.55, 0.28, 0.355, 0], hn: [0.925, 0.35, 68] },
+    'capybara-king-hit': { hd: [0.39, 0.265, 0.35, -10], hn: [0.88, 0.41, -48] },
     'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, -40] },
     'shark-human-atk': { hd: [0.63, 0.275, 0.36, 6], hn: [0.945, 0.485, 68] },
     'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, -48] },
@@ -8933,6 +9066,19 @@ window.QF = {};
         await wait(140);
         return;
       }
+      if (kind === 'splash') {                                   // 水豚（第 57 版）：站在原地，把一道溫泉水花潑過去（不衝撞，慢慢來）；必殺技水花比較多
+        var s0 = center(ai, 0.5), s1 = center(di, 0.45), drops = special ? 10 : 6, j;
+        play(A, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-8px) scale(1.08)' }, { transform: 'translateY(0) scale(1)' }], { duration: 440, easing: 'ease-out' });
+        QF.sfx('whoosh');
+        for (j = 0; j < drops; j++) splashDrop(s0, s1, j, drops, special);
+        await wait(540 + drops * 12);
+        onImpact();
+        bitsFx(s1, ELFX.water, dir, special);
+        await wait((hold || 260) + (drops - 6) * 40);
+        setState(ai, 'idle');
+        await wait(140);
+        return;
+      }
       var pre = kind === 'charge' || kind === 'roll', back = pre ? -24 * dir : 0, reach = kind === 'neck' ? dist * 0.72 : dist;
       if (pre) {                                                 // 先往後蹲一下，再一口氣衝出去
         await anim(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + back + 'px)' }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
@@ -8957,6 +9103,14 @@ window.QF = {};
       setState(ai, 'idle');
       await anim(A, [{ transform: end }, { transform: 'translateX(0)' }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
       A.getAnimations().forEach(function (a) { a.cancel(); });
+    }
+    // 水豚潑出去的一顆水珠：從自己身上劃一道弧線飛到對手身上，一顆接一顆（k＝第幾顆）
+    function splashDrop(from, to, k, n, big) {
+      var dx = to.x - from.x, dy = to.y - from.y, lift = 70 + (k % 3) * 22 + (big ? 20 : 0), spread = (k / Math.max(1, n - 1) - 0.5) * 36, T = 'translate(-50%,-50%) ';
+      var el = afx('drop' + (k % 4 === 3 ? '.steam' : ''), from.x, from.y, '', 1100);
+      function at(x, y, s) { return T + 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px) scale(' + s + ')'; }
+      play(el, [{ transform: at(0, 0, 0.4), opacity: 0 }, { transform: at(dx * 0.1, -20, 0.9), opacity: 1, offset: 0.12 }, { transform: at(dx * 0.5, dy * 0.5 - lift, 1.15), opacity: 1, offset: 0.55 },
+        { transform: at(dx, dy + spread, 1), opacity: 1, offset: 0.94 }, { transform: at(dx, dy + spread, 1.5), opacity: 0 }], { duration: 520, delay: k * 34, easing: 'linear', fill: 'both' });
     }
     // 以肩膀（104,150）為軸心甩頭：先往後仰，再往前掃。有脖子（neck，長頸鹿動物型態的 .f-neck）時，脖子拉長、頭跟著往外伸出去。
     // 右邊的角色整個是左右翻面的，這裡的動作會自動跟著鏡射。
@@ -9613,7 +9767,7 @@ window.QF = {};
       }, delay);
     }
 
-    var STYLE = { mantis: 'slash', wolf: 'claw', tiger: 'claw', cat: 'claw', lion: 'roar', trex: 'roar', mouse: 'swarm', giraffe: 'neck', elephant: 'charge', unicorn: 'charge', pig: 'roll', deer: 'kick', croc: 'bite', shark: 'bite' };
+    var STYLE = { mantis: 'slash', wolf: 'claw', tiger: 'claw', cat: 'claw', lion: 'roar', trex: 'roar', mouse: 'swarm', giraffe: 'neck', elephant: 'charge', unicorn: 'charge', pig: 'roll', deer: 'kick', croc: 'bite', shark: 'bite', capybara: 'splash' };
     var CLAW = { wolf: '#dfe6ee', tiger: '#ffb347', cat: '#f7b6c2' };
     // 特效都放在 fx 這一層（蓋在角色上面），時間到自己消失
     function afx(cls, x, y, html, ms) {
@@ -9743,7 +9897,7 @@ window.QF = {};
     //   ring＝光環的顏色、body＝身體怎麼動（shake 抖｜pump 先縮再脹｜hop 跳兩下｜float 輕輕浮起來｜grow 往上抽高｜stomp 跳起來重重落地）、
     //   shake＝地板震一下、at＝小東西從身體哪個高度冒出來（0 頭頂～1 腳底）、soft＝不閃白光、聲音用風鈴。沒列到的角色用原本那一種。
     var MORPH = { wolf: 'claw', tiger: 'stripe', lion: 'sun', cat: 'paw', deer: 'petal', unicorn: 'rainbow', giraffe: 'leaf', mantis: 'leaf', elephant: 'quake',
-      mouse: 'poof', pig: 'poof', trex: 'fire', croc: 'water', shark: 'water' };
+      mouse: 'poof', pig: 'poof', trex: 'fire', croc: 'water', shark: 'water', capybara: 'steam' };
     var RAINBOW = ['#ff6b6b', '#ffb347', '#ffe066', '#7ddc7a', '#7fd6ff', '#b9a6ff'];
     var MFX = {
       claw: { p: { ch: ['✦', '◆'], col: ['#dfe6ee', '#ffffff', '#9fb4c8'], n: 8, far: 120, size: 22, mode: 'out' }, mark: 'claw', ring: '#cfe3ff', body: 'shake' },
@@ -9756,7 +9910,9 @@ window.QF = {};
       quake: { p: { ch: ['◆', '●'], col: ['#b8a888', '#8c7f6a', '#e8d9b8'], n: 12, far: 112, size: 22, mode: 'fall' }, ring: '#d8cbb8', body: 'stomp', shake: true, at: 0.95 },
       poof: { p: { ch: ['●'], col: ['#ffffff', '#f1ecff', '#ffe9a8'], n: 12, far: 92, size: 38, mode: 'out' }, ring: '#ffffff', body: 'hop' },
       fire: { p: { ch: ['▲', '●', '♦'], col: ['#ff7a1a', '#ffd23f', '#ff4d2e'], n: 14, far: 140, size: 22, mode: 'up' }, mark: 'stripe', ring: '#ff5a1a', body: 'pump', shake: true, at: 0.8 },
-      water: { p: { ch: ['●'], col: ['#7fd6ff', '#bfefff', '#4fb8f0'], n: 16, far: 122, size: 18, mode: 'fall' }, mark: 'wave', ring: '#7fd6ff', body: 'hop', at: 0.9 }
+      water: { p: { ch: ['●'], col: ['#7fd6ff', '#bfefff', '#4fb8f0'], n: 16, far: 122, size: 18, mode: 'fall' }, mark: 'wave', ring: '#7fd6ff', body: 'hop', at: 0.9 },
+      // 第 57 版：水豚＝溫泉的蒸氣，一團一團白煙慢慢往上飄，不閃白光、聲音用風鈴（個性溫和）
+      steam: { p: { ch: ['●', '♨'], col: ['#ffffff', '#eaf8ff', '#ffe9c8'], n: 12, far: 118, size: 34, mode: 'spiral' }, ring: '#cfefff', body: 'float', soft: true, at: 0.85 }
     };
     var MBODY = {
       shake: [[{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], 520],
@@ -10480,8 +10636,8 @@ window.QF = {};
     s.stats = s.stats || {};
     s.sets.forEach(function (x) { x.items = x.items || []; });
     // 舊存檔只有兩位玩家：補到四位（一家四口），新補的玩家先出全部題組
-    for (var i = s.players.length; i < 4; i++) {
-      d.players[i].sets = s.sets.map(function (x) { return x.id; });
+    for (var i = s.players.length; i < d.players.length; i++) {
+      d.players[i].sets = d.players[i].fighter === 'capybara' ? [] : s.sets.map(function (x) { return x.id; });      // 第 57 版：第五位（水豚）不出別人的題組，她自己的五組由下面的 seedPacks 加
       d.players[i].name = '';   // 名字等下面確定本命角色之後再補
       s.players.push(d.players[i]);
     }
@@ -10495,7 +10651,7 @@ window.QF = {};
       if (!p.fighter) { p.fighter = QF.FIGHTER_IDS.filter(function (id) { return !used[id]; })[0]; used[p.fighter] = 1; }
       if (QF.isDefaultName(p.name)) p.name = QF.FIGHTERS[p.fighter].name;   // 還叫「玩家一」的，換成角色的名字
       // 年級：開打前用它來選「出哪一份題目」。舊存檔沒有這一欄：照內建題組的對象補上（之後可以在家長設定裡改）
-      if (p.grade === undefined) p.grade = p.fighter === 'tiger' ? '一年級' : p.fighter === 'deer' ? '四年級' : '';
+      if (p.grade === undefined) p.grade = p.fighter === 'tiger' ? '一年級' : p.fighter === 'deer' ? '四年級' : p.fighter === 'capybara' ? '大班' : '';
       // 英文打字題的時間倍數：舊存檔沒有這一欄。一年級的道虎還不熟鍵盤位置，預設 2 倍；其他人不加（家長設定可以改）
       if (p.enScale === undefined) p.enScale = p.fighter === 'tiger' ? 2 : 1;
     });
@@ -10895,7 +11051,7 @@ window.QF = {};
   };
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
-    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'],
+    ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'],
     ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
@@ -12295,7 +12451,7 @@ window.QF = {};
   'use strict';
   var h = QF.h;
   var EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;      // 只認 Google Apps Script 的 /exec 網址（和 site-boot.js 同一個規矩）
-  var SCHOOL = /^g[14][ab]-/;                                                 // 學校進度的題組代號
+  var SCHOOL = /^(g[14][ab]|k)-/;                                                // 學校進度的題組代號
   var FAST = 1200, SLOW = 4000;                                               // 多久收一次事件：等對手作答時快一點，其他時候慢一點
   var me = 'n' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);   // 這台裝置這一次的隨機代號（自己送的事件靠它認出來）
   var guestUrl = null;      // 邀請連結帶來的後端網址（訪客模式）。只放在記憶體
@@ -12508,16 +12664,19 @@ window.QF = {};
     return QF.state.sets.filter(function (s) { return SCHOOL.test(s.id) && QF.usable(s) && (!prefix || s.id.indexOf(prefix) === 0); }).map(function (s) { return s.id; });
   }
   // 年級看本命角色：小老虎＝一年級（g1），其他＝四年級（g4）
-  function gradeOf(p) { return p.fighter === 'tiger' ? 'g1' : 'g4'; }
+  // 第 57 版：水豚＝幼兒園大班（k，題組代號 k- 開頭）
+  function gradeOf(p) { return p.fighter === 'tiger' ? 'g1' : p.fighter === 'capybara' ? 'k' : 'g4'; }
+  function gradeIn(g) { return g === 'g1' || g === 'k' ? g : 'g4'; }      // 對方傳來的年級只認這三種（舊版沒有 k，會當成 g4）
+  function gradePrefix(g) { return g === 'k' ? 'k-' : g; }
   // 房主：自己勾選的題組裡屬於學校進度的；一個都沒有就用這個年級全部的學校題組
   function hostSets(p) {
     var all = schoolSets(''), mine = (p.sets || []).filter(function (id) { return all.indexOf(id) >= 0; });
-    return (mine.length ? mine : schoolSets(gradeOf(p))).slice(0, 80);
+    return (mine.length ? mine : schoolSets(gradePrefix(gradeOf(p)))).slice(0, 80);
   }
   // 加入的人：房主的清單裡、這台裝置也有的題組；一個都沒有就用這台裝置這個年級全部的學校題組
   function guestSets(list, grade) {
     var all = schoolSets(''), got = (Array.isArray(list) ? list : []).filter(function (id) { return typeof id === 'string' && all.indexOf(id) >= 0; });
-    if (!got.length) got = schoolSets(grade === 'g1' ? 'g1' : 'g4');
+    if (!got.length) got = schoolSets(gradePrefix(gradeIn(grade)));
     return got;
   }
 
@@ -12580,7 +12739,7 @@ window.QF = {};
         else if (d.t === 'bye') { if (x.from === me) mineLeft = true; else left = true; }
       });
       if (!st || !peer || mineLeft) { fail('這一場已經結束了，沒辦法連回去。'); return; }
-      var grade = st.grade === 'g1' ? 'g1' : 'g4', sets = s.mine === 0 ? hostSets(player) : guestSets(st.sets, grade);
+      var grade = gradeIn(st.grade), sets = s.mine === 0 ? hostSets(player) : guestSets(st.sets, grade);
       if (!sets.length) { fail('這台裝置沒有學校進度的題組，沒辦法連回對戰。'); return; }
       handed = true;
       c.setPeer(peer);
@@ -12831,7 +12990,7 @@ window.QF = {};
         if (d.t === 'bye') shut = true;
         else if (d.t === 'start') {
           if (!sent || d.to !== me) { full = true; return; }      // 房主接受的是別人
-          var grade = d.grade === 'g1' ? 'g1' : 'g4', sets = guestSets(d.sets, grade);
+          var grade = gradeIn(d.grade), sets = guestSets(d.sets, grade);
           if (!sets.length) { fail('這台裝置沒有學校進度的題組，沒辦法連線對戰。'); return; }
           handed = true;
           c.setPeer(host);
