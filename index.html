@@ -1042,7 +1042,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(65)';
+  QF.VERSION = '2026.12.27(66)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7968,9 +7968,9 @@ window.QF = {};
     'monkey-beast-atk': { hd: [0.535, 0.235, 0.38, 5], hn: [0.93, 0.415, 68], fc: [0.545, 0.275, 0.38] },
     'monkey-beast-hit': { hd: [0.42, 0.22, 0.37, -12], hn: [0.84, 0.37, -48], fc: [0.43, 0.26, 0.37] },
     // 成年版猴子（第 62 版）。頭圈不含耳朵和頭頂那撮毛；尾巴在圖的左邊，所以頭和手的 x 都偏右。頭比舊版小很多（直徑 0.35 → 0.25）
-    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },      // 第 65 版：頭小身體長，項圈、蝴蝶結縮小貼到下巴底下，相機、獎牌這些掛的往下放一點（背帶才看得到）
-    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
-    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
+    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40], wl: [0.575, 0.575], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },      // 第 65 版：頭小身體長，項圈、蝴蝶結縮小貼到下巴底下，相機、獎牌這些掛的往下放一點（背帶才看得到）
+    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68], wl: [0.595, 0.545], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
+    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48], wl: [0.67, 0.445], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
     // 王者型態不貼道具（手上已經有棍子），下面三行只是備用
     'monkey-king-idle': { hd: [0.58, 0.275, 0.30, 0], hn: [0.90, 0.45, -40] },
     'monkey-king-atk': { hd: [0.495, 0.29, 0.31, 0], hn: [0.865, 0.44, 68] },
@@ -8041,10 +8041,11 @@ window.QF = {};
   //   招式專用的姿勢（灰狼的 howl）沒有另外畫，維持原圖。王者型態有自己的造型，不換。
   // OF_M：衣服圖四邊比角色圖多留的邊（毛邊、寬袖子才不會被切掉），是「那個姿勢的高」的幾成；要和 tools\art-outfit.ps1 的 -Margin 一樣
   var OUTFITS = {
-    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
-    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
-    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
-    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver']
+    'tiger-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'tiger-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
+    'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'monkey2-beast': ['angel', 'royal']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘 20 套畫好再加
   };
   var OF_M = 0.05;
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
