@@ -380,6 +380,14 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .emobar.e1 { right: 8px; }
 .emobar button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid var(--ol); background: rgba(255, 255, 255, .9); font-size: 19px; line-height: 1; }
 .emobar button:disabled { opacity: .35; }
+@media (max-width: 520px) { .emobar { gap: 4px; } .emobar button { width: 32px; height: 32px; font-size: 16px; } }      /* 第 60 版：四顆了，窄螢幕縮小一點才不會擠到中間的「離開」 */
+/* 第 60 版：weye＝哭的時候蓋在臉上的兩顆淚眼汪汪大眼睛（蹦出來、水汪汪地抖、消失）；lol＝大笑貼圖（蹦出來、左右搖）；haha＝飛出去的「哈」字 */
+.afx.weye { animation: weye 1.8s ease-out forwards; filter: drop-shadow(0 1px 0 rgba(14, 12, 34, .35)); }
+.afx.weye svg, .afx.mmark.lol svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@keyframes weye { 0% { transform: scale(0); opacity: 1; } 10% { transform: scale(1.2); } 18% { transform: scale(1); } 34% { transform: scale(1.06, .96); } 50% { transform: scale(.97, 1.05); } 66% { transform: scale(1.06, .96); } 86% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.afx.mmark.lol { width: 76px; height: 76px; margin: -38px 0 0 -38px; filter: drop-shadow(0 3px 0 rgba(14, 12, 34, .35)); animation: mlol 1.3s ease-out forwards; }
+@keyframes mlol { 0% { transform: scale(0) rotate(0); opacity: 1; } 12% { transform: scale(1.25) rotate(-12deg); } 24% { transform: scale(1) rotate(12deg); } 38% { transform: scale(1.08) rotate(-12deg); } 52% { transform: scale(1) rotate(12deg); } 66% { transform: scale(1.08) rotate(-10deg); } 84% { transform: scale(1) rotate(8deg); opacity: 1; } 100% { transform: scale(.9) rotate(0); opacity: 0; } }
+.afx.haha { font-weight: 900; font-size: 30px; line-height: 1; color: #ffd23f; -webkit-text-stroke: 5px #2a1030; paint-order: stroke fill; white-space: nowrap; }
 .afx.tear { width: 9px; margin-left: -4.5px; border-radius: 5px; border: 2px solid var(--ol); background: linear-gradient(#dff6ff, #4fb8f0); transform-origin: 50% 0; animation: tear 1.8s ease-in forwards; }
 @keyframes tear { 0% { transform: scaleY(0); opacity: 1; } 32% { transform: scaleY(1); } 86% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 .afx.puddle { width: 84px; height: 18px; margin: -9px 0 0 -42px; border-radius: 50%; border: 2px solid var(--ol); background: #7fd6ff; animation: puddle 1.8s ease-out forwards; }
@@ -1026,7 +1034,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(59)';
+  QF.VERSION = '2026.12.27(60)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1444,7 +1452,7 @@ window.QF = {};
     unicorn:  { id: 'unicorn',  name: '獨角獸虹虹', suffix: '獸', animal: '獨角獸', move: '彩虹星角衝', tag: '相信自己，角就會發光。',         color: '#e9dcff', scale: 0.98 },
     // 第 57 版（家長 2026-12-27：「幫大姪女創造一個角色，卡皮巴拉」「水豚若完成，可以加到左邊的玩家練習區，也能闖關蒐集寶物」）：第五位玩家的本命角色，幼兒園大班，個子最小。
     // 名字、招式、個性是 Claude 定的（原創）；玩家的名字可以在家長設定改，角色名會跟著換（最後一個字換成「豚」）
-    capybara: { id: 'capybara', name: '妞妞豚', suffix: '豚', animal: '水豚', move: '溫泉水花', tag: '不急，慢慢來，答案會自己浮上來。', color: '#e6c39a', scale: 0.78 },
+    capybara: { id: 'capybara', name: '豚妞', suffix: '豚', animal: '水豚', move: '溫泉水花', tag: '不急，慢慢來，答案會自己浮上來。', color: '#e6c39a', scale: 0.78 },
     // 第 58 版（家長 2026-12-27：「追加角色。蛇、黃鼠狼、蝙蝠(變身吸血鬼)、猴子(齊天大聖)」）：都是原創設計；名字、招式、個性是 Claude 定的。
     monkey:   { id: 'monkey',   name: '猴子',   suffix: '猴', animal: '猴子',   move: '翻筋斗飛踢', tag: '停不下來，連想答案都在翻筋斗。', color: '#ffcf5a', scale: 1.06, fixed: true },      // 第 59 版（家長 2026-12-27）：家長的本命角色從灰狼換成猴子，角色名固定叫「猴子」（fixed＝不照玩家名字換字）；人形沿用原本那張大人的圖，所以 scale 跟著用 1.06
     bat:      { id: 'bat',      name: '蝙蝠小夜',   suffix: '蝠', animal: '蝙蝠',   move: '超音波',     tag: '倒著看題目，也看得一清二楚。',   color: '#b69cf0', scale: 0.9 },
@@ -2579,7 +2587,7 @@ window.QF = {};
   // 角色的名字跟著「以它為本命角色的那位玩家」走：玩家名字改了，角色名就重算
   QF.fighterName = function (fid) {
     var owner = QF.state.players.filter(function (p) { return p.fighter === fid; })[0];
-    var m = QF.FIGHTERS[fid];      // 第 59 版：fixed 的角色（猴子）名字固定；玩家還叫預設名字（妞妞豚）時也不換字，直接用角色的名字
+    var m = QF.FIGHTERS[fid];      // 第 59 版：fixed 的角色（猴子）名字固定；玩家還叫預設名字（豚妞）時也不換字，直接用角色的名字
     return !m.fixed && owner && owner.name && owner.name !== m.name ? QF.animalName(owner.name, m.suffix) : m.name;
   };
   // 題目跟著「玩家」走，不跟著角色外型走：玩家＝一份學習進度（勾選的題組＋學習紀錄），可以標上年級。
@@ -5948,7 +5956,7 @@ window.QF = {};
     { id: 'deco-bell', cat: 'deco', name: '鈴鐺項圈', art: { neck: function () {
       return P('M79,136 Q104,152 129,136 L132,146 Q104,163 76,146 Z', '#e5484d') + C(104, 162, 7.5, '#ffd23f') + L('M98,163 L110,163', '#b8860b', 1.8) + C(104, 166, 1.6, '#3a3340', true);
     } } },
-    { id: 'deco-rocket', cat: 'deco', name: '火箭背包', art: { back: function () {
+    { id: 'deco-rocket', cat: 'deco', name: '火箭推進器', art: { back: function () {
       return P('M56,150 C56,140 70,140 70,150 L70,204 L56,204 Z', '#d6dbe3') + P('M138,150 C138,140 152,140 152,150 L152,204 L138,204 Z', '#d6dbe3') + P('M58,204 L68,204 L63,222 Z', '#ff9f1c') + P('M140,204 L150,204 L145,222 Z', '#ff9f1c') +
         L('M56,170 L70,170', '#e5484d', 3) + L('M138,170 L152,170', '#e5484d', 3);
     } } },
@@ -5987,9 +5995,7 @@ window.QF = {};
     { id: 'deco-bowtie', cat: 'deco', name: '大紅蝴蝶結', art: { neck: function () {
       return P('M104,150 L82,138 L82,164 Z', '#e5484d') + P('M104,150 L126,138 L126,164 Z', '#e5484d') + P('M100,154 L94,174 L103,168 Z', '#b8323a') + P('M108,154 L114,174 L105,168 Z', '#b8323a') + C(104, 150, 5.5, '#ff6b70');
     } } },
-    { id: 'deco-backpack', cat: 'deco', name: '探險背包', art: { back: function () {
-      return P('M62,150 C62,140 146,140 146,150 L150,206 L58,206 Z', '#a9744a') + L('M62,166 L146,166', '#7a4a2a', 3) + P('M70,138 L138,138 L138,146 L70,146 Z', '#e5484d');
-    } } },
+    // 第 60 版（家長 2026-12-27：「背包類型都不要，沒意義。」）：deco-backpack 拿掉了（和書包一樣；火箭那一件留著、改名不叫背包）
     // ── 第 51 版：額外道具第三批（下面程式畫的圖只在沒有貼圖時用）
     { id: 'wp-rainbow', cat: 'weapon', type: 'sword', name: '彩虹光劍', view: '-34 -84 68 122', art: { weapon: function () {
       return P('M-6,-9 L-6,-64 L0,-80 L6,-64 L6,-9 Z', '#a98bff') + P('M-6,-9 L-6,-28 L6,-28 L6,-9 Z', '#ff6b70') + P('M-6,-28 L-6,-44 L6,-44 L6,-28 Z', '#ffd23f') + P('M-6,-44 L-6,-60 L6,-60 L6,-44 Z', '#7fb8ff') + P('M-13,-12 L13,-12 L13,-6 L-13,-6 Z', '#dfe6f2') + L('M0,-4 L0,11', '#8a6fd0', 6) + C(0, 13, 4, '#ffffff');
@@ -6064,9 +6070,7 @@ window.QF = {};
     { id: 'deco-stetho', cat: 'deco', name: '聽診器', art: { neck: function () {
       return L('M92,146 C92,170 116,170 116,146', '#33407a', 3) + L('M104,164 L104,178', '#33407a', 3) + C(104, 184, 6, '#b9c2d0') + C(104, 184, 3, '#dfe6f2', true);
     } } },
-    { id: 'deco-bearpack', cat: 'deco', name: '小熊娃娃背包', art: { back: function () {
-      return C(74, 150, 9, '#a9744a') + C(134, 150, 9, '#a9744a') + P('M62,160 C62,140 146,140 146,160 L150,206 L58,206 Z', '#b98552') + C(104, 176, 12, '#e8cfa6') + C(104, 172, 3, '#3a3340', true);
-    } } },
+    // 第 60 版（家長 2026-12-27：「背包類型都不要，沒意義。」）：deco-bearpack 拿掉了（和書包一樣；火箭那一件留著、改名不叫背包）
     // ── 第 53 版：額外道具第五批（下面程式畫的圖只在沒有貼圖時用）
     { id: 'wp-bat', cat: 'weapon', type: 'hammer', name: '棒球棒', art: { weapon: function () {
       return P('M-3,14 L3,14 L7,-60 C7,-74 -7,-74 -7,-60 Z', '#e8c98a') + P('M-3.4,14 L3.4,14 L4,-4 L-4,-4 Z', '#d5303a') + C(0, 15, 4.5, '#d5303a');
@@ -6687,6 +6691,14 @@ window.QF = {};
       note = '👕 穿上了：' + list.map(function (it) { return it.name; }).join('、');
       QF.save(); render();
     }
+    // 第 60 版（家長 2026-12-27：「多做一個ICON可以一鍵脫掉所有裝備。」）：身上穿的、試穿中的一次全部脫掉。道具本身都還在，只是先不穿
+    var STRIP_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px;margin-right:4px" aria-hidden="true"><path d="M12,8.6 V7.4 a2.4,2.4 0 1 0 -2.4,-2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12,8.6 L21,16 a1.5,1.5 0 0 1 -1,2.7 H4 a1.5,1.5 0 0 1 -1,-2.7 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    function wearingAny() { return Object.keys(tryOn).length > 0 || !!p.wear && Object.keys(p.wear).some(function (k) { return p.wear[k]; }); }
+    function stripAll() {
+      p.wear = {}; tryOn = {}; arm = null;
+      note = '🧺 全部脫掉了，道具都還在道具庫裡，點一下就能再穿上。';
+      QF.save(); render();
+    }
     function tryIt(it) {
       if (tryOn[it.cat] === it.id) delete tryOn[it.cat]; else tryOn[it.cat] = it.id;
       render();
@@ -6873,7 +6885,7 @@ window.QF = {};
           h('div.wardleft',
             h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) })),
             h('div.fname', { text: QF.fighterName(p.fighter) }),
-            h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }),
+            h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center' }, h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }), wearingAny() ? h('button.btn.sm', { html: STRIP_ICON + '全部脫掉', title: '一鍵脫掉身上所有裝備（道具都還在）', onclick: stripAll }) : null),
             tryCard,
             loanCard,
             noArtCard,
@@ -6985,7 +6997,7 @@ window.QF = {};
   QF.SETS.push(
     ['astro', '太空人套裝', '2027-01-18'], ['pirate', '海盜套裝', '2027-01-25'], ['lunar', '新年舞獅套裝', '2027-02-01'], ['ninja', '忍者套裝', '2027-02-08'],
     ['fire', '消防員套裝', '2027-02-15'], ['chef', '小廚師套裝', '2027-02-22'], ['diver', '潛水員套裝', '2027-03-01'], ['science', '小科學家套裝', '2027-03-08'],
-    ['straw', '草帽小海賊套裝'], ['lizard', '蜥蜴戰士套裝'], ['angel', '天使套裝']);      // 這兩套沒有上架日＝一做好就可以挑（家長 2026-12-26 指定要的）
+    ['straw', '草帽小海賊套裝'], ['lizard', '蜥蜴戰士套裝'], ['angel', '天使套裝'], ['royal', '國王套裝']);      // 這兩套沒有上架日＝一做好就可以挑（家長 2026-12-26 指定要的）
 
   // ---------- 道具：每套照 帽子→衣服→褲子 ----------
   QF.ITEMS.push(
@@ -7130,13 +7142,12 @@ window.QF = {};
     }, function (c) { return bands(c, [0.6], '#ffd23f', 3); }) },
 
     // ── 小科學家套裝（2027-03-08 上架）：頭頂一顆發亮燈泡的小圓帽、口袋插著筆的實驗白袍、有小原子圖案的長褲
-    { id: 'hat-science', cat: 'hat', set: 'science', name: '靈感燈泡帽', art: { head: function () {
+    // 第 60 版（家長 2026-12-27：「靈感帽不需要帽體，直接懸空有燈泡就可以。」）：拿掉小圓帽，只剩一顆懸在頭上、往 11 點鐘方向斜的燈泡
+    { id: 'hat-science', cat: 'hat', set: 'science', name: '靈感燈泡', art: { head: function () {
       function ray(d) { return L(d, OL, 5.5) + L(d, '#ffd23f', 2.5); }                          // 燈泡旁邊的光芒
-      return ray('M89,1 L81,-2') + ray('M89,9 L81,12') + ray('M119,1 L127,-2') + ray('M119,9 L127,12') +
+      return '<g transform="translate(104,24) rotate(-25) scale(1.7) translate(-104,-23)">' + ray('M89,1 L81,-2') + ray('M89,9 L81,12') + ray('M119,1 L127,-2') + ray('M119,9 L127,12') +
         P('M98,12 L110,12 L109,23 L99,23 Z', '#b9c2d0') + L('M99.5,17 L108.5,17', '#8590a3', 2) +          // 燈泡的金屬座
-        C(104, 4.5, 9.5, '#ffe66d') + L('M99.5,7 L102,1.5 L104,6 L106,1.5 L108.5,7', '#ff9f1c', 2) +       // 燈泡和燈絲
-        P('M66,52 C66,30 84,18 104,18 C124,18 142,30 142,52 Q104,38 66,52 Z', '#3fb8a8') +                 // 青綠色小圓帽
-        P('M62,49 Q104,33 146,49 L146,61 Q104,46 62,61 Z', '#2f3e5c') + C(104, 47, 6, '#ffd23f') + C(104, 47, 2.2, '#2f3e5c', true);
+        C(104, 4.5, 9.5, '#ffe66d') + L('M99.5,7 L102,1.5 L104,6 L106,1.5 L108.5,7', '#ff9f1c', 2) + '</g>';       // 燈泡和燈絲
     } } },
     { id: 'top-science', cat: 'top', set: 'science', name: '實驗白袍', art: { top: function () {
       return coat('#ffffff', 7) + P('M90,138 L118,138 L104,164 Z', '#3fb8a8') +                // 裡面的青綠色上衣
@@ -7166,6 +7177,21 @@ window.QF = {};
         L('M90,150 Q108,176 132,206', '#d8d2c0', 2) + L('M62,225 L144,225', '#ffd23f', 3.5) + C(90, 143, 5.5, '#ffd23f') + C(90, 143, 2, '#fff6a8', true);
     } } },
     { id: 'pants-angel', cat: 'pants', set: 'angel', name: '金邊白裙襬', art: bottoms('#fdfdfb', '#ffd23f', null, function (skirt) {
+      return skirt ? '' : L('M70,224 L98,224', '#ffd23f', 3) + L('M110,224 L138,224', '#ffd23f', 3);
+    }) },
+
+    // ── 國王套裝（家長 2026-12-27：「套裝多一套國王套裝」，原創造型，一做好就上架）：
+    //    鑲紅藍寶石的金皇冠；白毛領（有小黑點）的紅色國王長袍、前襟一道金邊；金邊的深藍國王褲
+    { id: 'hat-royal', cat: 'hat', set: 'royal', name: '國王皇冠', art: { head: function () {
+      return P('M70,50 L66,16 L84,34 L104,8 L124,34 L142,16 L138,50 Z', '#ffd23f') + P('M68,46 L140,46 L140,58 L68,58 Z', '#ffb81f') +
+        C(104, 8, 4.5, '#e5484d') + C(66, 16, 3.5, '#4f8dff') + C(142, 16, 3.5, '#4f8dff') + C(104, 52, 4.5, '#e5484d') + C(84, 52, 3, '#4f8dff') + C(124, 52, 3, '#4f8dff');
+    } } },
+    { id: 'top-royal', cat: 'top', set: 'royal', name: '國王長袍', art: { top: function () {
+      return coat('#c8243a', 8) + P('M76,138 L130,138 L126,152 Q103,162 80,152 Z', '#fffdf5') +       // 白毛領
+        C(88, 147, 1.6, '#2a2440', true) + C(103, 151, 1.6, '#2a2440', true) + C(118, 147, 1.6, '#2a2440', true) +      // 毛領上的小黑點
+        L('M103,161 L103,222', '#ffd23f', 4) + L('M60,224 L146,224', '#fffdf5', 5) + C(103, 178, 3, '#ffd23f') + C(103, 198, 3, '#ffd23f');
+    } } },
+    { id: 'pants-royal', cat: 'pants', set: 'royal', name: '國王金邊褲', art: bottoms('#2f3e8c', '#ffd23f', null, function (skirt) {
       return skirt ? '' : L('M70,224 L98,224', '#ffd23f', 3) + L('M110,224 L138,224', '#ffd23f', 3);
     }) },
 
@@ -7254,10 +7280,12 @@ window.QF = {};
     wolf: {
       // 家長 2026-12-26：「子狼寫實比例相較其他角色過高…頭大顆一點會更有卡通感」→ 3.5 頭身大頭版 →「能否五官折衷一點，覺得新版又跟我太不像」「我偏瘦一點」
       //   → 現在是折衷版：約 4.5 頭身、身材偏瘦、成年人的臉（前兩版收在 art-src\unused\wolf-human-realistic-*、wolf-human-chibi-*）
-      human: { h: 262, pbox: [60, 0, 90],
-        idle: { f: 'wolf-human-idle', a: 0.478 },
-        atk: { f: 'wolf-human-atk', a: 0.655, k: 0.99, dx: 16 },
-        hit: { f: 'wolf-human-hit', a: 0.522, k: 0.97, dx: -6 } },      // 這一版原圖就是面向右、往左倒，不用翻面
+      // 第 60 版：灰狼改當右邊的一般角色，本人型態換成小孩（wolfkid-human-*）：銀灰刺刺短髮、深藍灰連帽外套（帽頂兩個狼耳朵）、深灰束口褲、米白球鞋。
+      //   原本那張大人的圖（wolf-human-*）現在是猴子的本人型態。角色的 scale 是 1.06（配合高大的狼），小孩人形的 h 乘 0.87 才會是小孩的身高，pbox 以腳底為中心跟著縮
+      human: { h: 205, pbox: [58, 73, 102],
+        idle: { f: 'wolfkid-human-idle', a: 0.574 },
+        atk: { f: 'wolfkid-human-atk', a: 0.845, k: 0.97, dx: 14 },
+        hit: { f: 'wolfkid-human-hit', a: 0.702, k: 1.01, dx: -8 } },      // 原圖面向右、往左倒，不用翻面
       beast: { h: 256, pbox: [60, 16, 104],
         idle: { f: 'wolf-beast-idle', a: 0.719 },
         atk: { f: 'wolf-beast-atk', a: 0.941, k: 0.99, dx: 16 },
@@ -7396,16 +7424,17 @@ window.QF = {};
         idle: { f: 'capybara-human-idle', a: 0.595 },
         atk: { f: 'capybara-human-atk', a: 0.912, k: 0.94, dx: 14 },
         hit: { f: 'capybara-human-hit', a: 0.755, k: 1.00, dx: -8 } },
-      beast: { h: 238, pbox: [45, 33, 116],
-        idle: { f: 'capybara-beast-idle', a: 0.628 },
-        atk: { f: 'capybara-beast-atk', a: 0.846, k: 0.96, dx: 16 },
-        hit: { f: 'capybara-beast-hit', a: 0.726, k: 0.99, dx: -6 } },
+      // 第 60 版（家長 2026-12-27：「這角色是小女生，圖片不符合」）：動物、王者型態重畫成女生（capygirl-*）：粉紅小橘子浴衣、橘色腰帶大蝴蝶結、耳旁小花；王者＝溫泉水豚公主（小后冠、粉紅奶油色浴袍）。舊圖 capybara-beast／king 留著沒用
+      beast: { h: 240, pbox: [51, 35, 116],
+        idle: { f: 'capygirl-beast-idle', a: 0.657 },
+        atk: { f: 'capygirl-beast-atk', a: 0.864, k: 0.96, dx: 16 },
+        hit: { f: 'capygirl-beast-hit', a: 0.726, k: 0.97, dx: -6 } },
       // 溫泉水豚王（原創）：橘子小金冠、米白浴衣（橘色滾邊、淺藍腰帶）、白毛巾披在肩上像小披風，肩膀兩側冒幾朵白色蒸氣（實心、有描邊，跟著圖一起切）；
       //   出招是張開手掌往前一推（不是握拳）
-      king: { h: 250, pbox: [60, 22, 116],
-        idle: { f: 'capybara-king-idle', a: 0.727 },
-        atk: { f: 'capybara-king-atk', a: 0.936, k: 0.96, dx: 18 },
-        hit: { f: 'capybara-king-hit', a: 0.758, k: 0.99, dx: -6 } }
+      king: { h: 248, pbox: [50, 22, 116],
+        idle: { f: 'capygirl-king-idle', a: 0.681 },
+        atk: { f: 'capygirl-king-atk', a: 0.889, k: 0.96, dx: 18 },
+        hit: { f: 'capygirl-king-hit', a: 0.740, k: 0.99, dx: -6 } }
     },
     // 猴子（家長 2026-12-27：「追加角色。蛇、黃鼠狼、蝙蝠(變身吸血鬼)、猴子(齊天大聖)」）：原創。機靈、愛翻跟斗。
     //   本人型態＝7～8 歲小男孩，短髮、金黃色頭帶（帶尾在後腦飄）、紅色功夫上衣（黃滾邊、黃腰帶；Gemini 畫成長袖）、黃色束腳褲、黑布鞋
@@ -7448,6 +7477,44 @@ window.QF = {};
         idle: { f: 'bat-king-idle', a: 0.776 },
         atk: { f: 'bat-king-atk', a: 0.948, k: 0.97, dx: 18 },
         hit: { f: 'bat-king-hit', a: 0.757, k: 1.01, dx: -6 } }
+    },
+    // 黃鼠狼（家長 2026-12-27：「追加角色。蛇、黃鼠狼、蝙蝠(變身吸血鬼)、猴子(齊天大聖)」）：原創。機靈、動作快。
+    //   本人型態＝7～8 歲小男孩，深棕短髮、深青綠色忍者風短上衣、黃色長圍巾、深灰束腳褲、黑布鞋白襪
+    //   動物型態＝站立的細長小黃鼠狼，金黃色毛、奶油色肚子、長而蓬的尾巴在左後方，脖子一條深青綠色領巾；出招是往前一拳
+    //   這三張是洋紅底畫的（衣服是深青綠色，不能用綠幕），切圖時加 -NoSpill
+    weasel: {
+      human: { h: 232, pbox: [58, 40, 112],
+        idle: { f: 'weasel-human-idle', a: 0.613 },
+        atk: { f: 'weasel-human-atk', a: 0.864, k: 0.97, dx: 14 },
+        hit: { f: 'weasel-human-hit', a: 0.733, k: 1.00, dx: -8 } },
+      beast: { h: 240, pbox: [65, 25, 116],
+        idle: { f: 'weasel-beast-idle', a: 0.740 },
+        atk: { f: 'weasel-beast-atk', a: 1.000, k: 0.97, dx: 16 },
+        hit: { f: 'weasel-beast-hit', a: 0.900, k: 1.02, dx: -6 } },
+      // 煙霧忍者鼬（原創）：深青綠色忍者服、素面銀色護額、黃色長圍巾、腳邊淡黃綠色煙霧（跟著圖一起切）、一手拿一顆淡綠色煙霧球；出招是把煙霧球往前送出去
+      king: { h: 256, pbox: [63, 11, 122],
+        idle: { f: 'weasel-king-idle', a: 0.780 },
+        atk: { f: 'weasel-king-atk', a: 1.029, k: 0.97, dx: 18 },
+        hit: { f: 'weasel-king-hit', a: 0.900, k: 1.02, dx: -6 } }
+    },
+    // 蛇（同一批追加的角色）：原創。沒有手，尾巴尖當手用（Gemini 把尾巴尖畫成一顆小拳頭）。
+    //   本人型態＝7～8 歲小男孩，綠色連帽上衣（帽頂兩顆黃色蛇眼睛）、黃色短褲、綠色球鞋
+    //   動物型態＝可愛的小綠蛇，下半身盤成兩圈當底座、上半身直立，淡黃色肚皮、背上深綠菱形花紋；出招是頭往前探、尾巴拳頭往前刺
+    //   人形、動物型態是洋紅底、-NoSpill；蛇王有紫色花紋和紫泡泡，改用紅底、-NoSpill -Sim 0.10（蛇王不可以跑 tools\art-demagenta.ps1，會把紫色吃掉）
+    snake: {
+      human: { h: 236, pbox: [51, 38, 120],
+        idle: { f: 'snake-human-idle', a: 0.586 },
+        atk: { f: 'snake-human-atk', a: 0.861, k: 0.97, dx: 14 },
+        hit: { f: 'snake-human-hit', a: 0.708, k: 1.00, dx: -8 } },
+      beast: { h: 236, pbox: [62, 24, 110],
+        idle: { f: 'snake-beast-idle', a: 0.725 },
+        atk: { f: 'snake-beast-atk', a: 1.017, k: 0.97, dx: 16 },
+        hit: { f: 'snake-beast-hit', a: 0.727, k: 1.01, dx: -6 } },
+      // 翡翠蛇王（原創）：像眼鏡蛇張開的頸部、金色小皇冠、金色頸圈鑲紫寶石、紫色菱形花紋，身邊幾顆紫色泡泡（跟著圖一起切）；出招是張嘴往前吹紫色泡泡
+      king: { h: 270, pbox: [58, 21, 120],
+        idle: { f: 'snake-king-idle', a: 0.647 },
+        atk: { f: 'snake-king-atk', a: 0.833, k: 0.97, dx: 18 },
+        hit: { f: 'snake-king-hit', a: 0.689, k: 1.00, dx: -6 } }
     },
     // 小豬圓圓：粉紅圓滾滾，黃上衣、藍吊帶短褲，出招是壓低身體衝撞
     pig: {
@@ -7631,9 +7698,10 @@ window.QF = {};
     'hat-fire': { f: 'item-hat-fire', a: 1.515, w: 1.55, up: 0.30, ax: 0.47, ay: 0.86 },
     'hat-chef': { f: 'item-hat-chef', a: 1.225, w: 1.50, up: 0.18, ax: 0.50, ay: 0.95 },
     // 第 59 版（家長 2026-12-27：「靈感燈泡可以把燈泡懸空一點，然後可以往11點鐘方向斜一點。」）：item-hat-science2＝把原圖的燈泡切下來、往上抬、逆時針轉 30 度再拼回去（原圖 art-src\item-hat-science2.png）
-    'hat-science': { f: 'item-hat-science2', a: 0.763, w: 1.107, up: 0.20, ax: 0.481, ay: 0.951 },
+    'hat-science': { f: 'item-hat-science3', a: 0.945, w: 0.70, up: 0.62, ax: 0.72, ay: 0.99 },
     // 天使光環（家長 2026-12-27：「在開發一個天使光環。」）：飄在頭頂上面一點，不碰到頭；程式畫的圖（art-src\item-hat-halo.png）
     'hat-halo': { f: 'item-hat-halo', a: 2.182, w: 1.15, up: 0.76, ax: 0.50, ay: 0.50 },
+    'hat-royal': { f: 'item-hat-royal', a: 1.333, w: 0.92, up: 0.33, ax: 0.50, ay: 0.97 },
     // 2026-12-26 第四批（剩下六頂）：閃電頭帶（原圖連後半圈的內側都畫出來，戴上去會多一條線橫在眉毛上，已用程式擦掉）、精靈葉冠（一整圈，斜斜躺在頭頂）、
     //   小惡魔角（髮箍是一個拱形，套在頭頂）、太空人頭盔與忍者頭巾（臉部鏤空，和頭套同一種貼法）、潛水面鏡（推到額頭上）
     'hat-band': { f: 'item-hat-band', a: 1.208, w: 1.30, up: 0.42, ax: 0.61, ay: 0.36 },
@@ -7651,7 +7719,7 @@ window.QF = {};
     //   back: true＝畫在角色後面（披風、翅膀），只會從身體兩側露出來。(ax, ay)：圍巾＝那一圈的中心、披風＝金色圓扣、獎牌＝緞帶頂端、翅膀＝兩片翅膀中間
     'deco-scarf': { f: 'item-deco-scarf', a: 1.099, w: 1.35, ax: 0.60, ay: 0.10 },
     'deco-cape': { f: 'item-deco-cape', a: 1.102, w: 3.2, out: 0.35, ax: 0.69, ay: 0.13, back: true },
-    'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.62, down: 0.02, ax: 0.5, ay: 0.06 },
+    'deco-medal': { f: 'item-deco-medal', a: 0.539, w: 0.60, neck: true, top: 0.20, ax: 0.5, ay: 0.0, lean: 0.5 },      // 第 60 版（家長 2026-12-27：「獎牌應該是掛在脖子上，不是飄在胸前」）：見 decoAt 的 neck
     'deco-wings': { f: 'item-deco-wings', a: 1.837, w: 7.2, down: 0.16, out: 0.45, ax: 0.5, ay: 0.62, back: true },
     // 第 49 版：額外道具第一批（武器、盾牌、裝飾品各四件，一張圖四件）。龜殼盾畫成棕色加琥珀色（底是綠幕，不能用綠色）
     'wp-bolt': { f: 'item-wp-bolt', a: 0.356, len: 0.70, ax: 0.50, ay: 0.83, fx: { c: '#ffe066', g: [0.50, 0.32, 0.22], s: [[0.50, 0.03, 0.05], [0.16, 0.28, 0.04], [0.84, 0.20, 0.04], [0.80, 0.50, 0.03]] } },
@@ -7690,8 +7758,8 @@ window.QF = {};
     'sh-clock': { f: 'item-sh-clock', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'sh-cookie': { f: 'item-sh-cookie', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
     'deco-icecape': { f: 'item-deco-icecape', a: 0.941, w: 3.0, out: 0.2, ax: 0.50, ay: 0.25, back: true },
-    'deco-jetwing': { f: 'item-deco-jetwing', a: 1.309, w: 4.6, down: 0.06, out: 0.45, ax: 0.5, ay: 0.38, back: true },
-    'deco-shellneck': { f: 'item-deco-shellneck', a: 0.907, w: 1.15, down: 0.08, ax: 0.50, ay: 0.0 },
+    'deco-jetwing': { f: 'item-deco-jetwing', a: 1.309, w: 4.6, down: 0.06, out: 0.12, ax: 0.5, ay: 0.38, back: true },      // 第 60 版（家長 2026-12-27：「機械噴射翼要校正致中角色」）：往背後移的量 0.45 → 0.12，兩邊翅膀露出來一樣多
+    'deco-shellneck': { f: 'item-deco-shellneck', a: 0.907, w: 0.80, neck: true, top: 0.02, ax: 0.50, ay: 0.0, lean: 0.5 },      // 第 60 版（家長 2026-12-27：「項鍊也是飄在前面，請將所有掛在脖子上的裝飾品都檢查一遍」）：項鍊、聽診器、花圈、領帶、相機都和獎牌一樣改成 neck（上半圈藏在頭後面、真的掛在脖子上）；圍巾、項圈、蝴蝶結本來就是貼著脖子繞一圈，不用改
     'deco-quiver': { f: 'item-deco-quiver2', a: 0.676, w: 2.2, down: 0.04, out: 0.5, ax: 0.60, ay: 0.62, back: true },      // 第 59 版（家長 2026-12-27：「箭桶的角度鏡像才正確」）：原圖左右翻面，箭羽朝後上方、從肩膀後面露出來
     // 第 52 版：額外道具第四批。海浪彎刀、冰河斧用 -SpillMix 0.25 重切；鳳凰羽翼兩片中間有一條透明縫（會被身體擋住）；彩虹光盾是重畫的第二張（第一張太像現有作品的盾牌，沒用）
     'wp-wave': { f: 'item-wp-wave', a: 0.336, len: 0.70, ax: 0.52, ay: 0.83, fx: { c: '#9fe0ff', g: [0.50, 0.30, 0.22], s: [[0.60, 0.03, 0.045], [0.14, 0.30, 0.035], [0.88, 0.42, 0.03]] } },
@@ -7704,7 +7772,7 @@ window.QF = {};
     'sh-cake': { f: 'item-sh-cake', a: 1.008, sz: 0.36, ax: 0.5, ay: 0.5 },
     'deco-phoenix': { f: 'item-deco-phoenix', a: 1.430, w: 5.0, down: 0.16, out: 0.45, ax: 0.5, ay: 0.70, back: true },
     'deco-herocape': { f: 'item-deco-herocape', a: 0.984, w: 2.8, out: 0.2, ax: 0.49, ay: 0.19, back: true },
-    'deco-stetho': { f: 'item-deco-stetho', a: 0.468, w: 0.85, down: 0.02, ax: 0.50, ay: 0.03 },
+    'deco-stetho': { f: 'item-deco-stetho', a: 0.468, w: 0.55, neck: true, top: 0.02, ax: 0.50, ay: 0.0, lean: 0.5 },
     'deco-bearpack': { f: 'item-deco-bearpack', a: 0.905, w: 2.6, down: 0.2, out: 0.5, ax: 0.5, ay: 0.50, back: true },
     // 第 53 版：額外道具第五批。蜜蜂翅膀沒有去綠（-NoSpill，去了會變粉紅），外框帶一點青綠
     'wp-bat': { f: 'item-wp-bat', a: 0.176, len: 0.70, ax: 0.50, ay: 0.82, fx: { c: '#fff0c8', g: [0.50, 0.22, 0.20], s: [[0.50, 0.02, 0.04, 'star'], [0.02, 0.24, 0.03, 'star'], [0.98, 0.34, 0.03, 'star']] } },
@@ -7717,7 +7785,7 @@ window.QF = {};
     'sh-owl': { f: 'item-sh-owl', a: 0.992, sz: 0.36, ax: 0.5, ay: 0.5 },
     'deco-rainbowcape': { f: 'item-deco-rainbowcape', a: 1.035, w: 3.1, out: 0.2, ax: 0.50, ay: 0.20, back: true },
     'deco-beewing': { f: 'item-deco-beewing', a: 1.455, w: 4.4, down: 0.12, out: 0.45, ax: 0.5, ay: 0.60, back: true },
-    'deco-flower': { f: 'item-deco-flower', a: 0.984, w: 1.5, down: 0.02, ax: 0.50, ay: 0.10 },
+    'deco-flower': { f: 'item-deco-flower', a: 0.984, w: 0.95, neck: true, top: -0.04, ax: 0.50, ay: 0.0, lean: 0.5 },
     'deco-schoolbag': { f: 'item-deco-schoolbag', a: 0.984, w: 2.5, down: 0.18, out: 0.5, ax: 0.5, ay: 0.50, back: true },
     // 第 54 版：額外道具第六批（4 把武器、4 面盾；4 件裝飾品的圖還沒畫）
     'wp-twinaxe': { f: 'item-wp-twinaxe', a: 0.504, len: 0.74, heavy: true, ax: 0.50, ay: 0.82, fx: { c: '#dfe8ff', g: [0.50, 0.20, 0.26], s: [[0.03, 0.20, 0.04], [0.97, 0.20, 0.04], [0.50, 0.01, 0.035]] } },
@@ -7734,8 +7802,8 @@ window.QF = {};
     // 第 56 版：第六批的 4 件裝飾品
     'deco-kingcape': { f: 'item-deco-kingcape', a: 1.027, w: 3.1, out: 0.2, ax: 0.49, ay: 0.18, back: true },
     'deco-devilwing': { f: 'item-deco-devilwing', a: 2.215, w: 5.4, down: 0.16, out: 0.45, ax: 0.5, ay: 0.65, back: true },
-    'deco-tie': { f: 'item-deco-tie', a: 0.419, w: 0.66, down: 0.04, ax: 0.45, ay: 0.08 },
-    'deco-camera': { f: 'item-deco-camera', a: 0.936, w: 1.3, down: 0.03, ax: 0.60, ay: 0.06 }
+    'deco-tie': { f: 'item-deco-tie', a: 0.419, w: 0.34, neck: true, top: 0.42, ax: 0.45, ay: 0.0, lean: 0.5 },
+    'deco-camera': { f: 'item-deco-camera', a: 0.936, w: 0.78, neck: true, top: 0.06, ax: 0.60, ay: 0.0, lean: 0.5 }
   };
   // ANCH：每一張姿勢圖上的定位點，都是那張圖的比例（x 是寬的幾成、y 是高的幾成），照原圖量（翻面的圖也照翻面前量）
   //   hd＝[頭中心 x, 頭中心 y, 頭寬÷圖高, 頭歪幾度（順時針為正）]；hn＝[拿武器那隻手 x, y, 武器轉幾度（0＝朝正上方）]
@@ -7861,6 +7929,37 @@ window.QF = {};
     'bat-king-idle': { hd: [0.565, 0.265, 0.33, 0], hn: [0.73, 0.615, -40] },
     'bat-king-atk': { hd: [0.58, 0.28, 0.33, 0], hn: [0.94, 0.42, 68] },
     'bat-king-hit': { hd: [0.40, 0.27, 0.32, -10], hn: [0.835, 0.405, -48] },
+    // 黃鼠狼。頭圈不含耳朵；動物、王者型態的尾巴在圖的左邊，所以頭和手的 x 都偏右
+    'weasel-human-idle': { hd: [0.57, 0.21, 0.37, 0], hn: [0.93, 0.45, -40] },
+    'weasel-human-atk': { hd: [0.53, 0.22, 0.39, 6], hn: [0.94, 0.44, 68] },
+    'weasel-human-hit': { hd: [0.33, 0.22, 0.37, -12], hn: [0.84, 0.39, -48] },
+    'weasel-beast-idle': { hd: [0.61, 0.18, 0.36, 0], hn: [0.93, 0.41, -40] },
+    'weasel-beast-atk': { hd: [0.52, 0.195, 0.38, 5], hn: [0.94, 0.40, 68] },
+    'weasel-beast-hit': { hd: [0.43, 0.20, 0.37, -12], hn: [0.86, 0.37, -48] },
+    'weasel-king-idle': { hd: [0.60, 0.19, 0.36, 0], hn: [0.87, 0.39, -40] },
+    'weasel-king-atk': { hd: [0.54, 0.20, 0.37, 5], hn: [0.93, 0.39, 68] },
+    'weasel-king-hit': { hd: [0.42, 0.20, 0.37, -12], hn: [0.86, 0.37, -48] },
+    // 蛇。本人型態的頭寬含連帽；動物型態沒有手，hn 指在尾巴尖
+    'snake-human-idle': { hd: [0.54, 0.22, 0.41, 0], hn: [0.90, 0.45, -40] },
+    'snake-human-atk': { hd: [0.51, 0.23, 0.43, 6], hn: [0.93, 0.44, 68] },
+    'snake-human-hit': { hd: [0.33, 0.235, 0.42, -14], hn: [0.83, 0.39, -48] },
+    'snake-beast-idle': { hd: [0.60, 0.175, 0.34, 0], hn: [0.90, 0.44, -40] },
+    'snake-beast-atk': { hd: [0.53, 0.19, 0.35, 5], hn: [0.93, 0.41, 68] },
+    'snake-beast-hit': { hd: [0.36, 0.19, 0.35, -12], hn: [0.90, 0.31, -48] },
+    'snake-king-idle': { hd: [0.60, 0.29, 0.30, 0], hn: [0.93, 0.44, -40] },
+    'snake-king-atk': { hd: [0.55, 0.285, 0.32, 5], hn: [0.70, 0.43, 68] },
+    'snake-king-hit': { hd: [0.43, 0.285, 0.31, -12], hn: [0.92, 0.40, -48] },
+    // 水豚女生版。動物型態的頭中心不含頭頂的橘子；公主的頭中心不含后冠
+    'capygirl-beast-idle': { hd: [0.55, 0.265, 0.33, 0], hn: [0.90, 0.41, -40] },
+    'capygirl-beast-atk': { hd: [0.50, 0.29, 0.34, 0], hn: [0.93, 0.44, 68] },
+    'capygirl-beast-hit': { hd: [0.37, 0.26, 0.34, -12], hn: [0.90, 0.42, -48] },
+    'capygirl-king-idle': { hd: [0.53, 0.23, 0.33, 0], hn: [0.90, 0.39, -40] },
+    'capygirl-king-atk': { hd: [0.51, 0.25, 0.35, 0], hn: [0.94, 0.34, 68] },
+    'capygirl-king-hit': { hd: [0.36, 0.24, 0.33, -10], hn: [0.90, 0.41, -48] },
+    // 灰狼的小孩人形。頭寬含連帽、不含帽頂的狼耳朵
+    'wolfkid-human-idle': { hd: [0.54, 0.24, 0.39, 0], hn: [0.90, 0.46, -40] },
+    'wolfkid-human-atk': { hd: [0.51, 0.255, 0.41, 5], hn: [0.93, 0.455, 68] },
+    'wolfkid-human-hit': { hd: [0.33, 0.26, 0.39, -12], hn: [0.83, 0.42, -48] },
     'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, -40] },
     'shark-human-atk': { hd: [0.63, 0.275, 0.36, 6], hn: [0.945, 0.485, 68] },
     'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, -48] },
@@ -8021,6 +8120,14 @@ window.QF = {};
     //   g.w＝道具寬是幾個 U；g.down＝從脖子往下移幾成身體高度；g.out＝往背後移幾個 U（披風、翅膀要從背後露出來）
     function decoAt(g) {
       var r = an.hd[3] * Math.PI / 180, d = an.hd[2] * h;
+      // neck＝真的「掛」在脖子上的（獎牌）：掛繩的上半圈放進頭的範圍裡、再用遮罩把蓋到頭的那一段藏起來，
+      //   看起來就是掛繩從下巴兩邊繞到脖子後面、獎牌垂在胸口。g.w＝寬是幾個頭寬；g.top＝圖的上緣在頭的中心往下幾個頭寬
+      if (g.neck) {
+        var hx = x + an.hd[0] * w, hy = y + an.hd[1] * h, mid = 'qf-nk' + (++seq), ad = an.hs ? 1.55 : 1, tp = g.top + (an.hs ? 0.16 : 0);      // 大人比例的人形（有 hs）頭小、肩膀寬：放大一點、再往下一點，才不會縮在下巴上
+        return '<mask id="' + mid + '" maskUnits="userSpaceOnUse" x="' + (hx - 400).toFixed(1) + '" y="' + (hy - 400).toFixed(1) + '" width="800" height="800"><rect x="' + (hx - 400).toFixed(1) + '" y="' + (hy - 400).toFixed(1) +
+          '" width="800" height="800" fill="#fff"/><circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + ((an.hs ? 0.58 : 0.5) * d).toFixed(1) + '" fill="#000"/></mask><g mask="url(#' + mid + ')">' +
+          put(g, hx - Math.sin(r) * tp * d - 0.04 * d * (p.flip ? -1 : 1), hy + Math.cos(r) * tp * d, g.w * d * ad, an.hd[3] * (g.lean == null ? 1 : g.lean)) + '</g>';
+      }
       var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * 0.46 * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * 0.46 * d;
       // 背後的東西（披風、翅膀）在大人比例的角色身上用 0.8 個頭寬會太小，放寬到 1.05 個頭寬
       var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body), dn = (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
@@ -8032,7 +8139,9 @@ window.QF = {};
     var h = set.h * (p.k || 1), w = h * p.a, x = 100 - w / 2 + (p.dx || 0), y = 270 - h + (p.dy || 0);
     // 規矩：原圖一律「面向右」。畫出來面向左的那一張標 flip: true，在這裡左右翻面（以圖的中心為軸，位置不變）；貼上去的道具跟著一起翻
     var tf = p.flip ? ' transform="translate(' + (2 * x + w).toFixed(1) + ',0) scale(-1,1)"' : '';
-    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + body(p, set, wear, x, y, w, h) + gearOn(p, set, wear, x, y, w, h, set.h) + '</g>';
+    // 第 60 版：頭的位置放一個看不見的圓（a-hd），battle.js 的情緒貼圖（淚眼、大笑）照它對位——每張圖的頭在哪裡都不一樣，用猜的會歪掉
+    var an = ANCH[p.f], hm = an && an.hd ? '<circle class="a-hd" cx="' + (x + an.hd[0] * w).toFixed(1) + '" cy="' + (y + an.hd[1] * h).toFixed(1) + '" r="' + (an.hd[2] * h / 2).toFixed(1) + '" fill="none"/>' : '';
+    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + body(p, set, wear, x, y, w, h) + gearOn(p, set, wear, x, y, w, h, set.h) + hm + '</g>';
   }
   // 角色本體：平常就是那一張姿勢圖；穿了有畫好的衣服、褲子（OUTFITS）時換成／拼上那一套的圖
   function body(p, set, wear, x, y, w, h) {
@@ -8507,23 +8616,63 @@ window.QF = {};
     //   雙眼流水到地面代表難過。這三個目前就夠了」
     // 每個「本機真人」那一邊在場地上方的角落有三顆按鈕；按了自己的角色就演出來。連線對戰另外送一個事件（t: 'e'）給對手和觀賽的人，他們的畫面上同一個角色也演一次。
     // 不影響血量、回合和題目。按一次要等 3 秒才能再按；連線對戰一場最多送 30 次（一間房的事件數有上限，不能被貼圖塞滿）。
-    var EMOTES = [['angry', '💢'], ['love', '❤️'], ['sad', '😢']], emoLeft = 30;
+    var EMOTES = [['angry', '💢'], ['love', '❤️'], ['sad', '😢'], ['laugh', '😆']], emoLeft = 30;      // 第 60 版多一個「大笑」
     function emote(i, kind) {
       if (!alive) return;
       var calm = !F[i].classList.contains('st-atk');      // 正在出招的時候不要另外動身體，只放圖
       if (kind === 'angry') { vein(i); if (calm) play(F[i], MBODY.shake[0], { duration: MBODY.shake[1] }); }
       else if (kind === 'love') { bitsFx(bodyAt(i, 0.04), { ch: ['♥'], col: ['#ff5a8a', '#ff8fc0', '#ffc1dc'], n: 7, far: 92, size: 30, mode: 'up' }, 1); if (calm) play(F[i], MBODY.hop[0], { duration: MBODY.hop[1] }); }
       else if (kind === 'sad') {
-        var eye = bodyAt(i, 0.23), ground = bodyAt(i, 0.985), tall = Math.max(40, ground.y - eye.y);
-        [-13, 13].forEach(function (dx) { afx('tear', eye.x + dx, eye.y, '', 1850).style.height = tall + 'px'; });
-        afx('puddle', eye.x, ground.y, '', 1850);
+        // 第 60 版（家長 2026-12-27：「哭泣的位置要對到角色如果難以對準，就在效果上加入兩顆淚眼汪汪的大眼睛，然後流眼淚。」）：
+        //   兩件事一起做——位置照頭的記號（js\art.js 每張圖量好的頭圈）放在臉上，再畫兩顆水汪汪的大眼睛，眼淚從這兩顆眼睛流到地上
+        var hd = headAt(i), sd = i === 0 ? 1 : -1, ground = bodyAt(i, 0.985), d = hd ? hd.d : 64;
+        var c0 = hd ? { x: hd.x + sd * d * 0.07, y: hd.y + d * 0.07 } : bodyAt(i, 0.23);
+        var es = Math.max(22, Math.min(48, d * 0.37)), gap = Math.max(es * 0.56, d * 0.2);
+        [-1, 1].forEach(function (k) {
+          var x = c0.x + k * gap, e = afx('weye', x, c0.y, WEYE, 1850);
+          e.style.width = e.style.height = es + 'px'; e.style.margin = (-es / 2) + 'px 0 0 ' + (-es / 2) + 'px';
+          afx('tear', x, c0.y + es * 0.36, '', 1850).style.height = Math.max(40, ground.y - c0.y - es * 0.36) + 'px';
+        });
+        afx('puddle', c0.x, ground.y, '', 1850);
+      } else if (kind === 'laugh') {
+        // 大笑（家長 2026-12-27：「表情再多了個哈哈大笑的(由你設計貼圖)」）：頭的上方蹦出一張笑到流淚的黃色笑臉貼圖、左右搖；
+        //   一個一個「哈」字從嘴邊往前上方飛出去；角色自己跟著一抖一抖地笑
+        var lh = headAt(i) || { x: bodyAt(i, 0.2).x, y: bodyAt(i, 0.2).y, d: 64 }, ld = i === 0 ? 1 : -1;
+        afx('mmark.lol', lh.x - ld * lh.d * 0.12, lh.y - lh.d * 0.5 - 48, LOL, 1350);      // 貼圖整張在頭頂上方，不蓋到臉
+        [0, 1, 2, 3].forEach(function (k) {
+          setTimeout(function () {
+            if (!alive) return;
+            var el = afx('haha', lh.x + ld * lh.d * 0.42, lh.y + lh.d * 0.12, '', 900), T = 'translate(-50%,-50%) ', rot = ld * (8 + k * 6);
+            el.textContent = '哈';
+            play(el, [{ transform: T + 'scale(.3)', opacity: 0 }, { transform: T + 'translate(' + ld * 16 + 'px,-14px) scale(1.25) rotate(' + rot + 'deg)', opacity: 1, offset: 0.3 },
+              { transform: T + 'translate(' + ld * (52 + k * 9) + 'px,-' + (50 + k * 12) + 'px) scale(1) rotate(' + rot + 'deg)', opacity: 0 }], { duration: 850, easing: 'ease-out', fill: 'both' });
+          }, k * 190);
+        });
+        if (calm) play(F[i], [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-9px) rotate(' + (-ld * 4) + 'deg)' }, { transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-9px) rotate(' + (-ld * 4) + 'deg)' },
+          { transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-7px) rotate(' + (-ld * 3) + 'deg)' }, { transform: 'translateY(0) rotate(0)' }], { duration: 900 });
       } else return;
       QF.sfx('pop');
     }
+    // 頭在場地上的位置（x, y＝頭的中心、d＝頭的直徑）：找現在顯示的那一張姿勢圖裡的頭記號（a-hd，js\art.js 的 img() 放的）。程式畫的角色沒有記號，回傳 null
+    function headAt(i) {
+      var c = F[i].classList, pose = F[i].querySelector('.fsvg.howling') ? '.a-howl' : c.contains('st-atk') ? '.a-atk' : c.contains('st-hit') || c.contains('st-ko') ? '.a-hit' : '.a-idle';
+      var el = F[i].querySelector(pose + ' .a-hd'), r = el && el.getBoundingClientRect(), a = arena.getBoundingClientRect();
+      return r && r.width > 0 ? { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, d: r.width } : null;
+    }
+    // 淚眼汪汪的大眼睛：白眼球、又大又深的瞳孔、兩顆亮亮的反光、下緣積著一汪淚水
+    var WEYE = '<svg viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="44" ry="46" fill="#fff" stroke="#15132e" stroke-width="6"/><circle cx="50" cy="55" r="31" fill="#2b2350"/>' +
+      '<ellipse cx="50" cy="68" rx="19" ry="11" fill="#6f8fff" opacity=".75"/><circle cx="37" cy="40" r="11" fill="#fff"/><circle cx="63" cy="60" r="6" fill="#fff"/>' +
+      '<path d="M9,70 Q30,60 50,70 T91,70 Q88,90 50,94 Q12,90 9,70 Z" fill="#9fe0ff" opacity=".88"/><path d="M9,70 Q30,60 50,70 T91,70" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/></svg>';
+    // 大笑貼圖：黃色圓臉、瞇成 ＞＜ 的眼睛、張大的嘴（有牙齒和舌頭）、兩邊各一滴笑出來的眼淚
+    var LOL = '<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="40" fill="#ffd23f" stroke="#2a1030" stroke-width="5"/><ellipse cx="38" cy="30" rx="16" ry="7" fill="#fff3b0" opacity=".8"/>' +
+      '<path d="M25,41 L39,47 L25,53 M75,41 L61,47 L75,53" fill="none" stroke="#2a1030" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M27,59 L73,59 Q70,90 50,90 Q30,90 27,59 Z" fill="#7a1a2a" stroke="#2a1030" stroke-width="4" stroke-linejoin="round"/><path d="M30,61 L70,61 L68,68 L32,68 Z" fill="#fff"/>' +
+      '<path d="M38,82 Q50,70 62,82 Q50,90 38,82 Z" fill="#ff7a9a"/>' +
+      '<path d="M13,52 q-9,13 0,18 q9,-5 0,-18 Z M87,52 q-9,13 0,18 q9,-5 0,-18 Z" fill="#6fd0ff" stroke="#2a1030" stroke-width="3" stroke-linejoin="round"/></svg>';
     function emoteBar(i) {
       var bar = h('div.emobar.e' + i), btns = [];
       EMOTES.forEach(function (e) {
-        var b = h('button', { text: e[1], title: e[0] === 'angry' ? '生氣' : e[0] === 'love' ? '喜歡' : '難過', onclick: function () {
+        var b = h('button', { text: e[1], title: e[0] === 'angry' ? '生氣' : e[0] === 'love' ? '喜歡' : e[0] === 'laugh' ? '大笑' : '難過', onclick: function () {
           if (!alive || over) return;
           emote(i, e[0]);
           if (net) { emoLeft--; net.send({ t: 'e', i: i, e: e[0] }); }
@@ -11151,7 +11300,7 @@ window.QF = {};
       s.players.push(d.players[i]);
     }
     // 每位玩家綁定一個不重複的本命角色
-    var used = {}; s.players.forEach(function (p) { if (p.fighter === 'wolf') { p.fighter = 'monkey'; if (p.name === '子狼') p.name = QF.FIGHTERS.monkey.name; } if (p.fighter === 'capybara' && p.name === '小豚') p.name = QF.FIGHTERS.capybara.name; });      // 第 59 版：舊存檔的灰狼玩家 → 猴子（灰狼改當右邊的一般角色）；水豚預設名「小豚」→「妞妞豚」
+    var used = {}; s.players.forEach(function (p) { if (p.fighter === 'wolf') { p.fighter = 'monkey'; if (p.name === '子狼') p.name = QF.FIGHTERS.monkey.name; } if (p.fighter === 'capybara' && (p.name === '小豚' || p.name === '妞妞' + '豚')) p.name = QF.FIGHTERS.capybara.name; });      // 第 59 版：舊存檔的灰狼玩家 → 猴子（灰狼改當右邊的一般角色）；第 60 版：水豚的舊預設名（小豚、上一版的名字）→「豚妞」（家長 2026-12-27）
     s.players.forEach(function (p) {
       p.sets = p.sets || [];
       if (QF.FIGHTERS[p.fighter] && !used[p.fighter]) used[p.fighter] = 1; else p.fighter = null;
