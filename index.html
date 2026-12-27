@@ -1126,7 +1126,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '55', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '56', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1267,7 +1267,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(79)';
+  QF.VERSION = '2026.12.27(80)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -2941,7 +2941,7 @@ window.QF = {};
     '哪一台會在鐵軌上跑？ | 🚂 | 🚗, 🚲, 🚌', '要坐什麼才能飛到天上？ | ✈️ | 🚌, 🚲, 🚂', '在海上要坐什麼？ | 🚢 | 🚗, 🚲, 🚂', '哪一個會慢慢長大？ | 🌱 | 🧦, 🔑, 👟', '小花口渴了，要給它什麼？ | 💧 | 🍭, 🍕, 🧦',
     '中秋節會吃什麼？ | 🥮 | 🍕, 🍔, 🍟', '聖誕節會看到哪一個？ | 🎄 | 🎃, 🥮, 🧧', '過年的時候，大人會給小朋友什麼？ | 🧧 | 🎃, 🎄, ✂️'];
   // 大班「跟著念英文單字」（第 76 版，家長 2026-12-27：「題目可以增加跟著唸英文單字。」）
-  //   電腦先說中文意思，英文念兩次（正常、放慢），換孩子跟著念；接著按圖回答「哪一個是 apple」（battle.js 的 renderEcho）。
+  //   電腦先說中文意思，英文念兩次（正常、放慢），換孩子按住麥克風跟著念，念對才算答對（第 80 版起用錄音檢查，和道虎的口說題一樣；battle.js 的 renderEcho）。沒有開麥克風就不出這一組。
   //   24 個最常見、有錄音（js\audio.js 的 CLIPS）的單字。要加新字：先看有沒有錄音，沒有的話會用裝置語音念。寫法：英文 | 圖 | | 中文
   var K_SAY = ['dog | 🐶 | | 小狗', 'cat | 🐱 | | 小貓', 'pig | 🐷 | | 小豬', 'duck | 🦆 | | 鴨子', 'fish | 🐟 | | 小魚', 'bear | 🐻 | | 熊', 'rabbit | 🐰 | | 兔子', 'monkey | 🐵 | | 猴子', 'frog | 🐸 | | 青蛙', 'bee | 🐝 | | 蜜蜂',
     'apple | 🍎 | | 蘋果', 'banana | 🍌 | | 香蕉', 'orange | 🍊 | | 橘子', 'egg | 🥚 | | 雞蛋', 'cake | 🍰 | | 蛋糕', 'milk | 🥛 | | 牛奶', 'car | 🚗 | | 車子', 'bus | 🚌 | | 公車', 'ball | ⚽ | | 球', 'book | 📖 | | 書',
@@ -3903,14 +3903,19 @@ window.QF = {};
   // 開打前要不要問「開麥克風題目」：有口說題可以出，或有大班「跟著念」的題組（第 76 版）
   QF.micUse = function (player) { return QF.voiceSets(player).length ? 'voice' : QF.playerSets(player).some(function (s) { return s.echo; }) ? 'echo' : ''; };
   // 大班「跟著念」要不要開麥克風：她看不懂詢問視窗，每一場都問太吵 → 這台裝置選一次就記住。選「開」＝之後直接開；選「不用」或開不成功＝今天不再問，明天再問一次
+  //   第 80 版起沒有麥克風就不出「跟著念」，所以以前選過的「今天不用」作廢、重新問一次（以前選「開」的照舊有效）
   var EKEY = window.QF_GUEST ? 'qf-echo-mic-guest' : 'qf-echo-mic';
   QF.echoMic = function (v) {
     try {
-      if (v) { localStorage.setItem(EKEY, v === 'on' ? 'on' : 'off ' + QF.dayKey()); return v; }
+      if (v) { localStorage.setItem(EKEY, v === 'on' ? 'on' : 'no ' + QF.dayKey()); return v; }
       var k = localStorage.getItem(EKEY) || '';
-      return k === 'on' ? 'on' : k === 'off ' + QF.dayKey() ? 'off' : '';
+      return k === 'on' ? 'on' : k === 'no ' + QF.dayKey() ? 'off' : '';
     } catch (e) { return ''; }
   };
+  // 借題庫的測試角色：要不要問麥克風、要開哪一種，看「借誰的題庫」，不是看測試角色自己的（第 80 版修正）
+  QF.micPlayer = function (p, lend) { if (!p || !lend) return p; var o = Object.create(p); o.sets = lend.sets; return o; };
+  // 闖關不問麥克風，但是大班在這台裝置選過「開麥克風」的話就直接開，「跟著念」才出得來（道虎、欣鹿的口說題照舊不在闖關出）
+  QF.echoAuto = function (p) { return !!p && QF.state.options.mic !== 'off' && !!QF.mic && !QF.mic.blocked() && QF.micUse(p) === 'echo' && QF.echoMic() === 'on'; };
   QF.VOICE_RATE = 0.3;      // 開了麥克風題目之後，大約每三題有一題是口說題
   QF.VOICE_SEC = 12;        // 每個單字給幾秒念（還會再乘上玩家的「作答時間」倍數）。按住說話、放開判定，一次大約 2～3 秒，12 秒可以試三四次
   function buildVoice(set, st, player) {
@@ -4184,7 +4189,7 @@ window.QF = {};
       // 大班「跟著念」（題組標 echo）：題目欄＝英文單字、答案＝圖、第四欄＝中文意思。聲音由 battle.js 的 renderEcho 自己安排，不走一般的念題目
       if (set.echo && q.type === 'choice') {
         q.echo = true; q.word = item.prompt; q.hint = item.say || ''; q.pic = q.answers[0]; q.say = '';
-        q.prompt = '跟著念：' + q.word; q.label = '🗣 跟著念：' + q.word + (q.hint ? '（' + q.hint + '）' : '');
+        q.prompt = '跟著念：' + q.word; q.label = '🎤 跟著念：' + q.word + (q.hint ? '（' + q.hint + '）' : '');
       }
     }
     q.answerText = q.answers[0];
@@ -4511,7 +4516,7 @@ window.QF = {};
     for (var i = 0; i < ses.retry.length; i++) {
       if (ses.retry[i].due <= ses.n) {
         var old = ses.retry.splice(i, 1)[0].q, again = {};
-        if (old.type === 'voice' && !voice) { i--; continue; }     // 麥克風已經關掉：這題口說題就不回鍋了
+        if ((old.type === 'voice' || old.echo) && !voice) { i--; continue; }     // 麥克風已經關掉：要用錄音檢查的題目就不回鍋了
         if (QF.notYetParts(old).some(function (p) { return notYet(st, p.key); })) { i--; continue; }   // 後來標成「還沒學到」的也不回鍋
         Object.keys(old).forEach(function (k) { again[k] = old[k]; });
         again.retry = true;
@@ -4526,7 +4531,8 @@ window.QF = {};
     //    題組比重＝熟悉度（新學的多出）× 裡面的題目平均有多需要練（setNeed）
     //    題目比重＝還不熟、答得慢、還沒考過的多出；連續又快又對的逐步減少；剛出過的先不出（itemWeight，第 74 版）
     var sets = QF.playerSets(player);
-    if (!QF.canHear()) { var silent = sets.filter(function (s) { return !s.listen && !s.echo; }); if (silent.length) sets = silent; }   // 不能出聲：聽音題組先不出
+    // 不能出聲：聽音題組先不出。沒有開麥克風：大班的「跟著念」要用錄音檢查，也不出（第 80 版）
+    var able = sets.filter(function (s) { return s.echo ? voice && QF.canHear() : !s.listen || QF.canHear(); }); if (able.length) sets = able;
     var open = sets.filter(function (s) { return openCount(s, st) > 0; });
     var marks = open.length > 0;                        // false＝全部被標掉 → 不看標記
     var adapt = QF.state.options.adapt !== false, by = adapt ? QF.statsBySet(player) : {};
@@ -9313,7 +9319,14 @@ window.QF = {};
     var lin = wear.hat && GEAR[wear.hat.id];
     var tail = back && an.tl && wear.pants && TAILS[wear.pants.set];      // 尾巴畫在披風、翅膀的前面，身體的後面
     if (deco && deco.cloud && an.own) deco = null;
-    var slung = back && wp && an.bk && wear.weapon.id !== 'wp-goldstaff' ? put(wp, x + an.bk[0] * w, y + an.bk[1] * h, 0.94 * sh * wp.a, an.bk[2]) + wfx(wp, x + an.bk[0] * w, y + an.bk[1] * h, 0.94 * sh * wp.a, an.bk[2]) : '';
+    // 自己手上有武器的角色（孫悟空的金箍棒）：身上這一件背在背後。第 80 版：球照原本的大小浮在肩膀後面（原本被放大成和人一樣高）、弓翻過來斜背（原本卡在大腿前面）
+    var slung = '';
+    if (back && wp && an.bk && wear.weapon.id !== 'wp-goldstaff') {
+      var bx = x + an.bk[0] * w, by = y + an.bk[1] * h, bl = (wp.small ? wp.len : 0.94) * sh, br = an.bk[2];
+      if (wp.small) { bx = x + (an.hd[0] - 0.40) * w; by = y + (an.hd[1] + 0.02) * h; br = 0; }
+      else if (wp.aim) { bx -= 0.30 * w; by -= 0.14 * h; bl *= 0.86; br += 180; }
+      slung = put(wp, bx, by, bl * wp.a, br, wp.thrown ? 'g-thrown' : '') + wfx(wp, bx, by, bl * wp.a, br);
+    }
     if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '') + (tail ? put(tail, x + an.tl[0] * w, y + an.tl[1] * h, tail.w * sh, an.tl[2], 'g-tail') : '') + slung + (lin && lin.hole && an.hd ? holeOf(lin, p, an, x, y, w, h, ' fill="' + lin.lining + '"') : '');
     if (deco && deco.cloud) s += cloud(true);
     if (deco && !deco.back && !deco.cloud && an.hd) s += decoAt(deco);
@@ -10154,7 +10167,7 @@ window.QF = {};
         return h('div.qhead',
           h('span.tag.redo', { text: kind === 'redo' ? '🔁 ' + s.name + ' 再試一次' + nth + '：答對了才會繼續對戰'
             : '📘 換 ' + s.name + ' 試試看' + nth + '：' + (q.redo <= QF.LEARN_TRIES ? QF.LEARN_TRIES + ' 次之內答對就算答對' : '答對了才會繼續對戰') }),
-          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.echo ? '🗣 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
+          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
       }
       var note = h('div.skipnote');
       var btn = h('button.notyet', { text: '🙋 還沒學到', title: '學校還沒教到：先看正確答案再試試看，不算答錯' });
@@ -10171,7 +10184,7 @@ window.QF = {};
       return h('div.qhead',
         h('span.tag.' + (kind === 'defend' ? 'def' : kind === 'special' ? 'sp' : 'atk'), {
           text: kind === 'defend' ? '🛡 ' + s.name + ' 的防禦題：答對就擋下對手的攻擊' : kind === 'special' ? '✦ 必殺技機會：答對就發動「' + moveOf(s, true) + '」' : '⚔ ' + s.name + ' 的攻擊題' }),
-        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.echo ? '🗣 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
+        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
         q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : null,
         h('span.tag.lv-' + q.level, { text: QF.LEVELS[q.level] || '' }),
         q.retry ? h('span.tag.retry', { text: '↺ 剛剛錯過，再挑戰一次' }) : null,
@@ -10179,7 +10192,7 @@ window.QF = {};
     }
 
     function renderQuestion(q, si, kind, submit, skip, begin) {      // begin()＝從現在開始計時（大班的「跟著念」：電腦帶念的時間不算）
-      var s = S[si], locked = false, onKey = null, stopMic = null, reveal = function () {}, mine = '';      // mine＝拼字題孩子實際拼出來的整個字（答錯時顯示用）
+      var s = S[si], locked = false, onKey = null, stopMic = null, onLate = null, reveal = function () {}, mine = '';      // mine＝拼字題孩子實際拼出來的整個字（答錯時顯示用）
       var head = qhead(q, s, kind, function () { if (!locked) skip(); });
       var body = h('div.qbody'), verdict = h('div.verdict');
       panel.textContent = '';
@@ -10348,17 +10361,18 @@ window.QF = {};
         };
       }
 
-      // 第 76 版 大班「跟著念英文單字」（家長 2026-12-27：「題目可以增加跟著唸英文單字。」）。孩子不認得字，每一步都用念的：
-      //   1 帶念：先說中文意思，英文念兩次（正常、放慢），畫面是大大的圖
-      //   2 換他念：有開麥克風 → 按住 🎤 念，聽得出來就直接算答對；沒開（或聽了兩次都聽不出來——小小孩的發音，語音辨識常常聽不準）→ 念完按綠色按鈕
-      //   3 按圖回答「哪一個是 apple」：不靠麥克風也知道他有沒有聽懂
-      //   答錯之後的重考直接從第 3 步開始（答案卡剛剛又帶念過了）。帶念的時間不算在作答時間裡。
+      // 大班「跟著念英文單字」（第 76 版，家長 2026-12-27：「題目可以增加跟著唸英文單字。」）。孩子不認得字，每一步都用念的。
+      // 第 80 版（家長 2026-12-27：「這個要錄音檢查。跟道虎的唸英文發音題一樣」）：念對才算答對，和口說題（askVoice）同一套規則——
+      //   1 帶念：先說中文意思，英文念兩次（正常、放慢），畫面是大大的圖。帶念的時間不算在作答時間裡
+      //   2 換他念：按住 🎤 念、放開才判定。沒念對、太小聲都可以再按；時間到了還可以再念一次，那一次沒念對才算答錯
+      //   沒有麥克風就不出這種題（questions.js 的 pickNext）。只有兩種情況會改成看圖選「哪一個是 fish」（也要答對才算）：
+      //   麥克風臨時壞掉的那一題、答錯後已經用錄音重考 QF.VOICE_REDO 次還是沒過（多半是小小孩的發音，辨識一直聽不準）
       function renderEcho() {
-        var step = 0, turn = 0, chosen = -1, tries = 0, hold = null, busy = false, btns = [], mic = micOn, status = h('div.vstatus'), heardEl = h('div.vheard');
+        var step = 0, turn = 0, chosen = -1, hold = null, busy = false, over = false, last = false, meter = 0, btns = [], mic = micOn && !(q.redo > QF.VOICE_REDO);
+        var status = h('div.vstatus'), heardEl = h('div.vheard'), loud = h('div.vmeter', h('i')); loud.style.display = 'none';
         var words = ((QF.findSet(q.setId) || {}).items || []).map(function (x) { return x.prompt; });
         var ear = h('button.spk.big.again', { title: '再聽一次', onclick: function () { if (!locked && !hold && !busy) (step === 2 ? askPic : teach)(); } }, h('b', { text: '🔊' }), h('small', { text: '再聽一次' }));
         var card = h('div.vcard.teach.echo', h('div.vpic', { text: q.pic }), h('div', h('div.vword', { text: q.word }), h('div.hint', { text: q.hint }))), top = h('div.mathrow', ear, card);
-        var done = h('button.btn.big.readdone', { text: '🗣 我念完了 ✔', disabled: true, onclick: function () { if (!locked && step === 1) pickStep(); } });
         var talk = h('button.talkbtn', { type: 'button', disabled: true }, h('b', { text: '🎤' }), h('span', { text: '按住說話' }));
         var grid = h('div.choices.arts');
         q.options.forEach(function (op, k) {
@@ -10373,63 +10387,87 @@ window.QF = {};
           p.then(function () { if (live() && then) then(); });
         }
         function teach() {
-          step = 0; done.disabled = talk.disabled = true; heardEl.textContent = '';
+          var first = !step;
+          step = 0; talk.disabled = true; heardEl.textContent = '';
           status.textContent = '🔊 先聽電腦念';
-          talkSeq([[q.hint, 'zh-TW'], [q.word], 350, [q.word, null, QF.SLOW]], function () {
-            step = 1; done.disabled = talk.disabled = false; begin();
-            status.textContent = mic ? '🗣 換你念：按住 🎤 大聲念，念完再放開' : '🗣 換你大聲念一次，念完按綠色按鈕';
-            talkSeq([[s.echoTold ? '換你念' : mic ? '換你念。按住麥克風，念完再放開。' : '換你念。念完按綠色的按鈕。', 'zh-TW']]);      // 整句的說明一場只講一次
-            s.echoTold = true;
-          });
+          talkSeq([[q.hint, 'zh-TW'], [q.word], 350, [q.word, null, QF.SLOW]], function () { if (mic) yourTurn(first); else pickStep(); });
+        }
+        function yourTurn(first) {
+          step = 1; talk.disabled = false; if (first) begin();      // 只有第一次帶念完才開始計時；按「再聽一次」不會把時間倒回去
+          status.textContent = over ? '⏰ 時間到了，還可以再按住念一次' : '🗣 換你念：按住 🎤 大聲念，念完再放開';
+          talkSeq([[s.echoTold ? '換你念' : '換你念。按住麥克風，念完再放開。', 'zh-TW']]);      // 整句的說明一場只講一次
+          s.echoTold = true;
         }
         function askPic() { status.textContent = '👀 哪一個是 ' + q.word + '？'; talkSeq([['哪一個是', 'zh-TW'], [q.word], 350, [q.word, null, QF.SLOW]]); }
         function pickStep() {
           step = 2; drop(); QF.hush(); begin();
-          card.remove(); done.remove(); talk.remove(); heardEl.remove(); top.appendChild(status);
+          card.remove(); talk.remove(); heardEl.remove(); loud.remove(); top.appendChild(status);
           body.appendChild(grid);
           askPic();
         }
-        function drop() { if (hold) hold.stop(); hold = micCtl = null; busy = false; }
-        function useMic(on) { mic = on; talk.style.display = on ? '' : 'none'; done.style.display = on ? 'none' : ''; }
+        function quietMeter() { clearInterval(meter); meter = 0; loud.style.display = 'none'; }
+        function drop() { if (hold) hold.stop(); hold = micCtl = null; busy = false; quietMeter(); }
         function press() {
           if (locked || step !== 1 || hold || busy) return;
           turn++; QF.hush();                       // 電腦正在說話的話先安靜，才不會聽到自己的聲音
+          last = over;
           talk.className = 'talkbtn down'; heardEl.textContent = ''; status.textContent = '🎙 按住不要放…';
+          meter = setInterval(function () {        // 音量條只在按住的時候顯示（中間那條線＝夠大聲的及格線）
+            var m = hold && !busy ? QF.mic.meter() : null;
+            loud.style.display = m == null ? 'none' : '';
+            if (m != null) { loud.firstChild.style.width = Math.min(100, m * 50) + '%'; loud.classList.toggle('ok', m >= 1); }
+          }, 80);
+          timers.push(meter);
           hold = micCtl = QF.mic.hold({
             onState: function (st) { if (!hold || busy) return; status.classList.toggle('live', st === 'on'); if (st === 'on') status.textContent = '🔴 正在聽…念完就放開'; },
             onHear: function (list) { if (list.length) heardEl.textContent = '聽到：' + list[0]; },
             onDone: judge,
-            onFail: function (why) {      // 麥克風臨時不能用：這一場改成「念完按按鈕」
-              hold = micCtl = null; busy = false; micOn = false; QF.echoMic('off'); status.classList.remove('live');
+            onFail: function (why) {      // 麥克風臨時不能用：這一題改成看圖選，這一場後面就不再出「跟著念」
+              hold = micCtl = null; busy = false; micOn = mic = false; quietMeter(); status.classList.remove('live');
+              if (why !== 'network' && why !== 'timeout') QF.echoMic('off');      // 沒有網路只是暫時的，不要記成「今天不用」
               if (locked || step !== 1) return;
-              QF.toast('麥克風不能用（' + QF.mic.reason(why) + '），改成念完按按鈕。');
-              useMic(false); status.textContent = '🗣 大聲念一次，念完按綠色按鈕'; talkSeq([['念完按綠色的按鈕。', 'zh-TW']]);
+              QF.toast('麥克風不能用（' + QF.mic.reason(why) + '），這一題改成看圖選。');
+              pickStep();
             }
           });
         }
-        function letGo() { if (!hold || busy) return; busy = true; talk.className = 'talkbtn busy'; status.classList.remove('live'); status.textContent = '⏳ 聽聽看…'; hold.release(); }
+        function letGo() { if (!hold || busy) return; busy = true; quietMeter(); talk.className = 'talkbtn busy'; status.classList.remove('live'); status.textContent = '⏳ 聽聽看…'; hold.release(); }
+        // 放開之後判定：list＝這一段聽到的所有候選文字，ms＝按了多久
         function judge(list, ms) {
-          hold = micCtl = null; busy = false; talk.className = 'talkbtn';
+          hold = micCtl = null; busy = false; quietMeter(); talk.className = 'talkbtn';
           if (locked || step !== 1) return;
-          if (QF.heard(q.word, list, words)) { heardEl.textContent = '聽到：' + q.word; status.textContent = '✔ 念對了！'; QF.mic.learn(ms + 600); submit(q.answers[0]); return; }
-          if (ms < 350) { status.textContent = '☝ 要按住不放，念完再放開'; talkSeq([['要按住不放，念完再放開。', 'zh-TW']]); return; }
-          if (++tries >= 2) { pickStep(); return; }
-          status.textContent = '👂 再念一次'; talkSeq([['再念一次', 'zh-TW'], [q.word]]);
+          var said = list.length ? list[0] : '', tell;
+          heardEl.textContent = said ? '聽到：' + said : '';
+          if (QF.heard(q.word, list, words)) {
+            heardEl.textContent = '聽到：' + q.word;
+            if (QF.mic.near(ms + 600) !== false) { status.textContent = '✔ 念對了！'; QF.mic.learn(ms + 600); submit(q.answers[0]); return; }
+            QF.mic.ease();      // 字對了，可是聲音太小：多半是旁邊的人說的，不算
+            status.textContent = '👂 聽到了，可是聲音太小：靠近麥克風、大聲再念一次'; tell = [['聲音太小了，靠近一點，大聲再念一次。', 'zh-TW']];
+          } else if (ms < 350) { status.textContent = '☝ 按太短了：要按住不放，念完再放開'; tell = [['要按住不放，念完再放開。', 'zh-TW']]; }
+          else { status.textContent = said ? '🙉 聽起來不太一樣，再按住念一次' : '🙉 沒有聽到聲音，再按住念一次'; tell = [[said ? '再念一次' : '沒有聽到聲音，再念一次', 'zh-TW'], [q.word]]; }
+          if (last) { submit(''); return; }      // 時間到之後的那一次還是沒念對 → 算答錯，看正確答案再練習
+          talkSeq(tell);
         }
+        function space(e) {      // 電腦也可以按住空白鍵說話
+          if (locked || !panel.contains(body)) { unbind(); return; }
+          if (e.code !== 'Space' || step !== 1) return;
+          e.preventDefault(); if (e.type === 'keyup') letGo(); else if (!e.repeat) press();
+        }
+        function unbind() { document.removeEventListener('keydown', space, true); document.removeEventListener('keyup', space, true); }
         talk.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         talk.addEventListener('pointerdown', function (e) { e.preventDefault(); try { talk.setPointerCapture(e.pointerId); } catch (x) { /* 抓不到指標也沒關係 */ } press(); });
         ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { talk.addEventListener(n, letGo); });
-        stopMic = drop;
-        body.appendChild(top); body.appendChild(status); body.appendChild(done); body.appendChild(talk); body.appendChild(heardEl);
-        useMic(mic); if (mic) QF.mic.ready();
-        if (q.redo) pickStep(); else teach();
+        stopMic = function () { drop(); unbind(); };
+        onLate = function () { over = true; if (step === 1 && !hold && !busy) { status.textContent = '⏰ 時間到了，還可以再按住念一次'; talkSeq([['時間到了，再念一次。', 'zh-TW']]); } };
+        body.appendChild(top); body.appendChild(status);
+        if (mic) { body.appendChild(talk); body.appendChild(loud); body.appendChild(heardEl); document.addEventListener('keydown', space, true); document.addEventListener('keyup', space, true); QF.mic.ready(); }
+        if (q.redo) { if (mic) yourTurn(true); else pickStep(); } else teach();      // 重考：答案卡剛剛已經帶念過，直接換他念
         onKey = function (e) {
           var k = '123'.indexOf(e.key);
-          if ((e.key === 'Enter' || e.key === ' ') && !mic) { if (step === 1) done.click(); e.preventDefault(); }
-          else if (step === 2 && e.key.length === 1 && k >= 0 && k < btns.length) { btns[k].click(); e.preventDefault(); }
+          if (step === 2 && e.key.length === 1 && k >= 0 && k < btns.length) { btns[k].click(); e.preventDefault(); }
         };
         reveal = function (ok) {
-          if (step < 2) { card.className = 'vcard echo' + (ok ? ' both' : ''); done.disabled = talk.disabled = true; return; }
+          if (step < 2) { card.className = 'vcard echo' + (ok ? ' both' : ''); talk.disabled = true; return; }
           btns.forEach(function (b, k) { if (QF.checkAnswer(q, q.options[k])) b.classList.add('ok'); else if (k === chosen) b.classList.add('no'); });
         };
       }
@@ -10474,6 +10512,7 @@ window.QF = {};
         lock: function () { locked = true; var ny = head.querySelector('.notyet'); if (ny) ny.disabled = true; if (q.say || q.read || q.echo) QF.hush(); if (stopMic) stopMic(); },
         // 時間到了：題目還開著，只提醒一下
         late: function () {
+          if (onLate) onLate();
           verdict.className = 'verdict late';
           verdict.textContent = kind === 'defend' ? '⏰ 時間到了，還是可以作答' : '⏰ 時間到了，還是可以作答（答對的攻擊力是最低的 ' + QF.DMG_MIN + ' 滴）';
         },
@@ -13369,15 +13408,16 @@ window.QF = {};
         }) });
     }
     // 有一邊選到還沒解鎖的特殊角色：只能看，不能開始
+    function asked(i) { var p = bank(i); return QF.micPlayer(p, p && p === tester ? lender() : null); }      // 這一邊實際出誰的題目（測試角色＝借的那一位）
     function lockedPick() { return sides.map(function (s) { return s.fighter; }).filter(QF.isLocked)[0]; }
     function start() {
       if (lockedPick()) return;
       if (!st.sets.some(QF.usable)) { msg = '題庫是空的，請先到「家長設定 → 題庫」新增題目。'; render(); return; }
       // 開打前問一次要不要開麥克風題目：要這個網址和瀏覽器能用麥克風、而且有英文單字可以念才問
       var canVoice = st.options.mic !== 'off' && QF.mic && !QF.mic.blocked() &&
-        [0, 1].some(function (i) { var p = bank(i); return p && QF.micUse(p); });
+        [0, 1].some(function (i) { var p = asked(i); return p && QF.micUse(p); });
       // 有設角色密碼的玩家：先輸入密碼才開打（剛輸入過、沒換角色、沒有待機太久就不用再輸）
-      QF.needPin([bank(0), bank(1)], function () { var echo = [0, 1].every(function (i) { var p = bank(i); return !p || QF.micUse(p) !== 'voice'; }), pick = echo && QF.echoMic(); if (!canVoice) go(false); else if (pick) go(pick === 'on'); else askMic(go, echo); });
+      QF.needPin([bank(0), bank(1)], function () { var echo = [0, 1].every(function (i) { var p = asked(i); return !p || QF.micUse(p) !== 'voice'; }), pick = echo && QF.echoMic(); if (!canVoice) go(false); else if (pick) go(pick === 'on'); else askMic(go, echo); });
     }
     function render() {
       if (QF.lockGear) QF.lockGear(QF.gearLocked(mode, st.options.cpu));   // 預覽的角色照這一場能不能帶武器類來畫
@@ -13408,7 +13448,7 @@ window.QF = {};
     no = h('button.btn', { text: echo ? '今天不用' : '這一場不用', onclick: function () { close(false); } });
     shade = h('div.shade', h('div.card.micask',
       h('h3', { text: echo ? '🎤 要開麥克風，跟著念英文嗎？' : '🎤 這一場要開「麥克風題目」嗎？' }),
-      h('div.dim', { text: echo ? '跟著念英文單字：電腦先念，孩子按住「🎤」跟著念，念完再放開。沒有開麥克風也可以玩，念完按按鈕就好。選「開麥克風」之後，這台裝置就不會再問。' : '英文口說題：還不熟的單字，電腦先念、你跟著念；熟了的單字就直接自己念——按住「🎤 按住說話」大聲念，念完再放開。兩個都念對就能出招。' }),
+      h('div.dim', { text: echo ? '跟著念英文單字：電腦先念，孩子按住「🎤」跟著念，念對了才算答對。沒有開麥克風的話，今天就不出這種題目，其他題目照常。選「開麥克風」之後，這台裝置就不會再問。' : '英文口說題：還不熟的單字，電腦先念、你跟著念；熟了的單字就直接自己念——按住「🎤 按住說話」大聲念，念完再放開。兩個都念對就能出招。' }),
       h('div.dim', { text: '聲音只交給瀏覽器的語音辨識轉成文字，遊戲不會錄音（另外只量音量大小，用來分辨是不是靠近麥克風念的）。旁邊太吵的時候建議先不要開。' }),
       h('div.menu', yes, no), note)); if (echo) QF.speakThen('要開麥克風，跟著念英文嗎？要的話，按粉紅色的按鈕。', 'zh-TW', true);
     document.querySelector('#app .screen').appendChild(shade);
@@ -14171,7 +14211,7 @@ window.QF = {};
     var lk = p.id + wk() + '|' + d + '|' + k, bless = blessOf(lk);      // 女王的祝福有幾層（0＝沒有）
     var foe = isBoss ? plan.boss : minion(p, plan, d, k), lend = lenderOf(p);
     QF.advWear = { fid: p.fighter, wear: look(p, got) };
-    QF.startBattle({ mode: 'cpu', cpu: 'normal', mic: false,
+    QF.startBattle({ mode: 'cpu', cpu: 'normal', mic: QF.echoAuto(QF.micPlayer(p, lend)),
       adv: {
         gear: G, gearIds: got.map(function (it) { return it.id; }), gearStep: A.gearStep, up: L.atk, lv: kind.lv, foePow: SA * Math.pow(A.bless.cut, bless), foeHp: SH, shield: A.bless.shield * bless,
         weak: kind.weak, king: isBoss, bg: sceneOf(d)[0],
@@ -14208,7 +14248,7 @@ window.QF = {};
     var A = QF.ADV, N = A.night, plan = planOf(p), got = pieces(p, plan), G = gearMul(got.length), L = QF.lvOf(p), lk = nightLoss(p), bless = blessOf(lk);
     var foe = plan.boss, lend = lenderOf(p), w = nightWear(), nk = nightKey(p), nd = wkDate();      // nk、nd：記在「開打那一週」——週日半夜開打、過了 12 點才打贏也算數
     QF.advWear = { fid: p.fighter, wear: look(p, got) };
-    QF.startBattle({ mode: 'cpu', cpu: 'normal', mic: false,
+    QF.startBattle({ mode: 'cpu', cpu: 'normal', mic: QF.echoAuto(QF.micPlayer(p, lend)),
       adv: {
         gear: G, gearIds: got.map(function (it) { return it.id; }), gearStep: A.gearStep, up: L.atk, lv: N.lv, foePow: A.atk[6] * N.atk * Math.pow(A.bless.cut, bless), foeHp: A.hp[6] * N.hp * QF.lvHp(L.atk),
         shield: A.bless.shield * bless, weak: N.weak, king: !!(QF.ART && QF.ART.kingGear && QF.ART.kingGear(foe)), bg: sceneOf(7)[0], night: true, foeWear: w,
