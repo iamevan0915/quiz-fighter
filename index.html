@@ -1658,7 +1658,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(94)';
+  QF.VERSION = '2026.12.28(95)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7596,6 +7596,253 @@ window.QF = {};
       { owner: 'tiger', set: set('g1a-sel-num', '全部選出來：算式、合起來、比大小、形狀', 'math', ['sel1sum', 'sel1pair', 'sel1big', 'sel1shape'], { speak: true }) },
       { owner: 'tiger', set: set('g1a-sel-life', '全部選出來：生活常識', 'life', ['sel1life'], { speak: true, timeLimit: 70 }) },
       { owner: 'capybara', set: set('k-sel', '大班：把一樣的都點出來（分類、顏色、數量、形狀）', 'life', ['selk'], { speak: true }) }
+    ];
+  });
+})(window.QF);
+
+</script><script>
+/* 看圖動腦的題型，第 95 版。
+     大班：  khalf 找另一半｜kmiss 少了哪一個｜kwalk 照著箭頭走｜ksee 翹翹板哪邊重｜ktall 最高、最矮、水最多｜kdice 骰子幾點｜kfloor 住在幾樓
+     一年級：dice1 兩個骰子｜heavy1 兩個翹翹板比輕重｜queue1 排隊一共幾個｜symb1 圖案算式｜blocks1 數積木｜solid1 像球、像罐子、像盒子
+     四年級：symb4 圖案算式（先乘後加減）｜logic4 看線索排順序
+   圖只用 mirror.js 白名單裡的標籤（沒有剪裁、漸層），連線對戰時對手那一台才看得到。 */
+(function (QF) {
+  'use strict';
+  var P = QF.pick, R = QF.rand, INK = '#15132e', OPS = QF.mathOps;
+  function mix(a) { return QF.shuffle(a.slice()); }      // QF.shuffle 會直接打亂傳進去的陣列，這裡一律先複製，後面才能放心用原本的順序
+  function svg(w, h, s) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>'; }
+  function emo(e, x, y, size) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="middle">' + e + '</text>'; }
+  function word(t, x, y, size, fill) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="800" text-anchor="middle" fill="' + (fill || INK) + '">' + t + '</text>'; }
+  function pic(e) { return svg(120, 120, emo(e, 60, 90, 84)); }
+  function rect(x, y, w, h, fill, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r == null ? 6 : r) + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="4"/>'; }
+  function poly(pts, fill) { return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'; }
+  function frame(w, h, s) { return svg(w, h, '<rect x="2" y="2" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="14" fill="#fffdf5" stroke="' + INK + '" stroke-width="4"/>' + s); }
+  function some(list, n, no) { return mix(list.filter(function (x) { return x !== no; })).slice(0, n); }
+  function arts(keys, f) { var o = {}; keys.forEach(function (k) { o[k] = f(k); }); return o; }
+
+  var PET = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '小兔子'], ['🐻', '小熊'], ['🐷', '小豬'], ['🐵', '小猴子'], ['🐸', '青蛙'], ['🐼', '熊貓'], ['🐤', '小雞'], ['🦊', '狐狸'], ['🐨', '無尾熊'], ['🐧', '企鵝']];
+  var FRUIT = ['🍎', '🍊', '🍌', '🍇', '🍓', '🍐', '🍑', '🍉', '🍋', '🥝'];
+
+  // ---------- 大班：找另一半 ----------
+  // 每一層＝[顏色, 右半邊的路徑]，x 從中線往右算；左半邊把 x 變號就是同一個圖
+  var HALF = {
+    '愛心': [['#ff6b6b', 'M0 38 C8 10 48 12 46 44 C44 72 16 90 0 106 Z']],
+    '星星': [['#ffd23f', 'M0 12 L12 44 L46 45 L19 66 L28 99 L0 80 Z']],
+    '房子': [['#ffe0b0', 'M0 54 L36 54 L36 106 L0 106 Z'], ['#ff6b6b', 'M0 14 L48 56 L0 56 Z'], ['#a0673a', 'M0 78 L12 78 L12 106 L0 106 Z']],
+    '大樹': [['#a0673a', 'M0 66 L10 66 L10 108 L0 108 Z'], ['#51b85f', 'M0 10 C30 8 52 32 42 56 C36 72 14 76 0 72 Z']],
+    '蝴蝶': [['#b58cff', 'M3 54 C14 12 52 8 48 38 C46 56 18 60 3 56 Z'], ['#ff9ec7', 'M3 58 C22 58 44 66 38 84 C30 102 8 88 3 66 Z'], ['#4a4458', 'M0 34 L5 40 L5 90 L0 98 Z']],
+    '雨傘': [['#8b8fa3', 'M0 56 L4 56 L4 106 L0 106 Z'], ['#4dabf7', 'M0 14 C30 14 50 36 50 62 C42 52 32 52 26 62 C20 52 8 52 0 62 Z']],
+    '蘋果': [['#a0673a', 'M0 16 L5 14 L5 38 L0 38 Z'], ['#ff5c5c', 'M0 36 C10 22 46 24 44 58 C42 92 18 108 0 98 Z']],
+    '聖誕樹': [['#a0673a', 'M0 92 L9 92 L9 110 L0 110 Z'], ['#2f9e58', 'M0 10 L24 40 L13 40 L34 68 L18 68 L46 96 L0 96 Z']],
+    '瓢蟲': [['#33304a', 'M0 14 C12 14 20 24 18 36 L0 36 Z'], ['#ff6b6b', 'M0 30 C28 30 44 48 44 70 C44 92 22 108 0 108 Z'], ['#33304a', 'M14 58 C14 50 28 50 28 58 C28 66 14 66 14 58 Z'], ['#33304a', 'M14 84 C14 77 26 77 26 84 C26 91 14 91 14 84 Z']],
+    '蘑菇': [['#fff3dc', 'M0 60 L16 60 C16 82 24 92 22 106 L0 106 Z'], ['#ff8a5c', 'M0 14 C32 14 50 38 48 62 L0 62 Z'], ['#ffffff', 'M16 40 C16 32 30 32 30 40 C30 48 16 48 16 40 Z']]
+  };
+  function half(name, side, cx) {      // side：1 右半邊、-1 左半邊
+    return HALF[name].map(function (l) {
+      var d = l[1].replace(/([A-Z ]?)(-?[\d.]+) (-?[\d.]+)/g, function (m, c, x, y) { return c + (cx + side * x) + ' ' + y; });
+      return '<path d="' + d + '" fill="' + l[0] + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>';
+    }).join('');
+  }
+  var MID = '<line x1="60" y1="6" x2="60" y2="114" stroke="#8b8fa3" stroke-width="3" stroke-dasharray="6 6"/>';
+  OPS.khalf = function () {
+    var ks = Object.keys(HALF), a = P(ks), no = a === '大樹' ? '聖誕樹' : a === '聖誕樹' ? '大樹' : '', o = mix([a].concat(some(ks.filter(function (k) { return k !== no; }), 2, a)));
+    return { type: 'choice', art: svg(120, 120, '<rect x="2" y="2" width="116" height="116" rx="14" fill="#fffdf5" stroke="' + INK + '" stroke-width="4"/>' + half(a, -1, 60) + MID + word('？', 88, 72, 34, '#8b8fa3')), prompt: '它的另一半是哪一個？', answer: a, options: o,
+      optionArt: arts(o, function (k) { return svg(120, 120, half(k, 1, 36)); }), label: a + '的另一半', how: '兩邊長得一樣，合起來就是' + a, say: '它的另一半，是哪一個？' };
+  };
+
+  // ---------- 大班：少了哪一個 ----------
+  var TOY = ['🍎', '🍌', '🐶', '🐱', '🚗', '⚽', '🌸', '⭐', '🎈', '🐟', '🧸', '🎁', '🍓', '🦋', '🚌', '☂️', '🐤', '🍩', '👟', '🔔'];
+  OPS.kmiss = function () {
+    var n = P([4, 4, 5]), t = mix(TOY).slice(0, n), gone = P(t), rest = mix(t.filter(function (x) { return x !== gone; })), hole = R(0, n - 1), s = '', i, x, o = mix([gone].concat(some(rest, 2)));
+    rest.splice(hole, 0, null);
+    for (i = 0; i < n; i++) { x = (i + 0.5) * 344 / n; s += emo(t[i], x, 62, 48) + (rest[i] ? emo(rest[i], x, 140, 48) : '<rect x="' + (x - 25) + '" y="95" width="50" height="54" rx="10" fill="#eceaf7" stroke="#8b8fa3" stroke-width="3" stroke-dasharray="7 6"/>' + word('？', x, 134, 32, '#8b8fa3')); }
+    s += '<line x1="16" y1="82" x2="328" y2="82" stroke="#d5d2e6" stroke-width="3"/>';
+    return { type: 'choice', art: frame(344, 164, s), artWide: true, prompt: '下面少了哪一個？', answer: gone, options: o, optionArt: arts(o, pic), label: '少了 ' + gone, how: '上面的一個一個看，下面找不到的就是少的', say: '上面有，下面沒有。下面少了哪一個？' };
+  };
+
+  // ---------- 大班：照著箭頭走 ----------
+  var DIR = { r: [1, 0, 0], d: [0, 1, 90], l: [-1, 0, 180], u: [0, -1, 270] }, DN = { r: '往右', l: '往左', u: '往上', d: '往下' };
+  function arrow(x, y, k) { return '<path transform="translate(' + x + ' ' + y + ') rotate(' + DIR[k][2] + ')" d="M-18 -7 L2 -7 L2 -18 L20 0 L2 18 L2 7 L-18 7 Z" fill="#ff9f1c" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'; }
+  OPS.kwalk = function () {
+    var W = 4, H = 3, C = 52, x, y, go, seen, n = P([2, 2, 3]), i, tries;
+    for (tries = 0; tries < 60; tries++) {      // 不走回頭路、不走出格子
+      x = R(0, W - 1); y = R(0, H - 1); go = []; seen = [x + ',' + y];
+      var cx = x, cy = y;
+      for (i = 0; i < n; i++) {
+        var can = Object.keys(DIR).filter(function (k) { var a = cx + DIR[k][0], b = cy + DIR[k][1]; return a >= 0 && b >= 0 && a < W && b < H && seen.indexOf(a + ',' + b) < 0; });
+        if (!can.length) break;
+        var k = P(can); cx += DIR[k][0]; cy += DIR[k][1]; go.push(k); seen.push(cx + ',' + cy);
+      }
+      if (go.length === n) break;
+    }
+    var free = [], a, b; for (a = 0; a < W; a++) for (b = 0; b < H; b++) if (seen.indexOf(a + ',' + b) < 0) free.push([a, b]);      // 路過的格子都是空的，才不會走到一半就看到別的答案
+    free = mix(free);
+    var it = mix(['🍎', '🍌', '🥕', '🎁', '🏠', '⭐', '⚽', '🌸', '🍓']).slice(0, 3), who = P(PET), at = [[cx, cy], free[0], free[1]], s = '', o;
+    for (a = 0; a < W; a++) for (b = 0; b < H; b++) s += '<rect x="' + (12 + a * C) + '" y="' + (10 + b * C) + '" width="' + C + '" height="' + C + '" fill="' + ((a + b) % 2 ? '#e9f7e6' : '#ffffff') + '" stroke="#8b8fa3" stroke-width="2"/>';
+    function put(e, p) { return emo(e, 12 + p[0] * C + C / 2, 10 + p[1] * C + 40, 38); }
+    s += put(who[0], [x, y]); at.forEach(function (p, j) { s += put(it[j], p); });
+    go.forEach(function (k, j) { s += arrow(262 + j * 50, 92, k); });
+    s += word('照著走', 262 + (n - 1) * 25, 52, 20, '#6b6785');
+    o = mix(it);
+    return { type: 'choice', art: frame(236 + n * 50 + 4, 176, s), artWide: true, prompt: who[1] + '照著箭頭走，會走到哪裡？', answer: it[0], options: o, optionArt: arts(o, pic), label: who[0] + ' ' + go.map(function (k) { return DN[k]; }).join('、') + ' → ' + it[0], how: '一個箭頭走一格：' + go.map(function (k) { return DN[k]; }).join('、'), say: who[1] + '照著箭頭走，會走到哪裡？' };
+  };
+
+  // ---------- 翹翹板 ----------
+  function seesaw(a, b, tilt, cx, y) {      // tilt：1 左邊重、-1 右邊重、0 一樣重
+    var d = tilt * 20;
+    return poly((cx) + ',' + (y + 52) + ' ' + (cx - 20) + ',' + (y + 88) + ' ' + (cx + 20) + ',' + (y + 88), '#ffc857') +
+      '<line x1="' + (cx - 82) + '" y1="' + (y + 50 + d) + '" x2="' + (cx + 82) + '" y2="' + (y + 50 - d) + '" stroke="' + INK + '" stroke-width="10" stroke-linecap="round"/>' +
+      '<line x1="' + (cx - 80) + '" y1="' + (y + 50 + d) + '" x2="' + (cx + 80) + '" y2="' + (y + 50 - d) + '" stroke="#7cc7ff" stroke-width="5" stroke-linecap="round"/>' +
+      emo(a, cx - 62, y + 38 + d * 0.76, 44) + emo(b, cx + 62, y + 38 - d * 0.76, 44);
+  }
+  OPS.ksee = function () {
+    var t = mix(['🍎', '🍊', '🍐', '🍋', '🍌', '🥕', '🥔', '🍅', '🌽', '🧸', '🎁', '📕']).slice(0, 2), same = Math.random() < 0.22, tilt = same ? 0 : P([1, -1]), light = Math.random() < 0.4, EQ = '一樣重';
+    var ans = same ? EQ : (tilt > 0) !== light ? t[0] : t[1], o = [t[0], EQ, t[1]], q = '哪一個比較' + (light ? '輕' : '重') + '？';
+    return { type: 'choice', art: frame(300, 124, seesaw(t[0], t[1], tilt, 150, 22)), artWide: true, prompt: q, answer: ans, options: o, optionArt: arts(o, function (k) { return k === EQ ? svg(120, 120, word('一樣重', 60, 72, 34)) : pic(k); }), label: same ? t.join(' 和 ') + ' 一樣重' : ans + ' 比較' + (light ? '輕' : '重'),
+      how: same ? '翹翹板平平的，就是一樣重' : '重的那一邊會往下，輕的那一邊會往上', say: '看翹翹板，' + q };
+  };
+  OPS.heavy1 = function () {
+    var t = mix(PET).slice(0, 3), flip1 = Math.random() < 0.5, flip2 = Math.random() < 0.5, light = Math.random() < 0.5, first = Math.random() < 0.5, o;      // t[0] 最重、t[2] 最輕
+    function one(a, b, flip, cx) { return flip ? seesaw(b[0], a[0], -1, cx, 26) : seesaw(a[0], b[0], 1, cx, 26); }
+    var s = one(t[0], t[1], flip1, first ? 102 : 306) + one(t[1], t[2], flip2, first ? 306 : 102) + '<line x1="204" y1="14" x2="204" y2="118" stroke="#d5d2e6" stroke-width="3"/>', ans = light ? t[2] : t[0];
+    o = mix(t);
+    return { type: 'choice', art: frame(408, 132, s), artWide: true, prompt: '看兩個翹翹板，誰最' + (light ? '輕' : '重') + '？', answer: ans[1], options: o.map(function (x) { return x[1]; }), optionArt: arts(o.map(function (x) { return x[1]; }), function (k) { return pic(t.filter(function (x) { return x[1] === k; })[0][0]); }),
+      label: '重到輕：' + t.map(function (x) { return x[0]; }).join(' '), how: t[0][1] + '比' + t[1][1] + '重，' + t[1][1] + '比' + t[2][1] + '重，所以最' + (light ? '輕' : '重') + '的是' + ans[1], say: '看兩個翹翹板，誰最' + (light ? '輕' : '重') + '？' };
+  };
+
+  // ---------- 大班：最高、最矮、水最多 ----------
+  function tree(h) { return svg(120, 120, '<line x1="8" y1="112" x2="112" y2="112" stroke="#a0673a" stroke-width="6" stroke-linecap="round"/>' + rect(53, 110 - h * 0.45, 14, h * 0.45, '#a0673a', 2) + '<ellipse cx="60" cy="' + (110 - h * 0.7) + '" rx="' + (12 + h * 0.2) + '" ry="' + h * 0.32 + '" fill="#51b85f" stroke="' + INK + '" stroke-width="4"/>'); }
+  function cup(h) { return svg(120, 120, '<rect x="32" y="' + (106 - h) + '" width="56" height="' + h + '" fill="#6cc6ff"/><path d="M28 16 L28 108 L92 108 L92 16" fill="none" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>'); }
+  function tower(n) { var s = '<line x1="8" y1="112" x2="112" y2="112" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>', C = ['#ff6b6b', '#ffd23f', '#4dabf7', '#51b85f', '#b58cff']; for (var i = 0; i < n; i++) s += rect(42, 90 - i * 19, 36, 19, C[i], 3); return svg(120, 120, s); }
+  var TALL = [['棵樹', '高', '矮', tree, [104, 74, 44], '樹'], ['杯水', '多', '少', cup, [80, 50, 20], '水'], ['疊積木', '高', '矮', tower, [5, 3, 2], '積木']];
+  OPS.ktall = function () {
+    var t = P(TALL), up = Math.random() < 0.55, K = ['最' + t[1], '中間', '最' + t[2]], o = mix(K), q = '哪一' + t[0] + '最' + (up ? t[1] : t[2]) + '？', m = arts(K, function (k) { return t[3](t[4][K.indexOf(k)]); });
+    return { type: 'choice', prompt: q, answer: up ? K[0] : K[2], options: o, optionArt: m, label: q.replace('哪一', '').replace('？', '') + '的', how: t[5] === '水' ? '看水面，越高就越多' : '看最上面，越上面就越高', say: q };
+  };
+
+  // ---------- 骰子 ----------
+  var DOT = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  function die(n, cx, cy, z) {      // z＝邊長的一半；n＝0 是蓋住的
+    return '<rect x="' + (cx - z) + '" y="' + (cy - z) + '" width="' + z * 2 + '" height="' + z * 2 + '" rx="' + z * 0.35 + '" fill="' + (n ? '#ffffff' : '#c9c4e6') + '" stroke="' + INK + '" stroke-width="4"/>' +
+      (n ? DOT[n].map(function (p) { return '<circle cx="' + (cx + p[0] * z * 0.52) + '" cy="' + (cy + p[1] * z * 0.52) + '" r="' + z * 0.17 + '" fill="' + (n === 1 ? '#e5484d' : INK) + '"/>'; }).join('') : word('？', cx, cy + z * 0.4, z * 1.1));
+  }
+  OPS.kdice = function () {
+    var n = R(1, 6), o = mix([n].concat(some([1, 2, 3, 4, 5, 6], 2, n))), q;
+    if (Math.random() < 0.6) { q = '哪一個骰子是 ' + n + ' 點？'; return { type: 'choice', prompt: q, answer: n + ' 點', options: o.map(function (x) { return x + ' 點'; }), optionArt: arts(o.map(function (x) { return x + ' 點'; }), function (k) { return svg(120, 120, die(parseInt(k, 10), 60, 60, 46)); }), label: '骰子 ' + n + ' 點', how: '一點一點數，數到 ' + n, say: q }; }
+    return { type: 'choice', art: svg(120, 120, die(n, 60, 60, 50)), prompt: '骰子上面有幾點？', answer: String(n), options: o.map(String), label: '骰子 ' + n + ' 點', how: '一點一點數，有 ' + n + ' 點', say: '骰子上面有幾點？' };
+  };
+  OPS.dice1 = function () {
+    var a = R(1, 6), b = R(1, Math.min(6, 10 - a)), t = a + b;
+    if (Math.random() < 0.5) return { prompt: '兩個骰子合起來是幾點？', answer: String(t), art: frame(300, 104, die(a, 88, 52, 38) + word('＋', 150, 64, 34) + die(b, 212, 52, 38)), artWide: true, label: '骰子 ' + a + ' 點和 ' + b + ' 點，合起來 ' + t + ' 點', how: a + '＋' + b + '＝' + t, say: '兩個骰子，合起來是幾點？' };
+    var hid = Math.random() < 0.5;
+    return { prompt: '兩個骰子合起來是 ' + t + ' 點，蓋住的是幾點？', answer: String(b), art: frame(300, 104, die(hid ? 0 : a, 88, 52, 38) + word('＋', 150, 64, 34) + die(hid ? a : 0, 212, 52, 38)), artWide: true, label: a + ' 和 ' + b + ' 合起來是 ' + t, how: t + '－' + a + '＝' + b, say: '兩個骰子合起來是 ' + t + ' 點，蓋住的是幾點？' };
+  };
+
+  // ---------- 大班：住在幾樓 ----------
+  OPS.kfloor = function () {
+    var t = mix(PET).slice(0, 4), n = R(1, 4), s = poly('46,32 165,6 284,32', '#ff6b6b'), i, y, o, q, w = t[n - 1];
+    for (i = 0; i < 4; i++) { y = 134 - i * 34; s += rect(60, y, 210, 34, i % 2 ? '#dff1ff' : '#fff3c9', 2) + word(i + 1, 92, y + 25, 24, '#6b6785') + emo(t[i][0], 178, y + 27, 28); }
+    if (Math.random() < 0.5) {
+      o = mix([w].concat(some(t, 2, w))); q = '誰住在 ' + n + ' 樓？';
+      return { type: 'choice', art: frame(330, 178, s), artWide: true, prompt: q, answer: w[1], options: o.map(function (x) { return x[1]; }), optionArt: arts(o.map(function (x) { return x[1]; }), function (k) { return pic(t.filter(function (x) { return x[1] === k; })[0][0]); }), label: w[1] + '住在 ' + n + ' 樓', how: '從最下面往上數：1 樓、2 樓、3 樓、4 樓', say: q };
+    }
+    q = w[1] + '住在幾樓？';
+    return { type: 'choice', art: frame(330, 178, s), artWide: true, prompt: q, answer: n + ' 樓', options: mix([n].concat(some([1, 2, 3, 4], 2, n))).map(function (x) { return x + ' 樓'; }), label: w[1] + '住在 ' + n + ' 樓', how: '從最下面往上數：1 樓、2 樓、3 樓、4 樓', say: q };
+  };
+
+  // ---------- 一年級：排隊 ----------
+  OPS.queue1 = function () {
+    var w = P(PET), a = R(1, 5), b = R(1, Math.min(4, 9 - a)), t = a + 1 + b, k = R(0, 2), s, i, q;
+    if (k === 2) {      // 圖裡數得到：從後面數第幾
+      var other = P(PET.filter(function (x) { return x !== w; })); s = word('前面', 30, 40, 18, '#6b6785') + word('後面', 34 + (t + 1) * 40, 40, 18, '#6b6785');
+      for (i = 0; i < t; i++) s += emo(i === a ? w[0] : other[0], 66 + i * 40, 82, 34);
+      q = '從後面數過來，' + w[1] + '排第幾個？';
+      return { prompt: q, answer: String(b + 1), art: frame(68 + (t + 1) * 40, 108, s), artWide: true, label: '從前面數第 ' + (a + 1) + '，從後面數第 ' + (b + 1), how: '後面有 ' + b + ' 隻，' + w[1] + '自己也要數：' + b + '＋1＝' + (b + 1), say: q };
+    }
+    function box(x, n) { return rect(x, 42, 92, 48, '#e6f4ff') + word(n + ' 隻', x + 46, 75, 26); }
+    s = word('前面', 62, 32, 18, '#6b6785') + word('後面', 258, 32, 18, '#6b6785') + (k ? word('第 ' + (a + 1), 62, 75, 26) : box(16, a)) + emo(w[0], 160, 84, 50) + box(212, b);
+    if (k) s = word('從前面數', 62, 44, 18, '#6b6785') + word('第 ' + (a + 1), 62, 78, 30) + word('後面', 258, 32, 18, '#6b6785') + emo(w[0], 160, 84, 50) + box(212, b);
+    q = k ? w[1] + '排第 ' + (a + 1) + '，後面還有 ' + b + ' 隻。一共有幾隻？' : '前面有 ' + a + ' 隻，後面有 ' + b + ' 隻。連' + w[1] + '一共有幾隻？';
+    return { prompt: q, answer: String(t), art: frame(320, 108, s), artWide: true, label: q.replace('幾隻？', t + ' 隻'), how: k ? '排第 ' + (a + 1) + '，就是前面連自己有 ' + (a + 1) + ' 隻：' + (a + 1) + '＋' + b + '＝' + t : '別忘了' + w[1] + '自己：' + a + '＋1＋' + b + '＝' + t, say: q };
+  };
+
+  // ---------- 圖案算式 ----------
+  function lines(list, w) { return frame(w, 16 + list.length * 34, list.map(function (t, i) { return '<text x="' + w / 2 + '" y="' + (36 + i * 34) + '" font-size="27" font-weight="800" text-anchor="middle" fill="' + (i === list.length - 1 ? '#d6336c' : INK) + '">' + t + '</text>'; }).join('')); }
+  OPS.symb1 = function () {
+    var f = mix(FRUIT), A = f[0], B = f[1], a = R(1, 5), b = R(1, Math.min(6, 10 - a)), k = Math.random(), L, ans, how;
+    if (k < 0.45) { L = [A + '＋' + A + '＝' + a * 2, A + '＋' + B + '＝' + (a + b), B + '＝？']; ans = b; how = A + ' 是 ' + a + '（' + a + '＋' + a + '＝' + a * 2 + '），' + (a + b) + '－' + a + '＝' + b; }
+    else if (k < 0.75) { L = [A + '＝' + a, B + '－' + A + '＝' + b, B + '＝？']; ans = a + b; how = '拿走 ' + a + ' 剩 ' + b + '，本來是 ' + a + '＋' + b + '＝' + (a + b); }
+    else { L = [A + '＝' + a, A + '＋' + B + '＝' + (a + b), B + '＝？']; ans = b; how = (a + b) + '－' + a + '＝' + b; }
+    return { prompt: B + ' 是多少？（一樣的圖是一樣的數）', answer: String(ans), art: lines(L, 330), artWide: true, label: L.slice(0, 2).join('，') + '，' + B + '＝' + ans, how: how, say: '一樣的圖，代表一樣的數。問號是多少？' };
+  };
+  OPS.symb4 = function () {
+    var f = mix(FRUIT), A = f[0], B = f[1], C = f[2], a = R(2, 9), b = R(2, 9), c, L, ans, how, e;
+    while (b === a) b = R(2, 9);
+    c = b + R(1, 9);
+    L = [A + '＋' + A + '＋' + A + '＝' + a * 3, B + '×' + A + '＝' + a * b, C + '－' + B + '＝' + (c - b)];
+    e = P(['add', 'sub', 'par']);
+    if (e === 'sub' && c <= b * a) e = 'rsub';
+    if (e === 'add') { L.push(C + '＋' + A + '×' + B + '＝？'); ans = c + a * b; how = '先乘再加：' + c + '＋' + a + '×' + b + '＝' + c + '＋' + a * b + '＝' + ans; }
+    else if (e === 'sub') { L.push(C + '－' + A + '×' + B + '＝？'); ans = c - a * b; how = '先乘再減：' + c + '－' + a + '×' + b + '＝' + c + '－' + a * b + '＝' + ans; }
+    else if (e === 'rsub') { L.push(A + '×' + B + '－' + A + '＝？'); ans = a * b - a; how = '先乘再減：' + a + '×' + b + '－' + a + '＝' + a * b + '－' + a + '＝' + ans; }
+    else { L.push('（' + C + '＋' + A + '）×' + B + '＝？'); ans = (c + a) * b; how = '先算括號：（' + c + '＋' + a + '）×' + b + '＝' + (c + a) + '×' + b + '＝' + ans; }
+    return { prompt: '「？」是多少？（一樣的圖是一樣的數）', answer: String(ans), art: lines(L, 330), artWide: true, label: L[3].replace('？', ans), how: A + '＝' + a + '，' + B + '＝' + b + '，' + C + '＝' + c + '。' + how };
+  };
+
+  // ---------- 一年級：數積木、像球像罐子像盒子 ----------
+  function cube(x, y, z, c) { var k = z * 0.35; return poly(x + ',' + y + ' ' + (x + k) + ',' + (y - k) + ' ' + (x + z + k) + ',' + (y - k) + ' ' + (x + z) + ',' + y, c[1]) + poly((x + z) + ',' + y + ' ' + (x + z + k) + ',' + (y - k) + ' ' + (x + z + k) + ',' + (y + z - k) + ' ' + (x + z) + ',' + (y + z), c[2]) + poly(x + ',' + y + ' ' + (x + z) + ',' + y + ' ' + (x + z) + ',' + (y + z) + ' ' + x + ',' + (y + z), c[0]); }
+  OPS.blocks1 = function () {
+    var n = R(3, 5), h, t, i, j, s, C = P([['#ffd23f', '#ffe68a', '#d9a800'], ['#7cc7ff', '#b9e2ff', '#4596d1'], ['#8ce0a0', '#c1f0cb', '#53b36b'], ['#ffa8a8', '#ffd0d0', '#e07070']]);
+    do { h = []; t = 0; for (i = 0; i < n; i++) { j = R(1, 3); h.push(j); t += j; } } while (t < 4 || t > 10 || Math.max.apply(null, h) === Math.min.apply(null, h));
+    s = ''; for (i = 0; i < n; i++) for (j = 0; j < h[i]; j++) s += cube(159 - n * 18 + i * 36, 104 - j * 36, 36, C);
+    // 由左到右、由下到上畫：右邊那一欄會蓋住左邊那一欄的側面，和真的積木一樣
+    return { prompt: '一共有幾個積木？', answer: String(t), art: frame(330, 154, s), artWide: true, label: '積木 ' + h.join('＋') + '＝' + t + ' 個', how: '一排一排數：' + h.join('＋') + '＝' + t, say: '一共有幾個積木？' };
+  };
+  var SOLID = { '球': ['🏀', '⚽', '🏐', '🎱', '⚾'], '罐子': ['🥫', '🥁', '🔋', '🧻', '🛢️'], '盒子': ['📦', '🎁', '🧊', '📕'] };
+  function solid(k) {
+    if (k === '球') return svg(120, 120, '<circle cx="60" cy="60" r="46" fill="#7cc7ff" stroke="' + INK + '" stroke-width="4"/><ellipse cx="60" cy="60" rx="46" ry="14" fill="none" stroke="#4596d1" stroke-width="3" stroke-dasharray="6 5"/><ellipse cx="44" cy="38" rx="11" ry="7" fill="#e3f4ff"/>');
+    if (k === '罐子') return svg(120, 120, '<path d="M26 26 L26 94 C26 112 94 112 94 94 L94 26 Z" fill="#ffd23f" stroke="' + INK + '" stroke-width="4"/><ellipse cx="60" cy="26" rx="34" ry="13" fill="#ffe68a" stroke="' + INK + '" stroke-width="4"/>');
+    return svg(120, 120, cube(16, 46, 58, ['#8ce0a0', '#c1f0cb', '#53b36b']));
+  }
+  OPS.solid1 = function () {
+    var ks = Object.keys(SOLID), a = P(ks), k = R(0, 2), o, e, q, why = { '球': '每一面都是圓圓的，會往各個方向滾', '罐子': '上下是平平的圓形，旁邊是彎的', '盒子': '每一面都是平平的，不會滾' }[a];
+    if (k === 0) {
+      e = P(SOLID[a]); o = mix([e].concat(ks.filter(function (x) { return x !== a; }).map(function (x) { return P(SOLID[x]); }))); q = '哪一個東西的形狀和它一樣？';
+      return { type: 'choice', art: solid(a), prompt: q, answer: e, options: o, optionArt: arts(o, pic), label: e + ' 像' + a, how: a + '的形狀：' + why, say: q };
+    }
+    if (k === 1) {
+      e = P(SOLID[a]); q = '它的形狀像哪一個？'; o = mix(ks);
+      return { type: 'choice', art: pic(e), prompt: q, answer: a, options: o, optionArt: arts(o, solid), label: e + ' 像' + a, how: a + '的形狀：' + why, say: q };
+    }
+    q = { '球': '哪一個怎麼放都會滾？', '罐子': '哪一個躺著會滾，站著不會滾？', '盒子': '哪一個怎麼放都不會滾？' }[a]; o = mix(ks);
+    return { type: 'choice', prompt: q, answer: a, options: o, optionArt: arts(o, solid), label: q.replace('哪一個', '').replace('？', '') + '：' + a, how: a + '的形狀：' + why, say: q };
+  };
+
+  // ---------- 四年級：看線索排順序 ----------
+  var WHO = ['小安', '小樂', '小晴', '小宇', '小米', '小光', '小芸', '小傑'], CMP = [['高', '矮'], ['重', '輕'], ['跑得快', '跑得慢'], ['早到', '晚到'], ['分數高', '分數低']];
+  OPS.logic4 = function () {
+    var n = 4, w = mix(WHO).slice(0, n), c = P(CMP), clue = [], i, k = P([0, 0, 3, 3, 1, 2]), top = c[0], low = c[1], ask, ans = w[k];
+    function say(a, b, x) { return x.slice(0, 2) === '分數' ? a + '的分數比' + b + x.slice(2) : a + '比' + b + x; }
+    for (i = 0; i < n - 1; i++) clue.push(Math.random() < 0.5 ? say(w[i], w[i + 1], top) : say(w[i + 1], w[i], low));
+    clue = mix(clue);
+    function most(x) { return x === '早到' ? '最早到' : x === '晚到' ? '最晚到' : x.length > 1 ? (x.slice(0, 2) === '分數' ? '分數最' + x.slice(2) : x.slice(0, 2) + '最' + x.slice(2)) : '最' + x; }
+    ask = k === 0 ? '誰' + most(top) + '？' : k === 3 ? '誰' + most(low) + '？' : '從「' + most(top) + '」開始，誰是第' + ['一', '二', '三'][k] + '個？';
+    return { type: 'choice', prompt: clue.join('，') + '。' + ask, answer: ans, options: mix(w), label: '從「' + most(top) + '」開始排：' + w.join('、'), how: '把兩個人的線索接起來：' + w.join(' → ') + '（從「' + most(top) + '」排到「' + most(low) + '」）' };
+  };
+
+  // ---------- 題組登記 ----------
+  function set(id, name, subject, ops, more) {
+    var s = { id: id, name: name, subject: subject, kind: 'gen', level: 'practice', timeLimit: 45, gen: { ops: ops, max: 10, tmin: 2, tmax: 9 }, items: [] };
+    Object.keys(more || {}).forEach(function (k) { s[k] = more[k]; }); return s;
+  }
+  (QF.morePacks = QF.morePacks || []).push(function () {
+    return [
+      { owner: 'capybara', set: set('k-look', '大班：找另一半、少了哪一個、照箭頭走', 'life', ['khalf', 'kmiss', 'kwalk'], { speak: true }) },
+      { owner: 'capybara', set: set('k-cmp', '大班：比輕重、比高矮、比多少（看圖）', 'math', ['ksee', 'ktall'], { speak: true }) },
+      { owner: 'capybara', set: set('k-dice', '大班：骰子幾點、住在幾樓', 'math', ['kdice', 'kfloor'], { speak: true }) },
+      { owner: 'tiger', set: set('g1a-look', '一上數學：看圖動腦（骰子、翹翹板、排隊、圖案算式）', 'math', ['dice1', 'heavy1', 'queue1', 'symb1'], { speak: true, timeLimit: 60 }) },
+      { owner: 'tiger', set: set('g1a-solid', '一上數學：數積木、像球像罐子像盒子', 'math', ['blocks1', 'solid1'], { speak: true }) },
+      { owner: 'deer', set: set('g4a-puzzle', '四年級動動腦：圖案算式、看線索排順序', 'math', ['symb4', 'logic4'], { timeLimit: 90 }) }
     ];
   });
 })(window.QF);
@@ -17379,7 +17626,7 @@ window.QF = {};
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
     ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'], ['kodd', '分分看（哪一個不是同一類）'], ['kfill', '放滿盒子（5 和 10）'], ['knth', '第幾個'],
-    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'],
+    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
 
