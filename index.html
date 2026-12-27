@@ -1178,6 +1178,107 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .setup .col .lab span { white-space: nowrap; }
 .setup .col select { min-width: 0; max-width: 100%; }
 
+/* ---------- 家庭帳號版（js\home.js）：登入、新增孩子、家長設定 ---------- */
+.homecard .lab { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; font-size: 14px; }
+.homecard input.passin { font-size: 21px; }
+input.famcode { letter-spacing: .12em; text-transform: uppercase; }
+input.famcode::placeholder, .homecard input.passin::placeholder, .homeleft input.passin::placeholder { letter-spacing: 0; font-weight: 700; font-size: 16px; color: #8d88b8; }
+.homecard .homenote { border-top: 2px dashed rgba(255, 255, 255, .18); padding-top: 10px; }
+.homegate input.passin { font-size: 20px; }
+.homeadd { justify-content: flex-start; }
+.homecols { display: flex; align-items: stretch; justify-content: center; gap: 16px; width: 100%; max-width: 1000px; }
+.homecols > .card { flex: 1; min-width: 0; align-items: center; text-align: center; }
+.homecols b { font-size: 17px; }
+.homeleft input.passin { max-width: 340px; font-size: 21px; }
+input.homepin { letter-spacing: .3em; }
+.homeshow { height: clamp(110px, 20vh, 170px); aspect-ratio: 240 / 290; display: grid; place-items: center; }
+.homeshow > span { font-size: 72px; font-weight: 900; color: rgba(255, 255, 255, .18); }
+.homeshow .fsvg { transform: scale(var(--sc, 1)); transform-origin: 50% 100%; }
+/* 選本命角色時的三種型態（人形／動物變身／王者），一個接一個跳出來 */
+.formbox { width: 100%; }
+.forms3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 460px; margin: 0 auto; }
+.form1 { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; padding: 14px 4px 8px; border-radius: 14px; border: 3px solid var(--ol); background: linear-gradient(transparent 58%, rgba(16, 11, 44, .86) 80%), radial-gradient(circle at 50% 58%, var(--pc, rgba(255, 255, 255, .18)), rgba(0, 0, 0, .28) 74%); animation: form1 .34s ease-out both; }
+.form1.f2 { animation-delay: .14s; }
+.form1.f3 { animation-delay: .28s; }
+.form1 .homeshow { height: auto; width: min(100%, 132px); }
+.form1 b { font-size: 15px; line-height: 1.25; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+.form1 small { font-size: 13px; font-weight: 700; opacity: .9; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.formbtns { display: flex; gap: 10px; justify-content: center; }
+@keyframes form1 { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+.homegrid { max-width: 440px; }
+.homegrid .fcard { opacity: .85; }
+.homegrid .fcard.on { opacity: 1; }
+.homegrid .fcard.taken { opacity: .22; cursor: not-allowed; }
+.takenby { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); max-width: 124%; box-sizing: border-box; padding: 1px clamp(3px, .9vw, 8px); border-radius: 999px; background: #1c1a44; border: 2px solid var(--ol); color: #fff; font-style: normal; font-size: clamp(11px, 1.7vw, 13px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+/* 題目程度：一到六年級，還沒有題庫的按鈕多一行小字 */
+.gradepick .btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 104px; }
+.gradepick .btn small { font-size: 12px; font-weight: 800; opacity: .8; }
+.gradelend { color: var(--yellow); font-weight: 800; font-size: 15px; }
+.gradelend:empty { display: none; }
+.gradetell { width: 100%; max-width: 460px; margin: 0 auto; padding: 10px 14px; box-sizing: border-box; border-radius: 12px; background: var(--panel2); text-align: left; }
+.gradetell p { margin: 0; font-size: 15px; line-height: 1.6; }
+.gradetell p + p { margin-top: 6px; }
+.pinask.homepick { width: min(480px, 94vw); max-height: 94vh; overflow: auto; }
+.homesets { width: 100%; }
+.homesets summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 6px 0; }
+.homesets details { margin: 8px 0 0 12px; }
+.homepass { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 380px; width: 100%; }
+.homepass input.passin { font-size: 17px; text-align: left; }
+.bankup h3 { font-size: 18px; }
+textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
+.upthumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.upthumbs:empty { display: none; }
+.upthumb { position: relative; }
+.upthumb img { height: 120px; max-width: 200px; object-fit: cover; border-radius: 10px; border: 3px solid var(--ol); display: block; }
+.upthumb .btn { position: absolute; top: 4px; right: 4px; padding: 2px 9px; }
+.uptell p { font-size: 18px; line-height: 1.7; margin: 6px 0 10px; text-align: left; }
+.upedit:empty { display: none; }
+.upedit { padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--pink); }
+.uplist { display: flex; flex-direction: column; gap: 8px; }
+.uprow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; background: var(--panel2); font-size: 15px; }@media (max-width: 760px) { .homecols { flex-direction: column; } }
+
+/* 第 87 版：題組勾選區（js\setpick.js）照年級、科目排 */
+.setpick { display: flex; flex-direction: column; gap: 10px; }
+.setgrade { font-weight: 900; color: var(--gold, #ffd54a); margin-top: 4px; }
+.setgrade.dimmer { color: var(--dim); font-size: 14px; margin-top: 8px; }
+.setsub { border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 8px 12px 10px; }
+.sethead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.sethead .btn.xs { font-size: 12px; padding: 2px 10px; min-height: 0; border-radius: 8px; box-shadow: none; }
+.setn { font-size: 13px; color: var(--dim); font-weight: 700; }
+.setn.on { color: #ffd54a; }
+.setgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 4px 18px; }
+.setitem { display: flex; align-items: center; gap: 9px; padding: 5px 4px; border-radius: 8px; font-size: 15px; font-weight: 700; line-height: 1.35; cursor: pointer; }
+.setitem:hover { background: rgba(255,255,255,.07); }
+.setitem input { flex: none; width: 21px; height: 21px; margin: 0; }
+.setitem i { flex: none; margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; color: var(--dim); border: 1px solid rgba(255,255,255,.2); border-radius: 99px; padding: 1px 8px; }
+.setfold { border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 0 12px; }
+.setfold summary { cursor: pointer; font-weight: 800; padding: 11px 0; }
+.setfold summary .setn { margin-left: 12px; }
+.setfold[open] { padding-bottom: 12px; }
+.setfold .setsub { margin-top: 8px; }
+.setbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.setbar .btn.on { background: #ffd54a; color: #2a1c00; }
+/* 第 87 版：好友（js\friends.js） */
+.palrow { box-sizing: border-box; max-width: min(760px, 100%); background: rgba(33, 31, 74, .82); border: 2px solid rgba(255,255,255,.14); border-radius: 18px; padding: 6px 14px; display: flex; align-items: center; gap: 18px; }
+.palme { flex: none; max-width: 40%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.palfaces { min-width: 0; display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 4px; }
+.palwho { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.palface { position: relative; flex: none; width: 74px; display: flex; flex-direction: column; align-items: center; gap: 1px; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; }
+.palface .portrait { width: 56px; height: 56px; }
+.palface span { font-size: 13px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palface small { font-size: 11px; color: var(--dim); font-weight: 700; }
+.palface .dot { position: absolute; left: 50px; top: 42px; width: 15px; height: 15px; border-radius: 50%; border: 3px solid var(--ol); background: #8d88b8; }
+.palface.s1 .dot { background: #4be07a; }
+.palface.s1 small { color: #7df0a0; }
+.palface.s2 .dot { background: #ffb648; }
+.palface.s0 .portrait { filter: grayscale(1); opacity: .5; }
+.duelwho { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 20px; }
+.duelwho .portrait { width: 76px; height: 76px; }
+.palfam { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.12); }
+.palkids { display: flex; flex-wrap: wrap; gap: 12px; flex: 1 1 240px; }
+.palkid { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.palkid .portrait { width: 44px; height: 44px; }
+.palcode { font-size: 34px; font-weight: 900; letter-spacing: .12em; color: #ffd54a; }
 </style>
 </head>
 <body>
@@ -1214,7 +1315,7 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '69', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '75', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1261,7 +1362,33 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   // 第 63 版 訪客網址（家長 2026-12-27：「幫我創造一個訪客網址(不能進入"家長設定")，不能影響到我的主控權，不能動到一家四口的主要設置。」）：
   //   網址後面加 ?guest=1 就是訪客版：不讀也不寫這台裝置記的同步網址（所以連不到家裡那份雲端紀錄）、不收 #sync 連結、
   //   存檔用另一格（core.js 的 qf_guest_v1），沒有家長設定、沒有測試角色和 GM 設置。訪客玩的紀錄只留在訪客自己的裝置
-  if (/[?&]guest(=|&|$)/.test(location.search || '')) {
+  // 家庭帳號版（?home=1，js\home.js）：給其他家庭用的，後端是另外一份試算表，和自己家的那一份完全分開。
+  //   家長拿到的網址是 ?home=1#sync=<家庭帳號版的後端網址>：記在自己的一格（qf_home_api_v1），# 後面那一段留在網址列上，
+  //   這樣加到主畫面（iPad 的主畫面圖示有自己的存檔）或存成書籤都還打得開。
+  //   安全：後端網址的指紋要和打包時寫進來的一樣才收，免得有人拿假的連結騙家長輸入密碼。
+  var isGuest = /[?&]guest(=|&|$)/.test(location.search || '');
+  function mark53(s) {      // cyrb53：把網址打散成 53 位元的指紋（build.ps1 有同一個算法）
+    var a = 0xdeadbeef, b = 0x41c6ce57, i, c;
+    for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return String(4294967296 * (2097151 & b) + (a >>> 0));
+  }
+  if (!isGuest && /[?&]home(=|&|$)/.test(location.search || '')) {
+    var HK = 'qf_home_api_v1', FP = '753475314003301', hm = /[#&]sync=([^&]+)/.exec(location.hash || ''), url = hm && pick(hm[1]), fam = '';
+    var okUrl = function (u) { return !!u && (!/^\d+$/.test(FP) || mark53(u) === FP); };
+    if (!okUrl(url)) url = null;
+    try { if (url) localStorage.setItem(HK, url); else url = pick(localStorage.getItem(HK)); if (!okUrl(url)) url = null; fam = localStorage.getItem('qf_home_fam') || ''; } catch (e) { /* 不能存檔的瀏覽器：每次都用完整的網址開 */ }
+    if (!(/[#&]join=/.test(location.hash || '') && !(url && fam))) {
+      window.QF_HOME = true;
+      if (url) window.QF_API_URL = url;
+      window.QF_SITE = { home: true, linked: !!url, clash: false, offline: OFF, link: function () { return false; }, unlink: function () {} };
+      if (!url) window.addEventListener('hashchange', function () { location.reload(); });      // 這一頁開著的時候才點完整的網址：網頁不會自己重新載入
+      return;
+    }
+    isGuest = window.QF_GUEST_ANY = true;      // 用對戰的邀請連結進來、這台又沒有登入家庭帳號：當成訪客
+  }
+  if (isGuest) {
     window.QF_GUEST = true;
     window.QF_SITE = { linked: false, guest: true, clash: false, offline: OFF, link: function () { return false; }, unlink: function () {} };
     return;
@@ -1355,7 +1482,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(86)';
+  QF.VERSION = '2026.12.28(87)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -1396,7 +1523,10 @@ window.QF = {};
   };
 
   // ---------- 存檔（存在這台裝置的瀏覽器裡） ----------
-  var KEY = window.QF_GUEST ? 'qf_guest_v1' : 'qf_save_v1';      // 訪客版（網址帶 ?guest=1，見 site-boot.js）存在另一格，同一台裝置上也不會動到家裡的存檔
+  // 家庭帳號版（window.QF_HOME，js\home.js）：每一家的存檔各放一格，同一台裝置換帳號也不會混在一起
+  QF.homeFam = '';
+  if (window.QF_HOME) { try { QF.homeFam = localStorage.getItem('qf_home_fam') || ''; } catch (e) { /* 存不了就每次重新登入 */ } }
+  var KEY = window.QF_HOME ? 'qf_home_v1:' + QF.homeFam : window.QF_GUEST ? 'qf_guest_v1' : 'qf_save_v1';      // 訪客版（網址帶 ?guest=1，見 site-boot.js）存在另一格，同一台裝置上也不會動到家裡的存檔
   QF.load = function () {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
@@ -2996,6 +3126,8 @@ window.QF = {};
       line = line.trim();
       if (!line || line.charAt(0) === '#') return;
       var c = line.split(/\s*[|｜\t]\s*/).map(function (x) { return x.trim(); });
+      // 第 87 版：單字表直接貼「book 書」「1. book：書」也看得懂（沒有用 | 分開、英文後面接中文的時候）
+      if (kind === 'spell' && c.length === 1) { var w = /^(?:\d+\s*[.、)）]\s*)?([A-Za-z][A-Za-z '\-.]*?)\s*[:：,，、=＝\-–—(（]?\s*([^\x00-\x7f].*?)[)）]?$/.exec(line); if (w) c = [w[1].trim(), w[2].trim()]; }
       if (kind === 'spell') {
         if (!/[A-Za-z]/.test(c[0])) { bad.push(n + 1); return; }   // 沒有英文字母就沒有格子可以挖
         var it = { answer: c[0], hint: c[1] || '' };
@@ -4062,7 +4194,7 @@ window.QF = {};
   QF.micUse = function (player) { return QF.voiceSets(player).length ? 'voice' : QF.playerSets(player).some(function (s) { return s.echo; }) ? 'echo' : ''; };
   // 大班「跟著念」要不要開麥克風：她看不懂詢問視窗，每一場都問太吵 → 這台裝置選一次就記住。選「開」＝之後直接開；選「不用」或開不成功＝今天不再問，明天再問一次
   //   第 80 版起沒有麥克風就不出「跟著念」，所以以前選過的「今天不用」作廢、重新問一次（以前選「開」的照舊有效）
-  var EKEY = window.QF_GUEST ? 'qf-echo-mic-guest' : 'qf-echo-mic';
+  var EKEY = window.QF_HOME ? 'qf-echo-mic-home' : window.QF_GUEST ? 'qf-echo-mic-guest' : 'qf-echo-mic';
   QF.echoMic = function (v) {
     try {
       if (v) { localStorage.setItem(EKEY, v === 'on' ? 'on' : 'no ' + QF.dayKey()); return v; }
@@ -4077,7 +4209,8 @@ window.QF = {};
   QF.VOICE_RATE = 0.3;      // 開了麥克風題目之後，大約每三題有一題是口說題
   QF.VOICE_SEC = 12;        // 每個單字給幾秒念（還會再乘上玩家的「作答時間」倍數）。按住說話、放開判定，一次大約 2～3 秒，12 秒可以試三四次
   function buildVoice(set, st, player) {
-    var pool = openItems(set, st), words = [], ago = agoOf(player);
+    var pool = openItems(set, st), words = [], ago = agoOf(player), free = pool.filter(function (x) { return !banned(set, x); });
+    if (free.length >= 2) pool = free;
     while (words.length < 2 && pool.length) {
       var it = weighted(pool, function (x) { var r = st[voiceKey(set, x)]; return (!r ? 2.5 : r.r >= 3 && !r.w ? 0.4 : 1 + 3 * r.w / (r.r + r.w)) * coolOf(ago, itemTags(set, x), 1); });   // 沒念過、常念錯的優先；都念對的少出，剛出過的先不出
       pool.splice(pool.indexOf(it), 1);
@@ -4335,7 +4468,7 @@ window.QF = {};
       q.prompt = item.prompt; q.key = itemKey(set, item);
       if (set.speak) q.say = item.say || item.prompt;   // 還不太認得國字的孩子：出題時把題目念出來
       if (set.quiet) q.quiet = true;                    // 認字題：只念題目、不念選項（念了等於報答案）
-      q.answers = String(item.answer).split('/').map(function (a) { return a.trim(); }).filter(Boolean);
+      q.answers = set.up && set.kind === 'choice' ? [String(item.answer)] : String(item.answer).split('/').map(function (a) { return a.trim(); }).filter(Boolean);      // up＝家長送件做出來的題組：選擇題的答案可以有斜線（分數）
       if (set.kind === 'choice') {
         // 沒有自己寫錯誤選項的話，從同題組其他題的答案裡借
         var pool = item.choices && item.choices.length ? item.choices.slice()
@@ -4436,7 +4569,7 @@ window.QF = {};
     return r.w / n <= 0.15 && r.ms / n <= limit * 0.5 ? Math.min(3, r.r) : r.w / n <= 0.34 ? 1 : 0;
   }
   function limitMs(player, set) { return QF.setLimit(set) * QF.timeScaleOf(player, set) * 1000; }
-  var RKEY = window.QF_GUEST ? 'qf-recent-guest' : 'qf-recent', recent = null;
+  var RKEY = window.QF_HOME ? 'qf-recent-home:' + QF.homeFam : window.QF_GUEST ? 'qf-recent-guest' : 'qf-recent', recent = null;
   function recentOf(player) {
     if (!recent) { try { recent = JSON.parse(localStorage.getItem(RKEY)) || {}; } catch (e) { recent = {}; } }
     return Array.isArray(recent[player.id]) ? recent[player.id] : (recent[player.id] = []);
@@ -4453,6 +4586,24 @@ window.QF = {};
     if (q.read) return [q.setId + '|' + q.word, 'en:' + q.word.toLowerCase()];
     return [q.key].concat(q.op ? [] : wordTag(q.subject, q.key.slice(q.setId.length + 1), (q.answers || [])[0]));
   }
+  // ---------- 兩個人對戰：一方出過的題目，另一方這一場不再出（第 87 版） ----------
+  // 家長 2026-12-28：「如果同年級對戰，同一輪不能出現同樣的問題，不然有人先答，後面若對方出現一樣的題目就會知道答案。」
+  // 每一題換成幾個短記號（英文同一個單字不管拼字、聽音、選圖都算同一題；不同題組裡題目和答案都一樣的也算），
+  // battle.js 記著兩邊各出過哪些，連線對戰時記號跟著題目送給對手那一台。BAN＝這一次抽題時對手已經出過的記號。
+  // 自己答錯要回鍋再考的題目不受影響。題庫小到全部都被對手出過的時候才會放行，免得沒題目可出。
+  var BAN = null, markCache = {};
+  function markOf(s) { var x = 5381, i; s = String(s).toLowerCase().replace(/\s+/g, ''); for (i = 0; i < s.length; i++) x = (Math.imul(x, 33) ^ s.charCodeAt(i)) >>> 0; return x.toString(36); }
+  function itemMarks(set, it) {
+    var ans = String(it.answer).split('/')[0].trim(), k = itemKey(set, it) + '→' + ans;
+    return markCache[k] || (markCache[k] = itemTags(set, it).concat('＝' + itemPart(set, it) + '→' + ans).map(markOf));
+  }
+  QF.qMarks = function (q) {
+    if (q.full) return [markOf('＝' + q.full)];      // 英文句型：同一個句型每次填的東西不一樣，看整句
+    var out = questionTags(q);
+    if (q.type !== 'voice' && !q.read) out = out.concat('＝' + q.key.slice(q.setId.length + 1) + '→' + q.answerText);
+    return out.map(markOf);
+  };
+  function banned(set, it) { return !!BAN && !(set.steps && it.full) && itemMarks(set, it).some(function (m) { return BAN[m]; }); }
   function remember(player, q) {
     var a = recentOf(player);
     a.push(questionTags(q));
@@ -4504,7 +4655,7 @@ window.QF = {};
     });
     return res;
   }
-  function itemGone(set, it, gone) { return !!gone && set.kind !== 'spell' && /的英文是哪一個/.test(String(itemPart(set, it))) && !!gone.items['en:' + String(it.answer).toLowerCase()]; }
+  function itemGone(set, it, gone) { return banned(set, it) || !!gone && set.kind !== 'spell' && /的英文是哪一個/.test(String(itemPart(set, it))) && !!gone.items['en:' + String(it.answer).toLowerCase()]; }
   function setGone(set, st, marks, gone) {
     if (set.kind === 'gen') { var ops = marks ? openOps(set, st) : knownOps(set); return ops.length > 0 && ops.every(function (op) { return gone.ops[set.id + '|' + op]; }); }
     var list = marks ? openItems(set, st) : set.items || [];
@@ -4651,7 +4802,7 @@ window.QF = {};
     var pool = reviewPool(sets, st, marks);
     if (pool.length >= QF.REVIEW.min) ses.revOn = true;            // 這一場開始輪了，就輪到清單空了為止
     if (!ses.revOn || !pool.length || Math.random() >= QF.REVIEW.rate) return null;
-    var ago = agoOf(player), win = pool.slice(0, QF.REVIEW.max).filter(function (x) { x.tags = itemTags(x.set, x.item); return coolOf(ago, x.tags, 0) > 0.15; });      // 剛出過的先不出（第 74 版）
+    var ago = agoOf(player), win = pool.filter(function (x) { return !banned(x.set, x.item); }).slice(0, QF.REVIEW.max).filter(function (x) { x.tags = itemTags(x.set, x.item); return coolOf(ago, x.tags, 0) > 0.15; });      // 剛出過的先不出（第 74 版）
     if (!win.length) return null;
     // 越不熟、越久沒出現的越優先（第 74 版；原本是每個字一樣多、輪流出）
     var c = weighted(win, function (x) { var b = boxOf(st, x.key, limitMs(player, x.set)); return (b == null || b < 1 ? 4 : b < 2 ? 2 : 1) * coolOf(ago, x.tags, 1); });
@@ -4679,7 +4830,19 @@ window.QF = {};
   };
 
   // opt.voice＝這一場有開麥克風題目：可以出口說題；opt.weak＝必殺技題：多出弱點題；opt.show＝電腦那一邊只是顯示的題目（第 74 版）
-  QF.nextQuestion = function (player, ses, opt) { return remember(player, pickNext(player, ses, opt)); };
+  // opt.avoid＝對手這一場出過的題目記號（見上面的 QF.qMarks）
+  QF.nextQuestion = function (player, ses, opt) {
+    var n = ses.n, q, t;
+    BAN = opt && opt.avoid || null;
+    try {
+      for (t = 0; t < 25; t++) {
+        ses.n = n; q = pickNext(player, ses, opt);
+        if (!BAN || q.retry || !QF.qMarks(q).some(function (m) { return BAN[m]; })) break;
+      }
+    } finally { BAN = null; }
+    return remember(player, q);
+  };
+  QF.HOT = { rate: 0.33, days: 14 };      // 家長剛加的進度（題組的 hot＝到什麼時候為止）：大約每三題出一題，14 天後回到一般的比重
   function pickNext(player, ses, opt) {
     ses.n++;
     var st = QF.state.stats[player.id] || {}, voice = !!(opt && opt.voice);
@@ -4711,17 +4874,17 @@ window.QF = {};
     var gone = outgrownOf(player, sets, st, QF.statsBySet(player)), stay = (marks ? open : sets).filter(function (s) { return !setGone(s, st, marks, gone); });
     if (stay.length) { sets = stay; open = marks ? stay : []; } else gone = null;
     // 2.5) 必殺技題：有一定機率直接出弱點題
-    var show = !!(opt && opt.show), ago = agoOf(player), group = mixPick(marks ? open : sets);      // 先抽這一題考哪一科
+    var show = !!(opt && opt.show), ago = agoOf(player), hotOnes = show ? [] : (marks ? open : sets).filter(function (s) { return s.hot > Date.now(); }), hot = hotOnes.length > 0 && Math.random() < QF.HOT.rate, group = hot ? hotOnes : mixPick(marks ? open : sets);      // 先抽這一題考哪一科（hot：第 87 版，家長剛加的進度，這兩週多出）
     var weakRate = !opt || !opt.weak ? 0 : opt.weak === true ? QF.WEAK_SPECIAL : +opt.weak || 0;      // true＝必殺技題；數字＝闖關指定的比例（守關者、魔王）
     if (weakRate && adapt && Math.random() < weakRate) {
       var wq = weakPick(player, marks ? open : sets, st, by, marks, ses, gone);
       if (wq) { ses.last = wq.key; return wq; }
     }
     // 2.6) 英文輪流複習：複習清單滿 QF.REVIEW.min 個之後，一部分題目改成輪流考清單裡的字
-    var rq = !show && mixOf(group[0]) === 'en' ? reviewPick(player, marks ? open : sets, st, marks, ses) : null;
+    var rq = !show && !hot && mixOf(group[0]) === 'en' ? reviewPick(player, marks ? open : sets, st, marks, ses) : null;
     if (rq) { ses.last = rq.key; return rq; }
     // 3) 開了麥克風題目：抽到英文的時候，一部分改出口說題（口說題算在英文的比例裡；VOICE_RATE 是佔全部題目的比例，所以要換算成佔英文的比例）
-    var vs = voice && mixOf(group[0]) === 'en' ? QF.voiceSets(player) : [];
+    var vs = voice && !hot && mixOf(group[0]) === 'en' ? QF.voiceSets(player) : [];
     if (vs.length && Math.random() < Math.min(0.75, QF.VOICE_RATE * 100 / QF.SUBJECT_MIX.en)) {
       var vq = buildVoice(weighted(vs, function (s) { return FREQ[s.level] || 1; }), st, player);
       ses.last = vq.key;
@@ -4729,7 +4892,7 @@ window.QF = {};
     }
     // 3.5) 熟的題目固定偶爾冒出來複習：同一科裡，連續又快又對、而且很久沒出現的
     var back = null;
-    if (!show && adapt && Math.random() < QF.BOX.recall) {
+    if (!show && !hot && adapt && Math.random() < QF.BOX.recall) {
       var old2 = [];
       group.forEach(function (s) {
         if (s.kind === 'gen') return;
@@ -6997,6 +7160,7 @@ window.QF = {};
 
   QF.ITEM_MIN = 40;      // 當天要練習滿幾分鐘
   QF.ITEM_RATE = 0.85;   // 當天的正確率（最高幾場的平均）要達到多少「以上」才算過關（剛好等於也算）
+  QF.SCORE_GOOD = 10;    // 首頁「最近七天」表的正確率：取當天最好的幾場完整對戰來平均（只是給人看的，不影響拿道具）
   QF.ITEM_GOOD = 2;      // 取當天正確率最高的幾場完整對戰來平均
   // 第十版 更新4（家長 2026-12-25：「有達標2場最高平均得分95%過，則可以扣除10分鐘的限制直接領取今日道具(40分鐘-10分鐘)」）：
   // 最高 QF.ITEM_GOOD 場的平均正確率「高於」rate → 當天的練習時間門檻少 cut 分鐘（40 → 30 分鐘）
@@ -7603,7 +7767,7 @@ window.QF = {};
   function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }               // 一週從週一開始
   function todayDate() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
-  // 第 75 版（家長 2026-12-27 傳圖：「這裡的道具紀錄請檢查，道一應該都挑完了，姊姊還有兩個聖誕道具沒挑才對」）：雲端紀錄沒有錯，是那個網頁沒連到雲端、紀錄是空的，
+  // 第 75 版（家長 2026-12-27 傳圖：「這裡的道具紀錄請檢查，道虎應該都挑完了，姊姊還有兩個聖誕道具沒挑才對」）：雲端紀錄沒有錯，是那個網頁沒連到雲端、紀錄是空的，
   //   而直接發給某個孩子的福利（PASS_DAYS、MAKEUPS、PERFECT_WEEKS 的 grant）寫在程式裡，空白的頁面就以為他還沒領。這些只在讀得到家裡紀錄的頁面才算；訪客版、還沒連雲端的公開頁一律不算。
   QF.homeData = function () { return !window.QF_GUEST && !(window.QF_SITE && !window.QF_SITE.linked); };
   function eventOn(date) { return QF.EVENTS.filter(function (e) { return date >= e.from && date <= e.to; })[0] || null; }
@@ -7766,10 +7930,12 @@ window.QF = {};
   }
   function pct(x) { return Math.round(x * 1000) / 10 + '%'; }      // 92.5% 這種要看得到小數
   QF.pct = pct;
-  // 某一天的「正確率」（首頁七天紀錄用）：{ rate, n }。n＝用了幾場完整對戰（2＝最高兩場平均、1＝只有一場、0＝沒有逐場紀錄）
+  // 某一天的「正確率」（首頁七天紀錄用）：{ rate, n }。n＝用了幾場完整對戰（0＝沒有逐場紀錄）
+  // 家長 2026-12-28：「正確率改用最好的10場成績平均」（原本和達標一樣取最好的兩場）。沒打滿 10 場就用已經打完的平均。
+  // 只改這張表；拿道具的「達標」（dayInfo 的 top2）照舊看最好的 QF.ITEM_GOOD 場
   QF.dayScore = function (player, d) {
-    var i = dayInfo(player, d);
-    return i.top2 != null ? { rate: i.top2, n: QF.ITEM_GOOD } : i.rates.length ? { rate: i.rates[0], n: i.rates.length } : { rate: null, n: 0 };
+    var best = dayRates(stats(player), QF.dayKey(d)).slice(0, QF.SCORE_GOOD);
+    return { rate: best.length ? best.reduce(function (a, b) { return a + b; }, 0) / best.length : null, n: best.length };
   };
   // 一週裡「算進每週次數」的達標天數。活動日拿的是活動獎勵，不算；活動套裝已經湊齊的話，那一天照常算
   function weekCount(player, mon, today, each) {
@@ -8462,7 +8628,7 @@ window.QF = {};
       // 第 78 版（家長：「道具庫也要模擬衛星飛行」）：裝備中的（或點了還沒有的那一個）繞著左邊的角色飛
       var sat = QF.findPower(demo) || (QF.powerLeft(p, p.power) > 0 ? QF.findPower(p.power) : null);
       var pg = QF.powerGoal(p), PE = QF.POWER_EARN;
-      var powerShelf = h('div.shelf.pwshelf', h('div.shelfname', { text: '⚡ 特殊功能道具　一次只能帶一個上場' }),
+      var powerShelf = !QF.POWERS.length ? null : h('div.shelf.pwshelf', h('div.shelfname', { text: '⚡ 特殊功能道具　一次只能帶一個上場' }),
         h('div.goals', bar('💯 正確率 100% 累積 ' + PE.total + ' 次・隨機一個', pg.total / PE.total * 100, false, Math.min(pg.total, PE.total) + '／' + PE.total + ' 次'),
           bar('🔥 連續 ' + PE.streak + ' 次 100%・隨機一個', pg.streak / PE.streak * 100, false, pg.streak + '／' + PE.streak + ' 次')),
         h('div.dim', { text: '每次打完、結算畫面的正確率是 100% 就算一次，闖關的每一小關也算（至少要答 ' + PE.least + ' 題）。拿到之後重新累積。' }),
@@ -8927,7 +9093,7 @@ window.QF = {};
         idle: { f: 'tiger-human-idle', a: 0.506 },
         atk: { f: 'tiger-human-atk', a: 0.700, k: 0.96, dx: 14 },
         hit: { f: 'tiger-human-hit', a: 0.702, k: 0.93, dx: -8, flip: true } },      // 原圖畫成面向左、往右倒 → 翻面，才會往自己背後倒
-      beast: { h: 248, pbox: [49, 13, 118],
+      beast: { h: 248, pbox: [41, 2, 132],
         idle: { f: 'tiger-beast-idle', a: 0.665 },
         atk: { f: 'tiger-beast-atk', a: 0.813, k: 0.94, dx: 14 },
         hit: { f: 'tiger-beast-hit', a: 0.786, k: 0.94, dx: -8 } },
@@ -8942,11 +9108,11 @@ window.QF = {};
       //   → 現在是折衷版：約 4.5 頭身、身材偏瘦、成年人的臉（前兩版收在 art-src\unused\wolf-human-realistic-*、wolf-human-chibi-*）
       // 第 60 版：灰狼改當右邊的一般角色，本人型態換成小孩（wolfkid-human-*）：銀灰刺刺短髮、深藍灰連帽外套（帽頂兩個狼耳朵）、深灰束口褲、米白球鞋。
       //   原本那張大人的圖（wolf-human-*）現在是猴子的本人型態。角色的 scale 是 1.06（配合高大的狼），小孩人形的 h 乘 0.87 才會是小孩的身高，pbox 以腳底為中心跟著縮
-      human: { h: 205, pbox: [58, 73, 102],
+      human: { h: 205, pbox: [52, 52, 112],
         idle: { f: 'wolfkid-human-idle', a: 0.574 },
         atk: { f: 'wolfkid-human-atk', a: 0.845, k: 0.97, dx: 14 },
         hit: { f: 'wolfkid-human-hit', a: 0.702, k: 1.01, dx: -8 } },      // 原圖面向右、往左倒，不用翻面
-      beast: { h: 256, pbox: [60, 16, 104],
+      beast: { h: 256, pbox: [51, 4, 120],
         idle: { f: 'wolf-beast-idle', a: 0.719 },
         atk: { f: 'wolf-beast-atk', a: 0.941, k: 0.99, dx: 16 },
         hit: { f: 'wolf-beast-hit', a: 0.779, k: 0.99, dx: -6 },
@@ -8959,17 +9125,17 @@ window.QF = {};
         howl: { f: 'wolf-king-howl', a: 0.775, k: 1.00 } }
     },
     deer: {
-      human: { h: 250, pbox: [56, 22, 104],
+      human: { h: 250, pbox: [46, 12, 108],
         idle: { f: 'deer-human-idle', a: 0.441 },
         atk: { f: 'deer-human-atk', a: 0.687, k: 0.97, dx: 16 },
         hit: { f: 'deer-human-hit', a: 0.731, k: 0.95, dx: -8, flip: true } },      // 原圖面向左、往右倒 → 翻面
       // 出招是飛踢：整個人離地，所以往上抬一點（dy 是負的）
-      beast: { h: 254, pbox: [44, 14, 112],
+      beast: { h: 254, pbox: [29, -4, 132],
         idle: { f: 'deer-beast-idle', a: 0.457 },
         atk: { f: 'deer-beast-atk', a: 0.895, k: 0.82, dx: 20, dy: -22 },
         hit: { f: 'deer-beast-hit', a: 0.728, k: 0.95, dx: -8, flip: true } },
       // 大角鹿：空靈。巨大的鹿角開著小花、金白長髮、白色長裙；出招是低頭用鹿角頂出去
-      king: { h: 278, pbox: [75, 28, 84],
+      king: { h: 278, pbox: [37, -19, 128],
         idle: { f: 'deer-king-idle', a: 0.390 },
         atk: { f: 'deer-king-atk', a: 0.642, k: 0.95, dx: 22 },
         hit: { f: 'deer-king-hit', a: 0.648, k: 0.95, dx: -6, flip: true } }
@@ -8979,12 +9145,12 @@ window.QF = {};
         idle: { f: 'cat-human-idle', a: 0.478 },
         atk: { f: 'cat-human-atk', a: 0.653, k: 0.99, dx: 16 },
         hit: { f: 'cat-human-hit', a: 0.524, k: 0.97, dx: -6 } },
-      beast: { h: 258, pbox: [56, 8, 100],
+      beast: { h: 258, pbox: [53, 1, 108],
         idle: { f: 'cat-beast-idle', a: 0.548 },
         atk: { f: 'cat-beast-atk', a: 0.734, k: 1.00, dx: 16 },
         hit: { f: 'cat-beast-hit', a: 0.688, k: 0.98, dx: -6 } },
       // 睡夢貓：鬆弛慵懶。星月睡袍、睡帽、夾著榴槤抱枕（招式是夢幻榴槤雨）；站著打哈欠，出招只懶懶地揮一下手
-      king: { h: 266, pbox: [68, 6, 98],
+      king: { h: 266, pbox: [55, -8, 116],
         idle: { f: 'cat-king-idle', a: 0.517 },
         atk: { f: 'cat-king-atk', a: 0.768, k: 0.99, dx: 18 },
         hit: { f: 'cat-king-hit', a: 0.698, k: 0.98, dx: -6 } }
@@ -8992,16 +9158,16 @@ window.QF = {};
     // 老鼠米米：個子小（fighters.js 的 scale 0.84 會再把整隻縮小），出招是往前一指、呼叫鼠夥伴
     //   本人型態（家長 2026-12-26：「大象、老鼠、龍都沒有製作好人形。請製作完成。」）：原創的小女孩，同一套淺藍連帽上衣、白短褲、頭上的蝴蝶結
     mouse: {
-      human: { h: 226, pbox: [40, 53, 116],
+      human: { h: 226, pbox: [34, 17, 132],
         idle: { f: 'mouse-human-idle', a: 0.539 },
         atk: { f: 'mouse-human-atk', a: 0.708, k: 0.98, dx: 14 },
         hit: { f: 'mouse-human-hit', a: 0.745, k: 0.99, dx: -8 } },
-      beast: { h: 250, pbox: [45, 26, 120],
+      beast: { h: 250, pbox: [32, -7, 150],
         idle: { f: 'mouse-beast-idle', a: 0.587 },
         atk: { f: 'mouse-beast-atk', a: 0.814, k: 0.98, dx: 16 },
         hit: { f: 'mouse-beast-hit', a: 0.768, k: 1.00, dx: -6 } },
       // 起司魔法鼠（第 15 版，原創）：星星魔法袍、彎尖魔法帽、起司魔杖；出招是魔杖往前一指（起司輪另外一張圖，FX.cheese）
-      king: { h: 262, pbox: [41, 31, 124],
+      king: { h: 262, pbox: [23, -10, 172],
         idle: { f: 'mouse-king-idle', a: 0.700 },
         atk: { f: 'mouse-king-atk', a: 1.020, k: 0.97, dx: 18 },
         hit: { f: 'mouse-king-hit', a: 0.842, k: 0.91, dx: -6 } }
@@ -9013,12 +9179,12 @@ window.QF = {};
         idle: { f: 'elephant-human-idle', a: 0.618 },
         atk: { f: 'elephant-human-atk', a: 0.858, k: 0.95, dx: 14 },
         hit: { f: 'elephant-human-hit', a: 0.720, k: 0.98, dx: -8 } },
-      beast: { h: 252, pbox: [42, 10, 116],
+      beast: { h: 252, pbox: [21, -8, 152],
         idle: { f: 'elephant-beast-idle', a: 0.723 },
         atk: { f: 'elephant-beast-atk', a: 0.933, k: 0.96, dx: 16 },
         hit: { f: 'elephant-beast-hit', a: 0.804, k: 0.98, dx: -6 } },
       // 大地象王（第 15 版，原創）：又長又彎的象牙、岩石護甲、額頭一顆琥珀；出招是抬腳準備踩地（岩柱另外一張圖，FX.rocks）
-      king: { h: 250, pbox: [44, 6, 116],
+      king: { h: 250, pbox: [21, -15, 162],
         idle: { f: 'elephant-king-idle', a: 0.645 },
         atk: { f: 'elephant-king-atk', a: 0.719, k: 1.04, dx: 8 },
         hit: { f: 'elephant-king-hit', a: 0.720, k: 1.04, dx: -6 } }
@@ -9027,15 +9193,15 @@ window.QF = {};
     //   動物型態：橘色小暴龍、紅色拳擊短褲，出招是張大嘴往前吼。王者型態：紅鱗金翼的噴火飛龍，出招是身體前傾張嘴（火焰另外一張圖，FX.fire）
     //   本人型態：原創的橘色刺刺頭小男孩，同一條紅色拳擊短褲、拳擊繃帶，出招一樣是張大嘴往前吼
     trex: {
-      human: { h: 232, pbox: [45, 35, 116],
+      human: { h: 232, pbox: [53, 28, 114],
         idle: { f: 'trex-human-idle', a: 0.586 },
         atk: { f: 'trex-human-atk', a: 0.799, k: 0.93, dx: 14 },
         hit: { f: 'trex-human-hit', a: 0.716, k: 1.01, dx: -8 } },
-      beast: { h: 250, pbox: [63, 4, 112],
+      beast: { h: 250, pbox: [71, 5, 118],
         idle: { f: 'trex-beast-idle', a: 0.720 },
         atk: { f: 'trex-beast-atk', a: 0.942, k: 0.93, dx: 16 },
         hit: { f: 'trex-beast-hit', a: 0.849, k: 1.00, dx: -6 } },
-      king: { h: 262, pbox: [72, 2, 100],
+      king: { h: 262, pbox: [60, -4, 104],
         idle: { f: 'trex-king-idle', a: 0.761 },
         atk: { f: 'trex-king-atk', a: 0.945, k: 0.94, dx: 18 },
         hit: { f: 'trex-king-hit', a: 0.896, k: 0.92, dx: -6 } }
@@ -9046,32 +9212,32 @@ window.QF = {};
     //   獅子＝深棕大捲髮小男孩；長頸鹿＝兩顆丸子頭、斑紋髮帶的小女孩；小豬＝圓圓胖胖、頭頂一撮捲毛的小男孩；
     //   鯊魚＝藍灰色鯊魚鰭頭的小男孩；鱷魚＝深綠刺刺頭的小男孩；獨角獸＝粉紫藍漸層馬尾、金色獨角髮箍的小女孩
     lion: {
-      human: { h: 232, pbox: [38, 30, 116],
+      human: { h: 232, pbox: [47, 24, 124],
         idle: { f: 'lion-human-idle', a: 0.581 },
         atk: { f: 'lion-human-atk', a: 0.904, k: 0.93, dx: 14 },
         hit: { f: 'lion-human-hit', a: 0.735, k: 0.99, dx: -8 } },
-      beast: { h: 252, pbox: [49, 12, 118],
+      beast: { h: 252, pbox: [41, 7, 126],
         idle: { f: 'lion-beast-idle', a: 0.713 },
         atk: { f: 'lion-beast-atk', a: 0.955, k: 0.96, dx: 16 },
         hit: { f: 'lion-beast-hit', a: 0.729, k: 0.98, dx: -6 } },
       // 烈陽獅王（第 15 版，原創）：火焰般的金橘鬃毛、金王冠、紅披風、金護甲；出招是張嘴怒吼（獅吼的光束另外一張圖，FX.sunroar）
-      king: { h: 258, pbox: [61, 11, 116],
+      king: { h: 258, pbox: [50, 5, 126],
         idle: { f: 'lion-king-idle', a: 0.641 },
         atk: { f: 'lion-king-atk', a: 0.967, k: 0.95, dx: 18 },
         hit: { f: 'lion-king-hit', a: 0.794, k: 0.98, dx: -6 } }
     },
     // 長頸鹿朵朵：黃底棕斑、脖子比別人長一點、頭上兩支小角，天藍背心、深棕短褲
     giraffe: {
-      human: { h: 236, pbox: [38, 28, 116],
+      human: { h: 236, pbox: [38, 18, 130],
         idle: { f: 'giraffe-human-idle', a: 0.576 },
         atk: { f: 'giraffe-human-atk', a: 0.900, k: 0.93, dx: 14 },
         hit: { f: 'giraffe-human-hit', a: 0.778, k: 0.99, dx: -8 } },
-      beast: { h: 258, pbox: [51, 6, 114],
+      beast: { h: 258, pbox: [40, -5, 134],
         idle: { f: 'giraffe-beast-idle', a: 0.732 },
         atk: { f: 'giraffe-beast-atk', a: 0.981, k: 0.96, dx: 16 },
         hit: { f: 'giraffe-beast-hit', a: 0.733, k: 0.99, dx: -6 } },
       // 摘星長頸鹿（第 15 版，原創）：星星斑點、角尖兩顆小星星、彎月頭飾、星空短披風；出招是一手舉向天空、一手指向前方（流星另外一張圖，FX.meteor）
-      king: { h: 266, pbox: [60, 4, 112],
+      king: { h: 266, pbox: [53, -10, 128],
         idle: { f: 'giraffe-king-idle', a: 0.632 },
         atk: { f: 'giraffe-king-atk', a: 0.880, k: 0.98, dx: 16 },
         hit: { f: 'giraffe-king-hit', a: 0.736, k: 1.00, dx: -6 } }
@@ -9080,12 +9246,12 @@ window.QF = {};
     //   本人型態＝5～6 歲小女孩，水豚色連帽上衣（帽子拉起來、帽頂兩個小圓耳朵）、胸口一顆橘子圖案、淺藍短褲、白球鞋、兩條低馬尾
     //   動物型態＝站立的圓滾滾水豚，頭頂一顆橘子、脖子掛白毛巾、淺藍短褲；出招是往前一拳
     capybara: {
-      human: { h: 224, pbox: [59, 46, 112],
+      human: { h: 224, pbox: [46, 33, 124],
         idle: { f: 'capybara-human-idle', a: 0.595 },
         atk: { f: 'capybara-human-atk', a: 0.912, k: 0.94, dx: 14 },
         hit: { f: 'capybara-human-hit', a: 0.755, k: 1.00, dx: -8 } },
       // 第 60 版（家長 2026-12-27：「這角色是小女生，圖片不符合」）：動物、王者型態重畫成女生（capygirl-*）：粉紅小橘子浴衣、橘色腰帶大蝴蝶結、耳旁小花；王者＝溫泉水豚公主（小后冠、粉紅奶油色浴袍）。舊圖 capybara-beast／king 留著沒用
-      beast: { h: 240, pbox: [51, 35, 116],
+      beast: { h: 240, pbox: [49, 18, 120],
         idle: { f: 'capygirl-beast-idle', a: 0.657 },
         atk: { f: 'capygirl-beast-atk', a: 0.864, k: 0.96, dx: 16 },
         hit: { f: 'capygirl-beast-hit', a: 0.726, k: 0.97, dx: -6 } },
@@ -9108,7 +9274,7 @@ window.QF = {};
         atk: { f: 'wolf-human-atk', a: 0.655, k: 0.99, dx: 16 },
         hit: { f: 'wolf-human-hit', a: 0.522, k: 0.97, dx: -6 } },
       // 第 62 版（家長 2026-12-27：「猴子動物型態太幼年，再成年一點，高一點」）：換成成年版的圖 monkey2-beast-*（約 4 頭身、肩膀寬、手腳修長），h 216 → 240；舊圖 monkey-beast-* 和定位點都留著
-      beast: { h: 240, pbox: [74, 28, 96],
+      beast: { h: 240, pbox: [66, 20, 104],
         idle: { f: 'monkey2-beast-idle', a: 0.700 },
         atk: { f: 'monkey2-beast-atk', a: 0.924, k: 0.96, dx: 18 },
         hit: { f: 'monkey2-beast-hit', a: 0.817, k: 0.96, dx: -6 } },
@@ -9116,7 +9282,7 @@ window.QF = {};
       //   手上一根兩端金色的紅色長棍；站姿把棍子立在身側，出招是雙手把棍子往前橫掃，受擊往後倒、棍子還握著
       //   h 含翎毛和祥雲，所以比別人高；圖的最下面是雲，不是腳底
       // 第 64 版（家長 2026-12-27：孫悟空「重畫成成年版」）：換成 monkey2-king-*，臉和頭身照成年版猴子（約 4 頭身），服裝、翎毛、棍子、祥雲不變；h 245 → 284（身體才不會比動物型態小），舊圖 monkey-king-* 和定位點都留著
-      king: { h: 284, pbox: [76, 6, 96],
+      king: { h: 284, pbox: [31, -26, 132],
         idle: { f: 'monkey2-king-idle', a: 0.597 },
         atk: { f: 'monkey2-king-atk', a: 0.846, k: 0.97, dx: 16 },
         hit: { f: 'monkey2-king-hit', a: 0.746, k: 0.95, dx: -5 } }
@@ -9125,17 +9291,17 @@ window.QF = {};
     //   本人型態＝7～8 歲小孩，紫色連帽外套（帽子拉起來、帽頂兩個尖尖的蝙蝠耳朵、背後下襬像蝙蝠翅膀的短披風）、淺灰上衣、深藍短褲、紫色球鞋
     //   動物型態＝站立的圓滾滾紫灰色小蝙蝠，大耳朵、圓眼、兩顆小白虎牙、背後一對張開的紫色翅膀、紅色小領巾；空手，出招是往前一拳（翅膀張開）
     bat: {
-      human: { h: 238, pbox: [68, 49, 112],
+      human: { h: 238, pbox: [49, 17, 140],
         idle: { f: 'bat-human-idle', a: 0.682 },
         atk: { f: 'bat-human-atk', a: 0.885, k: 0.97, dx: 14 },
         hit: { f: 'bat-human-hit', a: 0.748, k: 1.00, dx: -8 } },
-      beast: { h: 250, pbox: [61, 35, 120],
+      beast: { h: 250, pbox: [49, 2, 142],
         idle: { f: 'bat-beast-idle', a: 0.700 },
         atk: { f: 'bat-beast-atk', a: 0.952, k: 0.97, dx: 16 },
         hit: { f: 'bat-beast-hit', a: 0.750, k: 1.01, dx: -6 } },
       // 蝙蝠伯爵（原創，可愛版吸血鬼造型）：黑色外面、酒紅色裡面的高領披風、白襯衫、紅色蝴蝶領結、金色小胸章，翅膀在披風後面張開，
       //   身旁跟著兩三隻實心有描邊的迷你小蝙蝠（跟著圖一起切）；站姿單手拉著披風，出招是手往前一指（像在指揮小蝙蝠），受擊往後倒
-      king: { h: 256, pbox: [61, 34, 118],
+      king: { h: 256, pbox: [43, -3, 146],
         idle: { f: 'bat-king-idle', a: 0.776 },
         atk: { f: 'bat-king-atk', a: 0.948, k: 0.97, dx: 18 },
         hit: { f: 'bat-king-hit', a: 0.757, k: 1.01, dx: -6 } }
@@ -9145,16 +9311,16 @@ window.QF = {};
     //   動物型態＝站立的細長小黃鼠狼，金黃色毛、奶油色肚子、長而蓬的尾巴在左後方，脖子一條深青綠色領巾；出招是往前一拳
     //   這三張是洋紅底畫的（衣服是深青綠色，不能用綠幕），切圖時加 -NoSpill
     weasel: {
-      human: { h: 232, pbox: [58, 40, 112],
+      human: { h: 232, pbox: [53, 25, 114],
         idle: { f: 'weasel-human-idle', a: 0.613 },
         atk: { f: 'weasel-human-atk', a: 0.864, k: 0.97, dx: 14 },
         hit: { f: 'weasel-human-hit', a: 0.733, k: 1.00, dx: -8 } },
-      beast: { h: 240, pbox: [65, 25, 116],
+      beast: { h: 240, pbox: [59, 15, 122],
         idle: { f: 'weasel-beast-idle', a: 0.740 },
         atk: { f: 'weasel-beast-atk', a: 1.000, k: 0.97, dx: 16 },
         hit: { f: 'weasel-beast-hit', a: 0.900, k: 1.02, dx: -6 } },
       // 煙霧忍者鼬（原創）：深青綠色忍者服、素面銀色護額、黃色長圍巾、腳邊淡黃綠色煙霧（跟著圖一起切）、一手拿一顆淡綠色煙霧球；出招是把煙霧球往前送出去
-      king: { h: 256, pbox: [63, 11, 122],
+      king: { h: 256, pbox: [54, -3, 130],
         idle: { f: 'weasel-king-idle', a: 0.780 },
         atk: { f: 'weasel-king-atk', a: 1.029, k: 0.97, dx: 18 },
         hit: { f: 'weasel-king-hit', a: 0.900, k: 1.02, dx: -6 } }
@@ -9164,16 +9330,16 @@ window.QF = {};
     //   動物型態＝可愛的小綠蛇，下半身盤成兩圈當底座、上半身直立，淡黃色肚皮、背上深綠菱形花紋；出招是頭往前探、尾巴拳頭往前刺
     //   人形、動物型態是洋紅底、-NoSpill；蛇王有紫色花紋和紫泡泡，改用紅底、-NoSpill -Sim 0.10（蛇王不可以跑 tools\art-demagenta.ps1，會把紫色吃掉）
     snake: {
-      human: { h: 236, pbox: [51, 38, 120],
+      human: { h: 236, pbox: [41, 23, 130],
         idle: { f: 'snake-human-idle', a: 0.586 },
         atk: { f: 'snake-human-atk', a: 0.861, k: 0.97, dx: 14 },
         hit: { f: 'snake-human-hit', a: 0.708, k: 1.00, dx: -8 } },
-      beast: { h: 236, pbox: [62, 24, 110],
+      beast: { h: 236, pbox: [61, 17, 112],
         idle: { f: 'snake-beast-idle', a: 0.725 },
         atk: { f: 'snake-beast-atk', a: 1.017, k: 0.97, dx: 16 },
         hit: { f: 'snake-beast-hit', a: 0.727, k: 1.01, dx: -6 } },
       // 翡翠蛇王（原創）：像眼鏡蛇張開的頸部、金色小皇冠、金色頸圈鑲紫寶石、紫色菱形花紋，身邊幾顆紫色泡泡（跟著圖一起切）；出招是張嘴往前吹紫色泡泡
-      king: { h: 270, pbox: [58, 21, 120],
+      king: { h: 270, pbox: [34, -3, 150],
         idle: { f: 'snake-king-idle', a: 0.647 },
         atk: { f: 'snake-king-atk', a: 0.833, k: 0.97, dx: 18 },
         hit: { f: 'snake-king-hit', a: 0.689, k: 1.00, dx: -6 } }
@@ -9183,17 +9349,17 @@ window.QF = {};
     //   動物型態＝深灰藍色毛、淺灰色臉和胸腹、寬肩膀、粗手臂、站姿微蹲，橘色頭帶（結在後腦）和橘色護腕；空手握拳，出招是往前一拳。沒有尾巴
     //   三張都是洋紅底、-NoSpill
     gorilla: {
-      human: { h: 234, pbox: [53, 37, 114],
+      human: { h: 234, pbox: [39, 18, 128],
         idle: { f: 'gorilla-human-idle', a: 0.593 },
         atk: { f: 'gorilla-human-atk', a: 0.878, k: 0.97, dx: 14 },
         hit: { f: 'gorilla-human-hit', a: 0.730, k: 1.01, dx: -8 } },
-      beast: { h: 254, pbox: [56, 20, 112],
+      beast: { h: 254, pbox: [41, 3, 124],
         idle: { f: 'gorilla-beast-idle', a: 0.773 },
         atk: { f: 'gorilla-beast-atk', a: 0.959, k: 0.95, dx: 16 },
         hit: { f: 'gorilla-beast-hit', a: 0.764, k: 0.98, dx: -6 } },
       // 戰鼓猩王（原創）：前臂和小腿的毛變銀白、金邊流蘇的橘色短披肩、胸前掛一個橫放的小木鼓（鼓面朝左手，左拳正好貼在鼓面上）、
       //   額頭素面金牌、橘金色護腕、上臂和大腿有橘金色發光漩渦紋、棕色寬腰帶；出招是右拳往前、左拳敲鼓
-      king: { h: 262, pbox: [55, 14, 114],
+      king: { h: 262, pbox: [38, -3, 126],
         idle: { f: 'gorilla-king-idle', a: 0.776 },
         atk: { f: 'gorilla-king-atk', a: 0.959, k: 0.95, dx: 18 },
         hit: { f: 'gorilla-king-hit', a: 0.764, k: 0.98, dx: -6 } }
@@ -9203,81 +9369,81 @@ window.QF = {};
     //   動物型態＝棕色毛、小圓耳、奶油色口鼻和圓肚子、綠色毛線圍巾（一端往左後飄；受擊那張沒有飄的那一端）、很小的圓尾巴；空手握拳，出招是往前一拳
     //   三張都是洋紅底、-NoSpill
     bear: {
-      human: { h: 234, pbox: [49, 37, 118],
+      human: { h: 234, pbox: [42, 23, 130],
         idle: { f: 'bear-human-idle', a: 0.588 },
         atk: { f: 'bear-human-atk', a: 0.864, k: 0.97, dx: 14 },
         hit: { f: 'bear-human-hit', a: 0.728, k: 1.00, dx: -8 } },
-      beast: { h: 252, pbox: [49, 15, 114],
+      beast: { h: 252, pbox: [48, 5, 124],
         idle: { f: 'bear-beast-idle', a: 0.803 },
         atk: { f: 'bear-beast-atk', a: 1.000, k: 0.95, dx: 16 },
         hit: { f: 'bear-beast-hit', a: 0.793, k: 0.99, dx: -6 } },
       // 極光熊王（原創）：冰晶小王冠、冰晶護肩和銀鍊、綠到青色漸層的飄帶圍巾、銀腰帶一顆冰藍寶石、手臂和腿有青綠色極光紋、兩隻手掌整個發薄荷青色光；
       //   站姿前掌張開舉起（看得到掌心肉球），出招是張開的大手掌往前推，受擊往後倒。h 含王冠，所以比動物型態高
-      king: { h: 270, pbox: [51, 2, 122],
+      king: { h: 270, pbox: [49, -4, 124],
         idle: { f: 'bear-king-idle', a: 0.837 },
         atk: { f: 'bear-king-atk', a: 0.955, k: 0.95, dx: 18 },
         hit: { f: 'bear-king-hit', a: 0.762, k: 0.98, dx: -6 } }
     },
     // 小豬圓圓：粉紅圓滾滾，黃上衣、藍吊帶短褲，出招是壓低身體衝撞
     pig: {
-      human: { h: 226, pbox: [38, 36, 116],
+      human: { h: 226, pbox: [54, 32, 112],
         idle: { f: 'pig-human-idle', a: 0.586 },
         atk: { f: 'pig-human-atk', a: 0.904, k: 0.94, dx: 14 },
         hit: { f: 'pig-human-hit', a: 0.728, k: 1.00, dx: -8 } },
-      beast: { h: 240, pbox: [40, 22, 118],
+      beast: { h: 240, pbox: [33, 9, 134],
         idle: { f: 'pig-beast-idle', a: 0.689 },
         atk: { f: 'pig-beast-atk', a: 0.917, k: 0.96, dx: 16 },
         hit: { f: 'pig-beast-hit', a: 0.766, k: 0.99, dx: -6 } },
       // 摔角冠軍豬（第 15 版，原創）：金色冠軍腰帶、紅色摔角衣和短披風、星星頭帶；出招是騰空飛撲（整隻從天上壓下來，battle.js 的 kingPress）
-      king: { h: 246, pbox: [49, 20, 118],
+      king: { h: 246, pbox: [42, 5, 126],
         idle: { f: 'pig-king-idle', a: 0.778 },
         atk: { f: 'pig-king-atk', a: 1.004, k: 0.87, dx: 6, dy: -6 },
         hit: { f: 'pig-king-hit', a: 0.774, k: 1.00, dx: -6 } }
     },
     // 鯊魚阿浪：藍灰背、白肚子、背鰭和鯊魚尾，紅白條紋海灘褲、黃領巾，出招是出拳加張大嘴
     shark: {
-      human: { h: 232, pbox: [45, 37, 116],
+      human: { h: 232, pbox: [50, 29, 118],
         idle: { f: 'shark-human-idle', a: 0.577 },
         atk: { f: 'shark-human-atk', a: 0.890, k: 0.93, dx: 14 },
         hit: { f: 'shark-human-hit', a: 0.715, k: 0.99, dx: -8 } },
-      beast: { h: 250, pbox: [44, 12, 116],
+      beast: { h: 250, pbox: [47, 1, 126],
         idle: { f: 'shark-beast-idle', a: 0.775 },
         atk: { f: 'shark-beast-atk', a: 0.992, k: 0.97, dx: 16 },
         hit: { f: 'shark-beast-hit', a: 0.808, k: 0.95, dx: -6 } },
       // 深海鯊皇（第 15 版，原創）：金王冠、珊瑚紅貝殼護肩、珍珠項鍊、海浪披風；出招是身體前傾張大嘴（水柱另外一張圖，FX.tide）
-      king: { h: 262, pbox: [51, 9, 116],
+      king: { h: 262, pbox: [58, 1, 114],
         idle: { f: 'shark-king-idle', a: 0.703 },
         atk: { f: 'shark-king-atk', a: 0.931, k: 0.91, dx: 18 },
         hit: { f: 'shark-king-hit', a: 0.823, k: 0.97, dx: -6 } }
     },
     // 鱷魚大牙：綠色身體、淺黃肚子、長嘴巴，橙色背心、深藍短褲（角色是綠的，這張用洋紅色背景去背）
     croc: {
-      human: { h: 232, pbox: [45, 30, 116],
+      human: { h: 232, pbox: [50, 27, 120],
         idle: { f: 'croc-human-idle', a: 0.586 },
         atk: { f: 'croc-human-atk', a: 0.912, k: 0.93, dx: 14 },
         hit: { f: 'croc-human-hit', a: 0.717, k: 1.00, dx: -8 } },
-      beast: { h: 246, pbox: [62, 16, 114],
+      beast: { h: 246, pbox: [62, 5, 116],
         idle: { f: 'croc-beast-idle', a: 0.808 },
         atk: { f: 'croc-beast-atk', a: 1.080, k: 0.95, dx: 16 },
         hit: { f: 'croc-beast-hit', a: 0.804, k: 1.00, dx: -6 } },
       // 旋風鱷霸（第 15 版，原創）：尖背棘、米白骨甲、尾端帶刺鐵環、橙色戰紋；出招是往前揮一拳（龍捲風另外一張圖，FX.twister）
-      king: { h: 256, pbox: [64, 8, 114],
+      king: { h: 256, pbox: [70, 0, 116],
         idle: { f: 'croc-king-idle', a: 0.748 },
         atk: { f: 'croc-king-atk', a: 1.050, k: 0.95, dx: 18 },
         hit: { f: 'croc-king-hit', a: 0.816, k: 0.98, dx: -6 } }
     },
     // 獨角獸虹虹：白色小馬、金色獨角、粉紫藍漸層鬃毛，紫背心（胸口一顆星）、粉紅短褲，出招是低頭用角往前頂
     unicorn: {
-      human: { h: 236, pbox: [43, 33, 116],
+      human: { h: 236, pbox: [39, 17, 134],
         idle: { f: 'unicorn-human-idle', a: 0.643 },
         atk: { f: 'unicorn-human-atk', a: 0.906, k: 0.92, dx: 14 },
         hit: { f: 'unicorn-human-hit', a: 0.829, k: 1.04, dx: -8 } },
-      beast: { h: 256, pbox: [49, 15, 116],
+      beast: { h: 256, pbox: [38, -1, 134],
         idle: { f: 'unicorn-beast-idle', a: 0.714 },
         atk: { f: 'unicorn-beast-atk', a: 0.985, k: 0.92, dx: 16 },
         hit: { f: 'unicorn-beast-hit', a: 0.710, k: 1.01, dx: -6 } },
       // 星虹天馬（第 15 版，原創）：白色羽翼（羽尖粉紫藍漸層）、更長的鬃毛和獨角、星星小皇冠、白底金邊戰裙；出招是張開翅膀、低頭把角指向前方（星光束另外一張圖，FX.rainbow）
-      king: { h: 264, pbox: [52, 12, 118],
+      king: { h: 264, pbox: [39, -7, 138],
         idle: { f: 'unicorn-king-idle', a: 0.735 },
         atk: { f: 'unicorn-king-atk', a: 0.864, k: 0.93, dx: 16 },
         hit: { f: 'unicorn-king-hit', a: 0.766, k: 1.01, dx: -6 } }
@@ -9286,17 +9452,17 @@ window.QF = {};
     //   黃色短袖加藍色牛仔吊帶褲、棕色短靴，背後一對透明翅膀；出招是右邊的鐮刀手往前揮。本人型態＝同一套吊帶褲的黑髮小男孩（原創）
     //   洋紅底的圖要用 tools\art-cut.ps1 -NoSpill 切（照預設會把藍色吊帶褲修成紫色）
     mantis: {
-      human: { h: 228, pbox: [38, 32, 112],
+      human: { h: 228, pbox: [43, 29, 114],
         idle: { f: 'mantis-human-idle', a: 0.564 },
         atk: { f: 'mantis-human-atk', a: 0.804, k: 0.98, dx: 14 },
         hit: { f: 'mantis-human-hit', a: 0.702, k: 0.99, dx: -8 } },
-      beast: { h: 256, pbox: [46, 10, 118],
+      beast: { h: 256, pbox: [43, 5, 126],
         idle: { f: 'mantis-beast-idle', a: 0.614 },
         atk: { f: 'mantis-beast-atk', a: 0.837, k: 0.97, dx: 16 },
         hit: { f: 'mantis-beast-hit', a: 0.663, k: 1.00, dx: -6 } },
       // 森林守護者（第 49 版，原創）：樹皮護胸與肩甲、樹葉短披風、大片透明翅膀、兩把發光的綠色鐮刀；出招是鐮刀往前揮出一道綠色刀光
       //   發光鐮刀外緣切完會留一圈洋紅色的邊，另外用程式把偏洋紅的點改成透明（被打的那張前臂畫成一般的手，沒有鐮刀）
-      king: { h: 264, pbox: [44, 8, 118],
+      king: { h: 264, pbox: [42, -3, 126],
         idle: { f: 'mantis-king-idle', a: 0.758 },
         atk: { f: 'mantis-king-atk', a: 0.926, k: 0.97, dx: 18 },
         hit: { f: 'mantis-king-hit', a: 0.691, k: 1.00, dx: -6 } }
@@ -9562,12 +9728,12 @@ window.QF = {};
     'cat-beast-hit': { hd: [0.44, 0.18, 0.21, -15], hn: [0.905, 0.265, -48], wl: [0.60, 0.54], tl: [0.503, 0.615, -8] },
     // 2026-12-26 大象、老鼠、暴龍（家長：「幫這三隻補上道具的定位點」）。暴龍動物型態的頭是橫長的，頭寬取「頭頂那一段」的寬，帽子才不會太大
     // 螳螂（第 48 版）：動物型態的頭中心不含觸角（帽子戴在頭頂、觸角從帽子後面露出來）
-    'mantis-human-idle': { hd: [0.465, 0.20, 0.40, 0], hn: [0.90, 0.40, -40] },
-    'mantis-human-atk': { hd: [0.466, 0.207, 0.40, 0], hn: [0.92, 0.39, 68] },
-    'mantis-human-hit': { hd: [0.27, 0.205, 0.40, -10], hn: [0.88, 0.36, -48] },
-    'mantis-beast-idle': { hd: [0.53, 0.24, 0.34, 0], hn: [0.905, 0.41, -40] },
-    'mantis-beast-atk': { hd: [0.455, 0.24, 0.34, 0], hn: [0.86, 0.41, 68] },
-    'mantis-beast-hit': { hd: [0.30, 0.245, 0.33, -10], hn: [0.86, 0.38, -48] },
+    'mantis-human-idle': { hd: [0.465, 0.20, 0.40, 0], hn: [0.90, 0.40, -40], wl: [0.695, 0.695] },
+    'mantis-human-atk': { hd: [0.466, 0.207, 0.40, 0], hn: [0.92, 0.39, 68], wl: [0.70, 0.70] },
+    'mantis-human-hit': { hd: [0.27, 0.205, 0.40, -10], hn: [0.88, 0.36, -48], wl: [0.775, 0.50] },
+    'mantis-beast-idle': { hd: [0.53, 0.24, 0.34, 0], hn: [0.905, 0.41, -40], wl: [0.69, 0.69] },
+    'mantis-beast-atk': { hd: [0.455, 0.24, 0.34, 0], hn: [0.86, 0.41, 68], wl: [0.695, 0.695] },
+    'mantis-beast-hit': { hd: [0.30, 0.245, 0.33, -10], hn: [0.86, 0.38, -48], wl: [0.74, 0.55] },
     // 第 76 版（家長 2026-12-27：「動物第三型態的武器、盾、裝飾品還是要顯示出來」）：家人的本命角色第三型態也貼武器、盾牌、裝飾品（帽子、衣服、褲子不貼：王者有自己的冠和衣服）。
     //   bk＝武器背在背後 [x, y, 角度]（孫悟空手上已經拿著金箍棒；裝備的就是金箍棒時不重複畫）；own＝自己本來就踩著雲，裝備筋斗雲不再多畫一朵
     'tiger-king-idle': { hd: [0.59, 0.12, 0.23, 0], hn: [0.91, 0.28, -40], sd: [0.33, 0.44, 0] },
@@ -9613,54 +9779,54 @@ window.QF = {};
     'mantis-king-idle': { hd: [0.53, 0.26, 0.34, 0], hn: [0.80, 0.43, -40] },
     'mantis-king-atk': { hd: [0.50, 0.24, 0.33, 0], hn: [0.71, 0.57, 68] },
     'mantis-king-hit': { hd: [0.33, 0.27, 0.325, -10], hn: [0.83, 0.39, -48] },
-    'elephant-human-idle': { hd: [0.49, 0.19, 0.36, 0], hn: [0.90, 0.37, -40] },
-    'elephant-human-atk': { hd: [0.48, 0.19, 0.36, 0], hn: [0.87, 0.38, 68] },
-    'elephant-human-hit': { hd: [0.30, 0.20, 0.34, -10], hn: [0.885, 0.375, -48] },
-    'elephant-beast-idle': { hd: [0.51, 0.19, 0.34, 0], hn: [0.90, 0.35, -40] },
-    'elephant-beast-atk': { hd: [0.46, 0.21, 0.35, 0], hn: [0.92, 0.35, 68] },
-    'elephant-beast-hit': { hd: [0.42, 0.16, 0.34, -15], hn: [0.93, 0.35, -48] },
-    'mouse-human-idle': { hd: [0.61, 0.26, 0.38, 0], hn: [0.90, 0.485, -40] },
-    'mouse-human-atk': { hd: [0.51, 0.27, 0.40, 0], hn: [0.90, 0.44, 68] },
-    'mouse-human-hit': { hd: [0.47, 0.28, 0.40, -10], hn: [0.915, 0.39, -48] },
-    'mouse-beast-idle': { hd: [0.68, 0.27, 0.32, 0], hn: [0.92, 0.485, -40] },
-    'mouse-beast-atk': { hd: [0.60, 0.29, 0.33, 0], hn: [0.93, 0.45, 68] },
-    'mouse-beast-hit': { hd: [0.51, 0.31, 0.34, -12], hn: [0.92, 0.41, -48] },
-    'trex-human-idle': { hd: [0.63, 0.23, 0.36, 0], hn: [0.89, 0.45, -40] },
-    'trex-human-atk': { hd: [0.73, 0.255, 0.36, 0], hn: [0.84, 0.56, 68] },
-    'trex-human-hit': { hd: [0.29, 0.255, 0.36, -12], hn: [0.81, 0.395, -48] },
-    'trex-beast-idle': { hd: [0.62, 0.17, 0.31, 0], hn: [0.905, 0.42, -40], fc: [0.70, 0.19, 0.33], sn: [0.71, 0.12, 1.05, 0.40] },
-    'trex-beast-atk': { hd: [0.66, 0.18, 0.31, 0], hn: [0.78, 0.55, 68], fc: [0.69, 0.19, 0.37], sn: [0.71, 0.14, 1.05, 0.50] },
-    'trex-beast-hit': { hd: [0.41, 0.165, 0.31, -15], hn: [0.82, 0.37, -48], fc: [0.47, 0.20, 0.33], sn: [0.48, 0.13, 0.80, 0.38] },
+    'elephant-human-idle': { hd: [0.49, 0.19, 0.36, 0], hn: [0.90, 0.37, -40], wl: [0.70, 0.70] },
+    'elephant-human-atk': { hd: [0.48, 0.19, 0.36, 0], hn: [0.87, 0.38, 68], wl: [0.695, 0.725] },
+    'elephant-human-hit': { hd: [0.30, 0.20, 0.34, -10], hn: [0.885, 0.375, -48], wl: [0.738, 0.516] },
+    'elephant-beast-idle': { hd: [0.51, 0.19, 0.34, 0], hn: [0.90, 0.35, -40], wl: [0.69, 0.69] },
+    'elephant-beast-atk': { hd: [0.46, 0.21, 0.35, 0], hn: [0.92, 0.35, 68], wl: [0.695, 0.695] },
+    'elephant-beast-hit': { hd: [0.42, 0.16, 0.34, -15], hn: [0.93, 0.35, -48], wl: [0.74, 0.515] },
+    'mouse-human-idle': { hd: [0.61, 0.26, 0.38, 0], hn: [0.90, 0.485, -40], wl: [0.735, 0.735] },
+    'mouse-human-atk': { hd: [0.51, 0.27, 0.40, 0], hn: [0.90, 0.44, 68], wl: [0.735, 0.735] },
+    'mouse-human-hit': { hd: [0.47, 0.28, 0.40, -10], hn: [0.915, 0.39, -48], wl: [0.80, 0.638] },
+    'mouse-beast-idle': { hd: [0.68, 0.27, 0.32, 0], hn: [0.92, 0.485, -40], wl: [0.735, 0.735] },
+    'mouse-beast-atk': { hd: [0.60, 0.29, 0.33, 0], hn: [0.93, 0.45, 68], wl: [0.735, 0.735] },
+    'mouse-beast-hit': { hd: [0.51, 0.31, 0.34, -12], hn: [0.92, 0.41, -48], wl: [0.81, 0.628] },
+    'trex-human-idle': { hd: [0.63, 0.23, 0.36, 0], hn: [0.89, 0.45, -40], wl: [0.68, 0.68] },
+    'trex-human-atk': { hd: [0.73, 0.255, 0.36, 0], hn: [0.84, 0.56, 68], wl: [0.60, 0.765] },
+    'trex-human-hit': { hd: [0.29, 0.255, 0.36, -12], hn: [0.81, 0.395, -48], wl: [0.778, 0.506] },
+    'trex-beast-idle': { hd: [0.62, 0.17, 0.31, 0], hn: [0.905, 0.42, -40], fc: [0.70, 0.19, 0.33], sn: [0.71, 0.12, 1.05, 0.40], wl: [0.64, 0.675] },
+    'trex-beast-atk': { hd: [0.66, 0.18, 0.31, 0], hn: [0.78, 0.55, 68], fc: [0.69, 0.19, 0.37], sn: [0.71, 0.14, 1.05, 0.50], wl: [0.565, 0.785] },
+    'trex-beast-hit': { hd: [0.41, 0.165, 0.31, -15], hn: [0.82, 0.37, -48], fc: [0.47, 0.20, 0.33], sn: [0.48, 0.13, 0.80, 0.38], wl: [0.763, 0.498] },
     // 2026-12-26 第二批角色
-    'lion-beast-idle': { hd: [0.60, 0.19, 0.34, 0], hn: [0.91, 0.40, -40] },
-    'lion-beast-atk': { hd: [0.57, 0.23, 0.34, 0], hn: [0.92, 0.40, 68] },
-    'lion-beast-hit': { hd: [0.40, 0.18, 0.34, -12], hn: [0.87, 0.40, -48] },
-    'giraffe-beast-idle': { hd: [0.60, 0.20, 0.27, 0], hn: [0.90, 0.39, -40] },
-    'giraffe-beast-atk': { hd: [0.57, 0.20, 0.27, 0], hn: [0.92, 0.38, 68] },
-    'giraffe-beast-hit': { hd: [0.39, 0.18, 0.27, -10], hn: [0.88, 0.38, -48] },
-    'pig-beast-idle': { hd: [0.52, 0.16, 0.36, 0], hn: [0.90, 0.37, -40] },
-    'pig-beast-atk': { hd: [0.50, 0.19, 0.36, 0], hn: [0.91, 0.36, 68] },
-    'pig-beast-hit': { hd: [0.36, 0.16, 0.36, -12], hn: [0.88, 0.37, -48] },
-    'shark-beast-idle': { hd: [0.56, 0.17, 0.35, 0], hn: [0.91, 0.33, -40] },
-    'shark-beast-atk': { hd: [0.55, 0.20, 0.35, 0], hn: [0.92, 0.335, 68] },
-    'shark-beast-hit': { hd: [0.41, 0.15, 0.35, -12], hn: [0.91, 0.32, -48] },
+    'lion-beast-idle': { hd: [0.60, 0.19, 0.34, 0], hn: [0.91, 0.40, -40], wl: [0.69, 0.69] },
+    'lion-beast-atk': { hd: [0.57, 0.23, 0.34, 0], hn: [0.92, 0.40, 68], wl: [0.68, 0.68] },
+    'lion-beast-hit': { hd: [0.40, 0.18, 0.34, -12], hn: [0.87, 0.40, -48], wl: [0.765, 0.515] },
+    'giraffe-beast-idle': { hd: [0.60, 0.20, 0.27, 0], hn: [0.90, 0.39, -40], wl: [0.693, 0.693] },
+    'giraffe-beast-atk': { hd: [0.57, 0.20, 0.27, 0], hn: [0.92, 0.38, 68], wl: [0.705, 0.705] },
+    'giraffe-beast-hit': { hd: [0.39, 0.18, 0.27, -10], hn: [0.88, 0.38, -48], wl: [0.75, 0.515] },
+    'pig-beast-idle': { hd: [0.52, 0.16, 0.36, 0], hn: [0.90, 0.37, -40], wl: [0.686, 0.686] },
+    'pig-beast-atk': { hd: [0.50, 0.19, 0.36, 0], hn: [0.91, 0.36, 68], wl: [0.70, 0.70] },
+    'pig-beast-hit': { hd: [0.36, 0.16, 0.36, -12], hn: [0.88, 0.37, -48], wl: [0.725, 0.515] },
+    'shark-beast-idle': { hd: [0.56, 0.17, 0.35, 0], hn: [0.91, 0.33, -40], wl: [0.65, 0.65] },
+    'shark-beast-atk': { hd: [0.55, 0.20, 0.35, 0], hn: [0.92, 0.335, 68], wl: [0.65, 0.65] },
+    'shark-beast-hit': { hd: [0.41, 0.15, 0.35, -12], hn: [0.91, 0.32, -48], wl: [0.73, 0.44] },
     // 鱷魚的嘴巴很長，和暴龍一樣要 fc、sn
-    'croc-beast-idle': { hd: [0.55, 0.13, 0.30, 0], hn: [0.92, 0.30, -40], fc: [0.62, 0.17, 0.33], sn: [0.63, 0.10, 1.05, 0.33] },
-    'croc-beast-atk': { hd: [0.515, 0.14, 0.30, 0], hn: [0.92, 0.29, 68], fc: [0.58, 0.18, 0.34], sn: [0.59, 0.10, 0.84, 0.38] },
-    'croc-beast-hit': { hd: [0.36, 0.14, 0.30, -10], hn: [0.88, 0.33, -48], fc: [0.42, 0.17, 0.33], sn: [0.43, 0.10, 0.74, 0.33] },
-    'unicorn-beast-idle': { hd: [0.56, 0.19, 0.30, 0], hn: [0.92, 0.40, -40] },
-    'unicorn-beast-atk': { hd: [0.59, 0.19, 0.30, 0], hn: [0.91, 0.38, 68] },
-    'unicorn-beast-hit': { hd: [0.41, 0.22, 0.30, -8], hn: [0.91, 0.41, -48] },
+    'croc-beast-idle': { hd: [0.55, 0.13, 0.30, 0], hn: [0.92, 0.30, -40], fc: [0.62, 0.17, 0.33], sn: [0.63, 0.10, 1.05, 0.33], wl: [0.657, 0.657] },
+    'croc-beast-atk': { hd: [0.515, 0.14, 0.30, 0], hn: [0.92, 0.29, 68], fc: [0.58, 0.18, 0.34], sn: [0.59, 0.10, 0.84, 0.38], wl: [0.648, 0.648] },
+    'croc-beast-hit': { hd: [0.36, 0.14, 0.30, -10], hn: [0.88, 0.33, -48], fc: [0.42, 0.17, 0.33], sn: [0.43, 0.10, 0.74, 0.33], wl: [0.735, 0.48] },
+    'unicorn-beast-idle': { hd: [0.56, 0.19, 0.30, 0], hn: [0.92, 0.40, -40], wl: [0.695, 0.695] },
+    'unicorn-beast-atk': { hd: [0.59, 0.19, 0.30, 0], hn: [0.91, 0.38, 68], wl: [0.69, 0.695] },
+    'unicorn-beast-hit': { hd: [0.41, 0.22, 0.30, -8], hn: [0.91, 0.41, -48], wl: [0.765, 0.52] },
     // 第二批角色的本人型態（都是大頭卡通小孩，頭大約佔身高的四成）
-    'lion-human-idle': { hd: [0.60, 0.22, 0.38, 0], hn: [0.90, 0.455, -40] },
-    'lion-human-atk': { hd: [0.62, 0.25, 0.38, 6], hn: [0.94, 0.475, 68] },
-    'lion-human-hit': { hd: [0.315, 0.225, 0.38, -12], hn: [0.78, 0.40, -48] },
-    'giraffe-human-idle': { hd: [0.585, 0.235, 0.36, 0], hn: [0.89, 0.445, -40] },
-    'giraffe-human-atk': { hd: [0.625, 0.27, 0.36, 6], hn: [0.945, 0.48, 68] },
-    'giraffe-human-hit': { hd: [0.345, 0.24, 0.36, -12], hn: [0.775, 0.40, -48] },
-    'pig-human-idle': { hd: [0.60, 0.235, 0.37, 0], hn: [0.905, 0.45, -40] },
-    'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68] },
-    'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48] },
+    'lion-human-idle': { hd: [0.60, 0.22, 0.38, 0], hn: [0.90, 0.455, -40], wl: [0.675, 0.675] },
+    'lion-human-atk': { hd: [0.62, 0.25, 0.38, 6], hn: [0.94, 0.475, 68], wl: [0.62, 0.76] },
+    'lion-human-hit': { hd: [0.315, 0.225, 0.38, -12], hn: [0.78, 0.40, -48], wl: [0.76, 0.50] },
+    'giraffe-human-idle': { hd: [0.585, 0.235, 0.36, 0], hn: [0.89, 0.445, -40], wl: [0.688, 0.688] },
+    'giraffe-human-atk': { hd: [0.625, 0.27, 0.36, 6], hn: [0.945, 0.48, 68], wl: [0.635, 0.77] },
+    'giraffe-human-hit': { hd: [0.345, 0.24, 0.36, -12], hn: [0.775, 0.40, -48], wl: [0.765, 0.495] },
+    'pig-human-idle': { hd: [0.60, 0.235, 0.37, 0], hn: [0.905, 0.45, -40], wl: [0.70, 0.70] },
+    'pig-human-atk': { hd: [0.615, 0.27, 0.37, 6], hn: [0.94, 0.465, 68], wl: [0.67, 0.755] },
+    'pig-human-hit': { hd: [0.325, 0.235, 0.37, -12], hn: [0.775, 0.40, -48], wl: [0.737, 0.532] },
     // 水豚（第 57 版）。本人型態的頭寬含連帽（帽子、頭套要罩得住帽兜）；動物型態的頭中心不含頭頂的橘子（戴帽子會蓋住橘子）
     'capybara-human-idle': { hd: [0.575, 0.235, 0.40, 0], cb: 0.4, hang: [0.8, 0.04], hn: [0.905, 0.44, -40], wl: [0.685, 0.685], tl: [0.24, 0.72, 0] },
     'capybara-human-atk': { hd: [0.60, 0.245, 0.41, 6], cb: 0.4, hang: [0.8, 0.04], hn: [0.93, 0.495, 68], wl: [0.695, 0.695], tl: [0.24, 0.72, 0] },
@@ -9692,33 +9858,33 @@ window.QF = {};
     'monkey2-king-atk': { hd: [0.48, 0.226, 0.185, 5], hn: [0.84, 0.346, 68], bk: [0.52, 0.62, -34], sd: [0.36, 0.50, 0], own: true },
     'monkey2-king-hit': { hd: [0.45, 0.212, 0.188, -10], hn: [0.896, 0.35, -48], bk: [0.50, 0.62, -48], sd: [0.88, 0.37, 0], own: true },
     // 蝙蝠。本人型態的頭寬含連帽、不含帽頂的耳朵；動物型態的頭圈不含大耳朵（帽子會戴在兩個耳朵中間，耳朵會露在帽子外面或被帽子蓋住一部分）
-    'bat-human-idle': { hd: [0.59, 0.245, 0.38, 0], hn: [0.89, 0.44, -40] },
-    'bat-human-atk': { hd: [0.535, 0.265, 0.40, 5], hn: [0.935, 0.44, 68] },
-    'bat-human-hit': { hd: [0.385, 0.25, 0.38, -12], hn: [0.825, 0.39, -48] },
-    'bat-beast-idle': { hd: [0.60, 0.265, 0.33, 0], hn: [0.89, 0.44, -40] },
-    'bat-beast-atk': { hd: [0.565, 0.28, 0.33, 0], hn: [0.945, 0.44, 68] },
-    'bat-beast-hit': { hd: [0.39, 0.265, 0.32, -10], hn: [0.82, 0.415, -48] },
+    'bat-human-idle': { hd: [0.59, 0.245, 0.38, 0], hn: [0.89, 0.44, -40], wl: [0.722, 0.722] },
+    'bat-human-atk': { hd: [0.535, 0.265, 0.40, 5], hn: [0.935, 0.44, 68], wl: [0.735, 0.735] },
+    'bat-human-hit': { hd: [0.385, 0.25, 0.38, -12], hn: [0.825, 0.39, -48], wl: [0.78, 0.56] },
+    'bat-beast-idle': { hd: [0.60, 0.265, 0.33, 0], hn: [0.89, 0.44, -40], wl: [0.727, 0.727] },
+    'bat-beast-atk': { hd: [0.565, 0.28, 0.33, 0], hn: [0.945, 0.44, 68], wl: [0.737, 0.737] },
+    'bat-beast-hit': { hd: [0.39, 0.265, 0.32, -10], hn: [0.82, 0.415, -48], wl: [0.813, 0.559] },
     // 王者型態不貼道具，下面三行只是備用（idle 的 hn 是插腰的那隻手，另一隻手拉著披風）
     'bat-king-idle': { hd: [0.565, 0.265, 0.33, 0], hn: [0.73, 0.615, -40] },
     'bat-king-atk': { hd: [0.58, 0.28, 0.33, 0], hn: [0.94, 0.42, 68] },
     'bat-king-hit': { hd: [0.40, 0.27, 0.32, -10], hn: [0.835, 0.405, -48] },
     // 黃鼠狼。頭圈不含耳朵；動物、王者型態的尾巴在圖的左邊，所以頭和手的 x 都偏右
-    'weasel-human-idle': { hd: [0.57, 0.21, 0.37, 0], hn: [0.93, 0.45, -40] },
-    'weasel-human-atk': { hd: [0.53, 0.22, 0.39, 6], hn: [0.94, 0.44, 68] },
-    'weasel-human-hit': { hd: [0.33, 0.22, 0.37, -12], hn: [0.84, 0.39, -48] },
-    'weasel-beast-idle': { hd: [0.61, 0.18, 0.36, 0], hn: [0.93, 0.41, -40] },
-    'weasel-beast-atk': { hd: [0.52, 0.195, 0.38, 5], hn: [0.94, 0.40, 68] },
-    'weasel-beast-hit': { hd: [0.43, 0.20, 0.37, -12], hn: [0.86, 0.37, -48] },
+    'weasel-human-idle': { hd: [0.57, 0.21, 0.37, 0], hn: [0.93, 0.45, -40], wl: [0.752, 0.752] },
+    'weasel-human-atk': { hd: [0.53, 0.22, 0.39, 6], hn: [0.94, 0.44, 68], wl: [0.762, 0.772] },
+    'weasel-human-hit': { hd: [0.33, 0.22, 0.37, -12], hn: [0.84, 0.39, -48], wl: [0.848, 0.572] },
+    'weasel-beast-idle': { hd: [0.61, 0.18, 0.36, 0], hn: [0.93, 0.41, -40], wl: [0.70, 0.70] },
+    'weasel-beast-atk': { hd: [0.52, 0.195, 0.38, 5], hn: [0.94, 0.40, 68], wl: [0.70, 0.70] },
+    'weasel-beast-hit': { hd: [0.43, 0.20, 0.37, -12], hn: [0.86, 0.37, -48], wl: [0.81, 0.54] },
     'weasel-king-idle': { hd: [0.60, 0.19, 0.36, 0], hn: [0.87, 0.39, -40] },
     'weasel-king-atk': { hd: [0.54, 0.20, 0.37, 5], hn: [0.93, 0.39, 68] },
     'weasel-king-hit': { hd: [0.42, 0.20, 0.37, -12], hn: [0.86, 0.37, -48] },
     // 蛇。本人型態的頭寬含連帽；動物型態沒有手，hn 指在尾巴尖
-    'snake-human-idle': { hd: [0.54, 0.22, 0.41, 0], hn: [0.90, 0.45, -40] },
-    'snake-human-atk': { hd: [0.51, 0.23, 0.43, 6], hn: [0.93, 0.44, 68] },
-    'snake-human-hit': { hd: [0.33, 0.235, 0.42, -14], hn: [0.83, 0.39, -48] },
-    'snake-beast-idle': { hd: [0.60, 0.175, 0.34, 0], hn: [0.90, 0.44, -40] },
-    'snake-beast-atk': { hd: [0.53, 0.19, 0.35, 5], hn: [0.93, 0.41, 68] },
-    'snake-beast-hit': { hd: [0.36, 0.19, 0.35, -12], hn: [0.90, 0.31, -48] },
+    'snake-human-idle': { hd: [0.54, 0.22, 0.41, 0], hn: [0.90, 0.45, -40], wl: [0.695, 0.695] },
+    'snake-human-atk': { hd: [0.51, 0.23, 0.43, 6], hn: [0.93, 0.44, 68], wl: [0.70, 0.71] },
+    'snake-human-hit': { hd: [0.33, 0.235, 0.42, -14], hn: [0.83, 0.39, -48], wl: [0.79, 0.515] },
+    'snake-beast-idle': { hd: [0.60, 0.175, 0.34, 0], hn: [0.90, 0.44, -40], wl: [0.665, 0.665] },
+    'snake-beast-atk': { hd: [0.53, 0.19, 0.35, 5], hn: [0.93, 0.41, 68], wl: [0.664, 0.664] },
+    'snake-beast-hit': { hd: [0.36, 0.19, 0.35, -12], hn: [0.90, 0.31, -48], wl: [0.669, 0.669] },
     'snake-king-idle': { hd: [0.60, 0.29, 0.30, 0], hn: [0.93, 0.44, -40] },
     'snake-king-atk': { hd: [0.55, 0.285, 0.32, 5], hn: [0.70, 0.43, 68] },
     'snake-king-hit': { hd: [0.43, 0.285, 0.31, -12], hn: [0.92, 0.40, -48] },
@@ -9751,19 +9917,22 @@ window.QF = {};
     'capygirl-king-atk': { hd: [0.51, 0.25, 0.35, 0], hn: [0.94, 0.34, 68] },
     'capygirl-king-hit': { hd: [0.36, 0.24, 0.33, -10], hn: [0.90, 0.41, -48] },
     // 灰狼的小孩人形。頭寬含連帽、不含帽頂的狼耳朵
-    'wolfkid-human-idle': { hd: [0.54, 0.24, 0.39, 0], hn: [0.90, 0.46, -40] },
-    'wolfkid-human-atk': { hd: [0.51, 0.255, 0.41, 5], hn: [0.93, 0.455, 68] },
-    'wolfkid-human-hit': { hd: [0.33, 0.26, 0.39, -12], hn: [0.83, 0.42, -48] },
-    'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, -40] },
-    'shark-human-atk': { hd: [0.63, 0.275, 0.36, 6], hn: [0.945, 0.485, 68] },
-    'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, -48] },
-    'croc-human-idle': { hd: [0.60, 0.25, 0.36, 0], hn: [0.905, 0.445, -40] },
-    'croc-human-atk': { hd: [0.62, 0.28, 0.36, 6], hn: [0.94, 0.47, 68] },
-    'croc-human-hit': { hd: [0.32, 0.235, 0.36, -12], hn: [0.775, 0.40, -48] },
-    'unicorn-human-idle': { hd: [0.645, 0.265, 0.33, 0], hn: [0.89, 0.46, -40] },
-    'unicorn-human-atk': { hd: [0.655, 0.265, 0.33, 6], hn: [0.93, 0.475, 68] },
-    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, -48] }
+    'wolfkid-human-idle': { hd: [0.54, 0.24, 0.39, 0], hn: [0.90, 0.46, -40], wl: [0.693, 0.693] },
+    'wolfkid-human-atk': { hd: [0.51, 0.255, 0.41, 5], hn: [0.93, 0.455, 68], wl: [0.70, 0.705] },
+    'wolfkid-human-hit': { hd: [0.33, 0.26, 0.39, -12], hn: [0.83, 0.42, -48], wl: [0.792, 0.523] },
+    'shark-human-idle': { hd: [0.595, 0.24, 0.36, 0], hn: [0.91, 0.455, -40], wl: [0.675, 0.675] },
+    'shark-human-atk': { hd: [0.63, 0.275, 0.36, 6], hn: [0.945, 0.485, 68], wl: [0.62, 0.77] },
+    'shark-human-hit': { hd: [0.31, 0.25, 0.36, -12], hn: [0.78, 0.40, -48], wl: [0.765, 0.50] },
+    'croc-human-idle': { hd: [0.60, 0.25, 0.36, 0], hn: [0.905, 0.445, -40], wl: [0.675, 0.675] },
+    'croc-human-atk': { hd: [0.62, 0.28, 0.36, 6], hn: [0.94, 0.47, 68], wl: [0.628, 0.768] },
+    'croc-human-hit': { hd: [0.32, 0.235, 0.36, -12], hn: [0.775, 0.40, -48], wl: [0.73, 0.51] },
+    'unicorn-human-idle': { hd: [0.645, 0.265, 0.33, 0], hn: [0.89, 0.46, -40], wl: [0.685, 0.685] },
+    'unicorn-human-atk': { hd: [0.655, 0.265, 0.33, 6], hn: [0.93, 0.475, 68], wl: [0.62, 0.76] },
+    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, -48], wl: [0.81, 0.495] }
   };
+  // 身體很寬的動物型態：披風再往背後移幾個單位（同 cb），三個姿勢都一樣；定位點自己寫了 cb 的不動
+  var WIDE = { elephant: 0.75, snake: 0.6, pig: 0.7, gorilla: 0.7, bear: 0.75, shark: 0.7, mantis: 0.6, croc: 0.5, trex: 0.35, unicorn: 0.35, lion: 0.3, bat: 0.3 };
+  Object.keys(WIDE).forEach(function (id) { ['idle', 'atk', 'hit'].forEach(function (q) { var a = ANCH[id + '-beast-' + q]; if (a && a.cb == null) a.cb = WIDE[id]; }); });
   // ---------- 衣服、褲子：整隻角色「換好衣服」重畫一次的圖 ----------
   // 衣服不像帽子可以貼一張圖上去（每個姿勢的身體都不一樣），所以做法是：把角色的三姿勢圖交給繪圖模型「只改衣服、其他不動」，
   // 改回來的圖和原圖逐點對齊，再用 tools\art-outfit.ps1 照原本的裁切框切好。檔名 art\of-<角色>-<型態>-<套裝>-<idle|atk|hit>.webp。
@@ -9778,8 +9947,17 @@ window.QF = {};
     'deer-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'wolf-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'cat-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'capybara-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'], 'capygirl-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw'],      /* 豚妞：其他套裝畫好再加 */
-    'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
+    'capybara-human': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'capygirl-beast': ['kimono', 'xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
+    'monkey2-beast': ['kimono', 'angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport', 'kungfu', 'elf', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'imp', 'fire', 'science', 'diver', 'boar'],      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘的畫好再加
+    // 第 87 版（家長 2026-12-28：「衣服褲子搭配已有的帽子延伸先開發出5套完整的」）：其他動物的 5 套＝運動服、探險家、魔法師、國王、聖誕，畫好一套加一個字
+    'wolfkid-human': ['sport'], 'lion-human': ['sport'], 'lion-beast': ['sport'], 'giraffe-human': ['sport'],
+    'giraffe-beast': ['sport'], 'elephant-human': ['sport'], 'elephant-beast': ['sport'], 'mouse-human': ['sport'],
+    'mouse-beast': ['sport'], 'mantis-human': ['sport'], 'mantis-beast': ['sport'], 'pig-human': ['sport'],
+    'pig-beast': ['sport'], 'bat-human': ['sport'], 'bat-beast': ['sport'], 'weasel-human': ['sport'],
+    'weasel-beast': ['sport'], 'snake-human': ['sport'], 'snake-beast': ['sport'], 'gorilla-human': ['sport'],
+    'gorilla-beast': ['sport'], 'bear-human': ['sport'], 'bear-beast': ['sport'], 'trex-human': ['sport'],
+    'trex-beast': ['sport'], 'croc-human': ['sport'], 'croc-beast': ['sport'], 'shark-human': ['sport'],
+    'shark-beast': ['sport'], 'unicorn-human': ['sport'], 'unicorn-beast': ['sport']
   };
   var OF_M = 0.05;
   // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
@@ -10593,6 +10771,7 @@ window.QF = {};
     var showKeys = QF.state.options.osk === 'on' || (QF.state.options.osk !== 'off' && (navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches)));
     // micOn：這一場有沒有開麥克風題目（開打前問過，而且這個網址和瀏覽器真的能用）；micCtl：正在聽的那一次，離開對戰時要關掉
     var micOn = !!cfg.mic && !!QF.mic && !QF.mic.blocked(), micCtl = null;
+    var used = [{}, {}];                               // 兩邊這一場各出過哪些題目（見 drawQ）
 
     var S = cfg.sides.map(function (s, i) {
       // 連線對戰另外可以給：player（直接給玩家物件，訪客的臨時玩家不在 QF.state.players 裡）、sets（這一場出題用的題組清單）、
@@ -11470,7 +11649,7 @@ window.QF = {};
         if (r.fail) {      // 麥克風臨時不能用：這一場改回一般題目，這一題換成同一個單字的拼字題
           micOn = false;
           QF.toast('麥克風不能用（' + QF.mic.reason(r.fail) + '），這一場改回一般題目。');
-          return ask(QF.spellInstead(q, s.player) || QF.nextQuestion(s.player, s.ses), si, kind);
+          return ask(QF.spellInstead(q, s.player) || drawQ(s), si, kind);
         }
         q.words[k].ok = r.ok; q.words[k].ms = r.ms; used += r.ms;
         if (r.late) late = true;
@@ -11524,9 +11703,22 @@ window.QF = {};
         }
       });
     }
+    // 第 87 版（家長 2026-12-28：「同一輪不能出現同樣的問題，不然有人先答，後面若對方出現一樣的題目就會知道答案」）：
+    // 兩個人對戰時，一方出過的題目，另一方這一整場都不再出。used＝兩邊各出過的題目記號（QF.qMarks）；
+    // 連線對戰時記號跟著出題（viewOf）和回合結果（netTurn）一起送，重新整理連回來時從房間的紀錄補回來（fastForward）。
+    function noteQ(i, marks) {
+      (Array.isArray(marks) ? marks : []).slice(0, 4).forEach(function (m) { if (typeof m === 'string' && /^[0-9a-z]{1,7}$/.test(m)) used[i][m] = 1; });
+    }
+    function drawQ(s, opt) {
+      opt = opt || {};
+      if (net || !S[1 - s.i].cpu) opt.avoid = used[1 - s.i];      // 連線對戰的對手在這一台也算 cpu（沒有玩家物件），所以要另外看 net
+      var q = QF.nextQuestion(s.player, s.ses, opt);
+      noteQ(s.i, QF.qMarks(q));
+      return q;
+    }
     // 給這一方出題。按了「還沒學到」就不換題了，改成當場學（learn）。
     async function askTurn(s, kind) {
-      var res = await ask(QF.nextQuestion(s.player, s.ses, { voice: micOn, weak: kind === 'special' ? true : adv ? adv.weak || 0 : 0 }), s.i, kind);   // 必殺技機會：多出弱點題
+      var res = await ask(drawQ(s, { voice: micOn, weak: kind === 'special' ? true : adv ? adv.weak || 0 : 0 }), s.i, kind);   // 必殺技機會：多出弱點題
       if (!res.notyet) return res;
       s.skips++;                                                    // 這一場按了幾次（只是記著，沒有上限）
       return learn(s, res);
@@ -13357,6 +13549,7 @@ window.QF = {};
         listen: q.listen ? 1 : 0, redo: q.redo || 0, retry: q.retry ? 1 : 0, pic: q.art || q.optionArt ? 1 : 0, vert: q.vert } };
       if (q.options) v.q.options = q.options;
       if (q.slots) v.q.slots = q.slots.map(function (sl) { return sl.blank ? 0 : sl.ch; });      // 要填的格子只送「這裡是空格」，不送答案
+      v.g = QF.qMarks(q);
       if (JSON.stringify(v).length > 1800) v.q = { type: 'choice', prompt: String(QF.qLabel(q) || '').slice(0, 60), options: [], level: q.level, subject: q.subject, redo: q.redo || 0 };
       return v;
     }
@@ -13546,7 +13739,7 @@ window.QF = {};
     function netTurn(i, q, ev) {
       if (!net) return;
       ev.t = 'turn';
-      ev.label = String(QF.qLabel(q) || '').slice(0, 60);
+      ev.label = String(QF.qLabel(q) || '').slice(0, 60); ev.g = QF.qMarks(q);
       if (ev.ok) netDecide(i, ev.dmg);
       net.send(ev);
       // 自己這一場答過的題目也交給 net.js 記著：重新整理後連回來，結算畫面和當天的正確率才接得上
@@ -13560,7 +13753,7 @@ window.QF = {};
       for (var n = 0; n < list.length; n++) {
         var i = list[n].i, ev = list[n].d || {}, me = S[i];
         if (i !== turn) return null;
-        fresh = false;
+        fresh = false; noteQ(i, ev.g);
         if (ev.ok) {
           tally(me, true);
           var morphNow = !me.beast && me.combo >= QF.MORPH_AT;
@@ -13625,6 +13818,7 @@ window.QF = {};
         for (;;) {                                             // 回合結果來之前，先照著對手的畫面事件把題目畫出來
           ev = await netNext();
           if (!alive) throw ABORT;
+          noteQ(i, ev.g);
           if (ev.t !== 'v') break;
           if (ev.a !== 'end') view = showView(ev, i, view);
         }
@@ -13974,7 +14168,7 @@ window.QF = {};
     document.addEventListener('keydown', onKey, true);
     document.querySelector('#app .screen').appendChild(shade);
   }
-  QF.askPinBy = askPin;      // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
+  QF.askPinBy = askPin; QF.ui = { sel: sel, lab: lab, check: check, twice: twice, newSet: function (o) { return newSetCard(o); } };      // 家長的測試角色：本命角色是灰狼的那位玩家（子狼）。選角畫面左邊可以選他來測試，紀錄和孩子分開（家長 2026-12-25）
   QF.TESTER = window.QF_GUEST ? 'none' : 'monkey';      // 訪客版沒有測試角色（道具不會全部開放、也沒有 GM 設置）      // 第 59 版：家長的本命角色從灰狼換成猴子
   QF.testerOf = function (kids) {
     return QF.state.players.filter(function (p) { return p.fighter === QF.TESTER && kids.indexOf(p) < 0; })[0] || null;
@@ -14017,13 +14211,13 @@ window.QF = {};
   QF.normalize = normalize;   // 線上版從雲端拿到別台改過的設定時也要補一次
 
   QF.start = function () {
-    QF.state = normalize(QF.load() || QF.defaultState());
+    QF.state = QF.normalize(QF.load() || QF.defaultState());
     QF.showTitle();
   };
 
   // ---------- 主選單 ----------
   QF.showTitle = function () {
-    if (QF.lockGear) QF.lockGear(false);      // 離開選角／對戰：角色照真正穿著的畫
+    if (QF.homeEmpty && !QF.state.players.length) { QF.homeEmpty(); return; }      /* 家庭帳號版還沒有新增孩子（js\home.js） */ if (QF.lockGear) QF.lockGear(false);      // 離開選角／對戰：角色照真正穿著的畫
     QF.advWear = null;                         // 離開闖關：不再只穿本週限定裝備
     // 公開網站版（window.QF_SITE，見 site-boot.js）：這台裝置還沒連到雲端紀錄時，在主選單提醒家長
     var site = window.QF_SITE;
@@ -14064,7 +14258,7 @@ window.QF = {};
         // 有人可以挑道具的時候，「道具庫」按鈕亮黃框；「可以挑幾件」寫在那位玩家的角色頭上（見上面的對話框）
         h('button.btn' + (picks ? '.haspick' : ''), { text: '🎒 道具庫', onclick: function () { QF.showWardrobe(); } }),
         window.QF_GUEST ? null : h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } })),      /* 訪客版沒有家長設定 */
-      offlineBox(), h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : '') })));
+      offlineBox(), h('div.ver', { text: '目前版本：' + QF.VERSION + (window.QF_GUEST ? '・訪客版（紀錄只存在這台裝置）' : window.QF_HOME ? '・家庭帳號 ' + QF.homeFam : '') })));
   };
 
   // 第 77 版：公開網站版的「存到這台裝置」（下載的部分在 site-boot.js；Google 送出的網頁和本機版沒有這一塊）
@@ -14093,7 +14287,7 @@ window.QF = {};
   // 2026-12-26 家長 在自己電腦的公開網址看到「套裝被收回、時數歸零」，其實是那台瀏覽器沒連到雲端、看到的是它自己的一小份紀錄；原本的小字提示太不顯眼。
   QF.cloudWarn = function () {
     var site = window.QF_SITE;
-    if (!site || site.linked || site.guest) return null;
+    if (!site || site.linked || site.guest || site.home) return null;
     return h('div.cloudwarn',
       h('b', { text: '⚠ 這台裝置還沒有連到雲端紀錄' }),
       h('span', { text: '這裡看到的練習時間、達標次數和道具，只是這台裝置自己的，和其他平板、電腦上的不一樣（不是被收回或歸零）。' }),
@@ -14151,15 +14345,15 @@ window.QF = {};
     var top = Math.max.apply(null, wk.days.map(function (d) { return d.ms; }).concat(20 * 60000));   // 長條的滿格：最多的那一天，至少 20 分鐘
     function stat(label, val) { return h('div.stat', h('b', { text: String(val) }), h('span', { text: label })); }
     function names(arr) { return arr.slice(0, 4).map(function (x) { return x.s.name; }).join('、') + (arr.length > 4 ? '…等 ' + arr.length + ' 組' : ''); }
-    // 每天的正確率（家長 2026-12-25：「只要今日兩個最高的分數平均即可」）：當天正確率最高的兩場完整對戰取平均；
-    // 只打完一場就看那一場；沒有逐場紀錄的日子（改版前、或當天沒有打完的對戰）才用全部題目算，標 ＊
+    // 每天的正確率（家長 2026-12-28：「正確率改用最好的10場成績平均」）：當天正確率最高的 QF.SCORE_GOOD 場完整對戰取平均；
+    // 沒打滿 10 場就用已經打完的；沒有逐場紀錄的日子（改版前、或當天沒有打完的對戰）才用全部題目算，標 ＊
     var sum = 0, cnt = 0, old = false, one = false;
     wk.days.forEach(function (d) {
       var sc = QF.dayScore ? QF.dayScore(p, d.date) : { rate: null, n: 0 }, dn = d.r + d.w;
       d.rateN = sc.n; d.rate = sc.rate != null ? sc.rate : dn ? d.r / dn : null;
       if (d.rate == null) return;
       sum += d.rate; cnt++;
-      if (!sc.n) old = true; else if (sc.n < 2) one = true;
+      if (!sc.n) old = true; else if (sc.n < QF.SCORE_GOOD) one = true;
     });
     var show = QF.pct || function (x) { return Math.round(x * 100) + '%'; };
     var weekRate = cnt ? show(sum / cnt) : '—';      // 七天的正確率＝有紀錄的那幾天，各自的正確率再平均
@@ -14170,10 +14364,10 @@ window.QF = {};
         h('td.daybar', h('i', { style: 'width:' + Math.round(d.ms / top * 100) + '%' }), h('span', { text: d.ms >= 30000 ? mins(d.ms) : d.battles ? '不到 1 分鐘' : '—' })),
         h('td', { text: d.battles ? d.battles + ' 場' : '—' }),
         h('td', { text: dn ? dn + ' 題' : '—' }),
-        h('td', { text: d.rate == null ? '—' : show(d.rate) + (!d.rateN ? '＊' : d.rateN < 2 ? '（1 場）' : '') }));
+        h('td', { text: d.rate == null ? '—' : show(d.rate) + (!d.rateN ? '＊' : d.rateN < QF.SCORE_GOOD ? '（' + d.rateN + ' 場）' : '') }));
     });
-    var rateNote = '正確率＝當天正確率最高的兩場完整對戰（打到分出勝負）取平均，其他場不算。' +
-      (one ? '標「1 場」的那天只打完一場，先看那一場。' : '') +
+    var rateNote = '正確率＝當天正確率最高的 ' + QF.SCORE_GOOD + ' 場完整對戰（打到分出勝負）取平均。' + (QF.itemEarning && QF.itemEarning() ? '拿道具的「達標」另外算，看當天最好的 ' + QF.ITEM_GOOD + ' 場。' : '') +
+      (one ? '標了場數的那天還沒打滿 ' + QF.SCORE_GOOD + ' 場，先用已經打完的平均。' : '') +
       (old ? '標 ＊ 的那天沒有逐場紀錄（2026/12/25 改版前打的，或當天沒有打完的對戰），用當天全部題目計算。' : '');
     var subj = Object.keys(QF.SUBJECTS).filter(function (k) { return wk.subj[k] && wk.subj[k].r + wk.subj[k].w; }).map(function (k) {
       var a = wk.subj[k], an = a.r + a.w;
@@ -14443,8 +14637,8 @@ window.QF = {};
   QF.showSettings = function (tab) { if (window.QF_GUEST) { QF.toast('訪客版沒有家長設定。'); return; }
     tab = tab || 'players';
     var body = h('div.setbody');
-    var tabs = [['players', '👤 玩家與規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '💾 備份']];
-    var map = { players: tabPlayers, sets: tabSets, stats: tabStats, backup: tabBackup };
+    var HT = QF.homeTabs, tabs = HT ? HT.tabs : [['players', '👤 玩家與規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '💾 備份']]; if (QF.palTab) tabs = tabs.concat([['pals', '👫 好友']]);      /* 家庭帳號版的分頁不一樣（js\home.js）；好友在 js\friends.js */
+    var map = { players: tabPlayers, rules: tabRules, sets: tabSets, stats: tabStats, backup: tabBackup }; if (HT) Object.keys(HT.map).forEach(function (k) { map[k] = HT.map[k]; }); if (QF.palTab) map.pals = QF.palTab;
     map[tab](body);
     QF.show(h('div.screen.settings',
       h('div.topbar', h('button.btn', { text: '← 回主選單', onclick: function () { QF.save(); QF.showTitle(); } }), h('h2', { text: '家長設定' })),
@@ -14518,15 +14712,14 @@ window.QF = {};
             QF.needPin([p], function () { p.pin = ''; QF.save(); QF.showSettings('players'); }, true, true);
           } }) : null),
         prev,
-        h('div.sub2', { text: '要出給這位玩家的題組（不同年級可以各勾各的）：' }),
-        h('div.checks', st.sets.map(function (s) {
-          return check(s.name + '（' + QF.LEVELS[s.level] + '）', p.sets.indexOf(s.id) >= 0, function (on) {
-            var i = p.sets.indexOf(s.id);
-            if (on && i < 0) p.sets.push(s.id); else if (!on && i >= 0) p.sets.splice(i, 1);
-            QF.save();
-          });
-        }))));
+        h('div.sub2', { text: '要出給這位玩家的題組：' }),
+        QF.ui.setPicker(p)));
     });
+    tabRules(body);
+  }
+  // 對戰規則那一張卡（家庭帳號版自己一個分頁；只有自己家才用得到的說明，家庭帳號版不顯示）
+  function tabRules(body) {
+    var o = QF.state.options, HM = !!window.QF_HOME;
     body.appendChild(h('div.card',
       h('h3', { text: '對戰規則' }),
       h('div.frow',
@@ -14554,17 +14747,17 @@ window.QF = {};
       h('div.sub2', { text: '英文聽音選擇題：電腦念一個英文單字（念兩次：第一次平常的速度、第二次放慢，畫面上不顯示），孩子用選的——聽開頭的音選字母、聽組合音選拼法、聽音選單字、聽單字選圖或選意思；題目旁邊的大喇叭可以再聽一次（放慢念），答完會跳出這個單字讓孩子看一眼。電腦的語音念不出單獨一個字母的音，所以字母音是用「這個音開頭的單字」來練。把「語音（念英文單字、念題目）」關掉、或這台裝置沒有語音功能時，聽音題不會出現。' }),
       h('div.sub2', { text: '特色招式：動物型態出招、或放必殺技的時候，每種動物用自己的招式——螳螂揮雙鐮、獅子和暴龍吼出聲波、老鼠呼叫一群小夥伴、長頸鹿伸長脖子甩過去、大象和獨角獸衝撞（大象的必殺技再甩一下鼻子）、小豬滾過去、小鹿飛踢、鱷魚和鯊魚大口咬、狼虎貓用爪子抓。這只是畫面效果，扣幾滴血的算法不變。長頸鹿、大象、老鼠、鱷魚、鯊魚、獨角獸的動物型態改成側臉。' }),
       h('div.sub2', { text: '武器招式：手上拿著武器時，一般攻擊（本人型態、動物型態都是）改用武器出招——弓是拉弓把箭射出去、劍是正手反手各揮一下、刀是斜斜一刀砍下去、斧頭是舉高再劈下來、矛是往前刺、魔杖發出一顆星星、木槌重重敲下去。必殺技照舊用動物自己的招式。灰狼的必殺技是「月圓狼嚎」：天黑、滿月升起，趴在地上對著月亮嚎叫，一群狼同伴衝向對手，然後變身成「血腥狼王」；狼王只是造型，會一直維持到答錯一題為止。這些都只是畫面效果，扣幾滴血的算法不變。' }),
-      h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
-      h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
+      HM ? null : h('div.sub2', { text: '連對 ' + QF.KING_AT + ' 題的進化型態：道虎（小老虎）連續答對 ' + QF.KING_AT + ' 題，會變成高大的「肌肉虎」，出招是一隻大虎掌從上面拍下來，把對手壓得扁扁的；欣鹿（小鹿）連續答對 ' + QF.KING_AT + ' 題，會長出一對又大又壯的鹿角變成「大角鹿」，出招是低頭衝過去、用鹿角把對手頂飛上天。意貓（暹羅貓）連續答對 ' + QF.KING_AT + ' 題，會戴上睡帽、睡著變成「睡夢貓」，出招是夢到一大堆榴槤，榴槤一顆接一顆砸在對手頭上，對手眼冒金星、昏倒在地，躺一下才爬起來。三個都會一直維持到答錯一題為止；對手擋下來的時候不會被壓扁、頂飛、砸昏。一樣只是畫面效果，扣幾滴血的算法不變。' }),
+      HM ? null : h('div.sub2', { text: '其他角色也都有進化型態（一樣是連續答對 ' + QF.KING_AT + ' 題，答錯一題變回去）：獅子 →「烈陽獅王」，一聲獅吼噴出金色衝擊波；大象 →「大地象王」，用力一踩，岩柱從對手腳下衝出來；老鼠 →「起司魔法鼠」，變出一個巨無霸起司輪滾過去；長頸鹿 →「摘星長頸鹿」，天黑下來、流星一顆一顆掉在對手頭上；小豬 →「摔角冠軍豬」，跳到天上再用肚子壓下來；鯊魚 →「深海鯊皇」，噴出一道大水柱把對手沖退；鱷魚 →「旋風鱷霸」，放出龍捲風把對手捲到半空中；獨角獸 →「星虹天馬」，獨角射出一道彩色星光。' }),
       h('div.sub2', { text: '字多的題目會自動多給一點時間讀：題目加上選項超過 ' + QF.READ_FREE + ' 個字之後，每多 ' + Math.round(1 / QF.READ_PER) + ' 個字加 1 秒，最多加 ' + QF.READ_MAX + ' 秒（例如古文的句意題 30 秒會變成 35～39 秒）；字少的題目時間不變。' }),
       // 第 71 版：平常拿道具的三種方法（文字在 js\items.js 的 QF.itemWays）
       h('div.sub2', { text: QF.itemWays() }),
-      h('div.sub2', { text: '英文打字題時間：要用鍵盤把單字拼出來的英文題，時間另外再乘上面每位玩家的「英文打字題時間」（和「作答時間」相乘）；' + QF.fighterName('tiger') + '預設兩倍，因為還不熟鍵盤位置。用點選作答的題目和口說題不受影響。時間變長之後，傷害的快慢和弱點分析也照新的時間算，打字慢不會被當成不熟。' }),
-      h('div.sub2', { text: '口說題怎麼念：按住畫面上的「🎤 按住說話」（電腦也可以按住空白鍵）才會收音，念完放開，放開之後才判定；沒念對可以再按一次。沒按的時候不收音，旁邊的人說話不會被聽進去。麥克風授權：請用遊戲資料夾裡的「開啟遊戲_可用麥克風」來開，瀏覽器第一次問的時候選「造訪這個網站時允許」，之後就不會再問；直接雙擊檔案開的頁面瀏覽器記不住授權（每念一次都會再問），所以那種頁面不出口說題。' }),
+      HM ? null : h('div.sub2', { text: '英文打字題時間：要用鍵盤把單字拼出來的英文題，時間另外再乘上面每位玩家的「英文打字題時間」（和「作答時間」相乘）；' + QF.fighterName('tiger') + '預設兩倍，因為還不熟鍵盤位置。用點選作答的題目和口說題不受影響。時間變長之後，傷害的快慢和弱點分析也照新的時間算，打字慢不會被當成不熟。' }),
+      HM ? null : h('div.sub2', { text: '口說題怎麼念：按住畫面上的「🎤 按住說話」（電腦也可以按住空白鍵）才會收音，念完放開，放開之後才判定；沒念對可以再按一次。沒按的時候不收音，旁邊的人說話不會被聽進去。麥克風授權：請用遊戲資料夾裡的「開啟遊戲_可用麥克風」來開，瀏覽器第一次問的時候選「造訪這個網站時允許」，之後就不會再問；直接雙擊檔案開的頁面瀏覽器記不住授權（每念一次都會再問），所以那種頁面不出口說題。' }),
       h('div.sub2', { text: '口說題怎麼聽：(1) 發音放寬——除了完全念對，聽起來很像的也算對（b／p、d／t、g／k、f／v、l／r 這幾組音不分；拼字只差一兩個字母、開頭的音對了也算）；但聽到的如果剛好是題庫裡的另一個單字就不算。(2) 過濾旁邊的說話聲——字對了還要夠大聲才算，音量條超過中間的黃線就是夠大聲；標準是這台裝置依照之前念對時的音量自己學的，剛開始的前兩題還不會過濾。孩子被說「聲音太小」時，靠近麥克風再念一次就好（標準會跟著放鬆一點）。iPad 不做音量過濾。' }),
-      h('div.sub2', { text: '角色密碼：在上面每位玩家的「角色密碼」欄設定（4～8 個數字）。設了之後，用那個角色開始對戰、或幫那個角色挑道具之前要先輸入；連續開局、沒有換角色就不用重輸，待機超過 ' + QF.PIN_IDLE + ' 分鐘、換了角色或重新整理網頁才要再輸入。密碼存在雲端的題庫設定裡，各裝置共用；設過之後要換或取消，得先輸入原本的密碼。' }),
+      HM ? null : h('div.sub2', { text: '角色密碼：在上面每位玩家的「角色密碼」欄設定（4～8 個數字）。設了之後，用那個角色開始對戰、或幫那個角色挑道具之前要先輸入；連續開局、沒有換角色就不用重輸，待機超過 ' + QF.PIN_IDLE + ' 分鐘、換了角色或重新整理網頁才要再輸入。密碼存在雲端的題庫設定裡，各裝置共用；設過之後要換或取消，得先輸入原本的密碼。' }),
       !QF.V7 ? null : h('div.sub2', { text: '道具加成：' + QF.gearRule() + '。「上週拿到的」＝算在上一週（週一到週日）發的道具，道具庫裡會用 ⭐ 和金色外框標出來；對戰畫面血條下面的 ⚔、🛡 就是這一場的加成。裝飾品（圍巾、披風、獎牌、翅膀）沒有基本加成，但算進「上週拿到的任兩件」。電腦借用角色外型時不算加成。' + QF.lockRule() + '。' }),
-      h('div.sub2', { text: '家長測試：選角畫面左邊多了「' + QF.fighterName(QF.TESTER) + '」，選牠可以借任何一個孩子的題庫來試玩，作答、時間和道具都記在牠自己的紀錄，不會動到孩子的。如果已經用孩子的角色測試過，「學習紀錄」分頁每位玩家最下面有「把今天的練習紀錄歸零」（只清今天的時間、作答統計、完整對戰和達標；每一題累計的對錯次數分不出日期，不會動）。' }),
+      HM ? null : h('div.sub2', { text: '家長測試：選角畫面左邊多了「' + QF.fighterName(QF.TESTER) + '」，選牠可以借任何一個孩子的題庫來試玩，作答、時間和道具都記在牠自己的紀錄，不會動到孩子的。如果已經用孩子的角色測試過，「學習紀錄」分頁每位玩家最下面有「把今天的練習紀錄歸零」（只清今天的時間、作答統計、完整對戰和達標；每一題累計的對錯次數分不出日期，不會動）。' }),
       h('div.sub2', { text: '英文題答對會跳出單字卡，把完整的單字秀出來並念給孩子聽，停 ' + QF.LOOK_SEC + ' 秒。任何題目答錯都會跳出正確答案，孩子要按「我會了」（英文至少看 ' + QF.LOOK_SEC + ' 秒才能按，會再一個字母一個字母念）；按了之後同一題馬上再考一次（英文換一批空格、選擇題選項換位置），又錯就再看答案、再考，答對了對戰才繼續。重考只是練習：不出招、不算進學習紀錄（成績看第一次作答）；口說題重考 ' + QF.VOICE_REDO + ' 次還沒過會改成拼那個單字。同一個英文單字下次出現會換一批空格。集氣條滿的那一題，角色會先蓄力，答對就放必殺技。' }),
       h('div.sub2', { text: '每一題右上角都有「還沒學到」：按了不扣分，改成當場學——先看正確答案、按「我會了」，同一題再考一次，答錯就再看、再考。' + QF.LEARN_TRIES + ' 次之內答對就算答對、照常出招（攻擊力以最慢的速度計算，因為是看了答案才會的）；超過 ' + QF.LEARN_TRIES + ' 次才答對，角色照樣衝過去出招，但是沒打中（Miss），對方不扣血。這些都不算進正確率。' }),
       h('div.sub2', { text: '「還沒學到」不限次數。防止用它躲題目：以前答對過的題目不能按，畫面會提醒「這題你以前答對過」，孩子要自己試（選擇題和數學的某一類題目要答對過 2 次才算，其他題型 1 次）。' }),
@@ -14605,7 +14798,7 @@ window.QF = {};
           } else {
             var r = QF.parseItems(ta.value, s.kind);
             if (!r.items.length) { msg.textContent = '沒有讀到任何題目，請檢查格式。'; return; }
-            if (r.bad.length) { msg.textContent = '第 ' + r.bad.join('、') + ' 行格式不對，請修正後再儲存。'; return; }
+            if (r.bad.length) { msg.textContent = '第 ' + r.bad.join('、') + ' 行格式不對，請修正後再儲存。'; return; } if (QF.homeOwn) QF.homeOwn(s);      /* 家庭帳號版：內建題組改過題目之後，要連題目一起存 */
             s.items = r.items;
           }
           QF.save(); QF.showSettings('sets');
@@ -14621,7 +14814,7 @@ window.QF = {};
       h('div.frow.between',
         h('span.dim', { text: (s.listen ? '英文聽音選擇題（電腦念、孩子選）' : QF.KINDS[s.kind]) + '・' + (s.kind === 'gen' ? '自動出題' : s.items.length + ' 題') }),
         h('div.frow',
-          check(s.listen ? '先用中文念問句' : s.kind === 'spell' ? '出題時念出單字' : '出題時念出題目', s.speak, function (on) { s.speak = on; QF.save(); }),
+          window.QF_HOME ? check('這兩週多出這一組', s.hot > Date.now(), function (on) { if (on) s.hot = Date.now() + QF.HOT.days * 86400000; else delete s.hot; QF.save(); }) : null, check(s.listen ? '先用中文念問句' : s.kind === 'spell' ? '出題時念出單字' : '出題時念出題目', s.speak, function (on) { s.speak = on; QF.save(); }),
           h('button.btn.sm', { text: '✎ 編輯題目', onclick: openEditor }),
           twice(h('button.btn.sm.danger', { text: '刪除題組' }), '刪除題組', function () {
             st.sets.splice(st.sets.indexOf(s), 1);
@@ -14631,7 +14824,7 @@ window.QF = {};
       editor);
   }
 
-  function newSetCard() {
+  function newSetCard(o) { o = o || {}; var HM = !!window.QF_HOME, who = {}, kidsNow = QF.state.players; if (o.kid) who[o.kid.id] = 1; else if (kidsNow.length === 1) who[kidsNow[0].id] = 1;      /* 家庭帳號版：要選給哪個孩子；o.kid＝從「上傳題庫」進來的，固定給他 */
     var st = QF.state, kind = 'spell', g = { ops: ['add'], max: 20, tmin: 2, tmax: 9 };
     var name = h('input.grow', { type: 'text', placeholder: '例：英文 Unit 3 單字' });
     var ta = h('textarea', { spellcheck: 'false', placeholder: 'book | 書\napple | 蘋果' });
@@ -14642,7 +14835,7 @@ window.QF = {};
       ta.placeholder = k === 'spell' ? 'book | 書\napple | 蘋果' : k === 'choice' ? '學（　）：上課的地方 | 校 | 笑, 孝, 效' : k === 'listen' ? 'ball | b | d, g, m | 球\nship | sh | ch, th, s | 船' : '7 個一數，數 6 次是多少？ | 42';
     }
     return h('div.card.newset',
-      h('h3', { text: '＋ 新增題組' }),
+      h('h3', { text: o.title || '＋ 新增題組' }), HM && !o.kid ? h('div.frow', h('b', { text: '給哪個孩子練？' }), h('div.checks', kidsNow.map(function (p) { return check(p.name, !!who[p.id], function (on) { if (on) who[p.id] = 1; else delete who[p.id]; }); }))) : null,
       h('div.frow',
         lab('題組名稱', name),
         lab('題型', sel([['spell', '英文拼字填空'], ['listen', '英文聽音選擇題（電腦念、孩子選）'], ['choice', '選擇題（國文選字、選詞…）'], ['input', '輸入答案（應用題、問答）'], ['gen', '數學自動出題']], kind, setKind))),
@@ -14663,15 +14856,17 @@ window.QF = {};
             s.items = r.items;
             if (kind === 'spell') s.speak = true;
           }
-          st.sets.push(s);
-          st.players.forEach(function (p) { p.sets.push(s.id); });   // 新題組預設每位玩家都出，之後可在「玩家與規則」取消
+          if (HM) { var to = st.players.filter(function (p) { return who[p.id]; }); if (!to.length) { msg.textContent = '請先勾要給哪個孩子練。'; return; } if (to.every(function (p) { return p.grade === '大班'; })) { s.id = 'k-' + s.id; s.speak = true; } s.hot = Date.now() + QF.HOT.days * 86400000; } st.sets.push(s);
+          st.players.forEach(function (p) { if (!HM || who[p.id]) p.sets.push(s.id); }); if (o.done) { QF.save(); o.done(s); return; }   // 新題組預設每位玩家都出，之後可在「玩家與規則」取消
           QF.save(); QF.showSettings('sets');
         } }), msg),
-      h('div.dim', { text: '新題組預設為「新學」，每位玩家都會出；可以到「玩家與規則」分別勾選。' }));
+      h('div.dim', { text: HM ? '新加的這一組，前 ' + QF.HOT.days + ' 天會多出（大約每三題一題），之後回到一般的比重。只有' + (o.kid ? '「' + o.kid.name + '」' : '勾選的孩子') + '會出。' : '新題組預設為「新學」，每位玩家都會出；可以到「' + (window.QF_HOME ? '孩子' : '玩家與規則') + '」分別勾選。' }));
   }
 
   function tabSets(body) {
-    QF.state.sets.forEach(function (s) { body.appendChild(setCard(s)); });
+    var list = QF.state.sets.filter(QF.homeShow || function () { return true; });
+    if (window.QF_HOME) { body.appendChild(newSetCard()); list.sort(function (a, b) { return (b.hot > Date.now()) - (a.hot > Date.now()); }); QF.ui.setTabs(list, setCard).forEach(function (x) { body.appendChild(x); }); return; }
+    QF.ui.setTabs(list, setCard).forEach(function (x) { body.appendChild(x); });      /* 年級按鈕在 js\setpick.js */
     body.appendChild(newSetCard());
   }
 
@@ -14680,7 +14875,7 @@ window.QF = {};
   function tabStats(body) {
     var st = QF.state, adapt = st.options.adapt !== false;
     body.appendChild(h('div.dim', { text: '判定方式：以正確率為主，答得慢再打折。🔴 弱點、🟡 再練習、🟢 熟練；作答不到 4 次的先不判定。' +
-      (adapt ? '「出題比重」是系統依判定自動調整的：不熟的最多出到 2 倍；連續答對而且答得快的會一次一次減少，答對但很慢的不算熟、不會減少（可以在「玩家與規則」關掉）。剛出過的題目不管熟不熟，都會隔一段時間再出。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
+      (adapt ? '「出題比重」是系統依判定自動調整的：不熟的最多出到 2 倍；連續答對而且答得快的會一次一次減少，答對但很慢的不算熟、不會減少（可以在「' + (window.QF_HOME ? '規則' : '玩家與規則') + '」關掉）。剛出過的題目不管熟不熟，都會隔一段時間再出。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
     st.players.forEach(function (p) {
       // 題組強弱、最需要加強的題目、「還沒學到」的判讀（真的還沒學過的排最前面）都在 analyze() 裡整理
       var rep = analyze(p), by = rep.by, list = rep.list, items = rep.items, notyet = rep.notyet;
@@ -14741,7 +14936,7 @@ window.QF = {};
       try {
         var s = JSON.parse(text);
         if (!s || !Array.isArray(s.sets) || !Array.isArray(s.players) || !s.options) throw new Error('format');
-        QF.state = normalize(s); QF.statsReplaced(); QF.save(); QF.showSettings('backup');
+        QF.state = QF.normalize(s); QF.statsReplaced(); QF.save(); QF.showSettings('backup');
       } catch (e) { msg.textContent = '這不是知識對決的備份內容。'; }
     }
     var file = h('input', { type: 'file', accept: '.json,application/json', onchange: function () {
@@ -14794,8 +14989,84 @@ window.QF = {};
       h('h3', { text: '重設' }),
       h('div.frow',
         twice(h('button.btn.danger', { text: '清除學習紀錄' }), '清除學習紀錄', function () { QF.state.stats = {}; QF.statsReplaced(); QF.save(); QF.showSettings('backup'); }),
-        twice(h('button.btn.danger', { text: '全部回到初始狀態' }), '全部回到初始狀態', function () { QF.state = normalize(QF.defaultState()); QF.statsReplaced(); QF.save(); QF.showSettings('backup'); }))));
+        twice(h('button.btn.danger', { text: '全部回到初始狀態' }), '全部回到初始狀態', function () { QF.state = QF.normalize(QF.defaultState()); QF.statsReplaced(); QF.save(); QF.showSettings('backup'); }))));
   }
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — setpick.js：家長設定裡「要出給這位玩家的題組」的勾選區、「題庫」分頁最上面的年級按鈕（第 87 版）
+   家長 2026-12-28：「這裡的分類太亂，調整一下，比如道虎的部分我根本不可能勾選四年級，所以有位置可以屏蔽其他年級題目，
+   但當然我想打開其他年級的題庫也是可以。」
+   做法：這位玩家自己的年級直接攤開、照科目分區；下學期、其他年級、示範題組各收成一條，點一下才展開。
+   收起來的只是畫面：已經勾的照樣會出題，所以每一條都寫著「已勾幾組」，有勾的用黃字，不會藏著看不到。
+   自己家的版本和家庭帳號版共用。題組屬於哪個年級看 QF.packs() 的 owner，不看題組名稱。 */
+(function (QF) {
+  'use strict';
+  var h = QF.h, GRADE = { capybara: '大班', tiger: '一年級', deer: '四年級' }, GRADES = ['大班', '一年級', '四年級'], SUBJ = ['zh', 'en', 'math', 'life', 'sci', 'soc', 'other'];
+  var MINE = '自己加的題組', DEMO = '示範題組', DEMOS = ['en-demo', 'math-add', 'math-mul', 'zh-demo'], by = null;
+  // 這一組放在哪一區：三個年級、自己加的、示範
+  function zone(s) {
+    if (!by) { by = {}; QF.packs().forEach(function (k) { by[k.set.id] = GRADE[k.owner] || DEMO; }); }
+    return by.hasOwnProperty(s.id) ? by[s.id] : DEMOS.indexOf(s.id) >= 0 ? DEMO : MINE;
+  }
+  function next(s) { return /^g\db-/.test(s.id); }      // 下學期
+  function gradeOf(p) { return window.QF_HOME ? QF.homeBank(p.grade) : GRADE[p.fighter] || (GRADES.indexOf(p.grade) >= 0 ? p.grade : ''); }
+  function subj(s) { return SUBJ.indexOf(s.subject) >= 0 ? s.subject : 'other'; }
+
+  QF.ui.setPicker = function (p) {
+    var all = QF.state.sets, mine = gradeOf(p), marks = [];
+    function has(s) { return p.sets.indexOf(s.id) >= 0; }
+    function put(s, on) { var i = p.sets.indexOf(s.id); if (on && i < 0) p.sets.push(s.id); else if (!on && i >= 0) p.sets.splice(i, 1); }
+    function paint() { marks.forEach(function (f) { f(); }); }
+    function count(list) {      // 「已勾 3／8」：勾選有變就跟著改
+      var el = h('span.setn');
+      marks.push(function () { var n = list.filter(has).length; el.textContent = '已勾 ' + n + '／' + list.length; el.classList.toggle('on', n > 0); });
+      return el;
+    }
+    function item(s) {
+      var box = h('input', { type: 'checkbox', onchange: function () { put(s, box.checked); QF.save(); paint(); } });
+      marks.push(function () { box.checked = has(s); });
+      return h('label.setitem', box, h('span', { text: s.name }), h('i.lv-' + s.level, { text: QF.LEVELS[s.level] || '' }));
+    }
+    function every(list, on) { return h('button.btn.xs', { type: 'button', text: on ? '全勾' : '全不勾', onclick: function () { list.forEach(function (s) { put(s, on); }); QF.save(); paint(); } }); }
+    // 一區照科目排，每一科一個小標題
+    function subjects(list) {
+      return SUBJ.map(function (k) {
+        var own = list.filter(function (s) { return subj(s) === k; });
+        return own.length ? h('div.setsub', h('div.sethead', h('b', { text: QF.SUBJECTS[k] }), count(own), every(own, true), every(own, false)), h('div.setgrid', own.map(item))) : null;
+      });
+    }
+    function fold(title, list) { return list.length ? h('details.setfold', h('summary', h('span', { text: title }), count(list)), subjects(list)) : null; }
+    function pick(z) { return all.filter(function (s) { return zone(s) === z; }); }
+    var here = mine ? pick(mine) : [], now = here.filter(function (s) { return !next(s); }), later = here.filter(next), own = pick(MINE);
+    var el = h('div.setpick',
+      own.length ? h('div.setsub', h('div.sethead', h('b', { text: '⭐ ' + MINE }), count(own)), h('div.setgrid', own.map(item))) : null,
+      mine ? [h('div.setgrade', { text: '📚 ' + mine + '的題組' + (window.QF_HOME && QF.homeWait(p.grade) ? '（' + p.grade + '題庫補好之前先用這些）' : '') }), subjects(now), fold(mine + '下學期（還沒學到的先不用勾）', later)]
+        : h('div.dim', { text: '這位玩家沒有指定年級，請打開下面的年級來勾。' }),
+      h('div.setgrade.dimmer', { text: mine ? '其他年級（平常收起來，點一下可以打開來勾）' : '各年級的題組' }),
+      GRADES.filter(function (g) { return g !== mine; }).map(function (g) { return fold(g, pick(g)); }),
+      fold('示範題組（加減法、九九乘法…）', pick(DEMO)));
+    paint();
+    return el;
+  };
+
+  // 「題庫」分頁：最上面一排年級按鈕，按了只看那一區。預設「全部」，記得上次按的（這一頁開著的時候）
+  var last = '';
+  QF.ui.setTabs = function (list, card) {
+    var zones = [MINE].concat(GRADES, DEMO).filter(function (z) { return list.some(function (s) { return zone(s) === z; }); }), bar = h('div.setbar'), box = h('div.setbody');
+    if (zones.indexOf(last) < 0) last = '';
+    function draw() {
+      bar.textContent = box.textContent = '';
+      if (zones.length > 1) [''].concat(zones).forEach(function (z) {
+        var n = z ? list.filter(function (s) { return zone(s) === z; }).length : list.length;
+        bar.appendChild(h('button.btn.sm' + (z === last ? '.on' : ''), { type: 'button', text: (z || '全部') + ' ' + n, onclick: function () { last = z; draw(); } }));
+      });
+      list.forEach(function (s) { if (!last || zone(s) === last) box.appendChild(card(s)); });
+    }
+    draw();
+    return [bar, box];
+  };
 })(window.QF);
 
 </script>
@@ -14941,7 +15212,11 @@ window.QF = {};
     var items = p.set ? [part('hat'), part('top'), part('pants'), QF.findItem(p.weapon), QF.findItem(p.shield)]
       : [1, 2, 3, 4, 5].map(function (d) { return player ? gearOf(player, d) : null; });
     var ks = kings().filter(function (id) { return !player || id !== player.fighter; });
-    var boss = p.boss && QF.FIGHTERS[p.boss] && (!player || p.boss !== player.fighter) ? p.boss : ks[((i % ks.length) + ks.length) % ks.length] || QF.SKIN_IDS[0];
+    var boss = p.boss && QF.FIGHTERS[p.boss] && (!player || p.boss !== player.fighter) && QF.FIGHTER_IDS.indexOf(p.boss) < 0 ? p.boss : ks[((i % ks.length) + ks.length) % ks.length] || QF.SKIN_IDS[0];
+    if (window.QF_HOME && boss !== p.boss) {      // 家庭帳號版：照固定的名單往下找第一個不是這家孩子的角色，中途新增孩子時魔王才不會跟著換
+      var all = QF.SKIN_IDS.filter(function (id) { return id !== 'cat' && !!QF.kingInfo(id); });      // 暹羅貓是故事裡被關起來的女王，不當魔王
+      for (var b = 0; b < all.length; b++) { boss = all[((i + b) % all.length + all.length) % all.length]; if (QF.FIGHTER_IDS.indexOf(boss) < 0) break; }
+    }
     var set = QF.SETS.filter(function (s) { return s[0] === p.set; })[0];
     return { set: p.set || '', name: set ? set[1] : '', items: items, boss: boss, random: !p.set };
   }
@@ -15702,7 +15977,8 @@ window.QF = {};
   var run = window.google && google.script && google.script.run, url = window.QF_API_URL;
   if (!run && !url) return;
 
-  var h = QF.h, MKEY = 'qf_cloud_v1';
+  var HOME = !!window.QF_HOME;      // 家庭帳號版：登入、改密碼的畫面在 js\home.js，這裡只負責同步（同一支 cloud.js，後端是 gas-home/Code.gs）
+  var h = QF.h, MKEY = HOME ? 'qf_home_cloud:' + QF.homeFam : 'qf_cloud_v1';
   // key：通關後雲端給的鑰匙；rev／srev：這台看過的設定版本、紀錄版本；ch：上次同步時設定內容的指紋
   // pend：還沒送出的作答紀錄；out：已送出、還沒收到回覆的那一批；wipe：下一批要先清空雲端紀錄；seed：雲端是空的，由這台放資料上去
   var meta = { key: null, rev: 0, srev: 0, ch: '', pend: {}, out: null, wipe: false, seed: false, did: '' };      // did：這台裝置的代號。後端記得每台裝置最後收到哪一批，隔好幾天才重送也不會加兩次（第 77 版）
@@ -15718,6 +15994,7 @@ window.QF = {};
   function saveMeta() { try { localStorage.setItem(MKEY, JSON.stringify(meta)); } catch (e) { /* 存不了就下次再同步 */ } }
 
   function call(req) {
+    if (HOME && !req.fam) req.fam = QF.homeFam;      // 每個請求都帶著是哪一家
     return new Promise(function (ok, fail) {
       var t = setTimeout(function () { fail(new Error('timeout')); }, 25000);
       function got(text) { clearTimeout(t); try { ok(JSON.parse(text)); } catch (e) { fail(e); } }
@@ -15736,6 +16013,8 @@ window.QF = {};
     var s = QF.state, rules = { rounds: s.options.rounds, slow: s.options.slow };
     if (s.options.adapt === false) rules.adapt = false;        // 「依弱點自動配題」被關掉時才寫進去（預設是開）
     if (s.options.accent === 'en-GB') rules.accent = 'en-GB';   // 英文發音改成英式時才寫進去（預設美式）
+    if (HOME && s.gone && s.gone.length) rules.gone = s.gone;    // 家庭帳號版：移除的孩子先收著，之後可以找回來
+    if (!HOME && s.pal !== undefined) rules.pal = s.pal || 0;  // 自己家的版本連到好友大廳（js\friends.js）：家裡每一台一起連；0＝離開了
     return JSON.stringify({ players: s.players, sets: s.sets, seeded: s.seeded || [], rules: rules });
   }
   function hash(t) { var x = 5381; for (var i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + '.' + t.length; }
@@ -15789,7 +16068,7 @@ window.QF = {};
 
   function done(res, sent) {
     if (!res || !res.ok) {
-      if (res && res.why === 'auth') { meta.key = null; saveMeta(); needPass = true; setState('off'); if (at === 'title') askPass(); }
+      if (res && (res.why === 'auth' || (HOME && (res.why === 'must' || res.why === 'off')))) { meta.key = null; saveMeta(); needPass = res.why; setState('off'); if (at === 'title') askPass(); }
       else failed();
       return;
     }
@@ -15807,7 +16086,24 @@ window.QF = {};
       take(res.config, res.rev, meta.rev > 0 && mine !== meta.ch && mine !== autoCh);
     }
     else { if (sent && res.saved) meta.ch = hash(sent); meta.rev = res.rev; meta.seed = false; }
+    if (HOME && Array.isArray(res.add)) fill(res.add);
     base(); saveMeta(); setState('ok');
+  }
+  // 家庭帳號版：家長送件做好的題組。只「加進去」、不換掉任何東西，所以對戰到一半收到也沒關係；下次同步送回雲端，那邊才把信箱清掉
+  function fill(add) {
+    var s = QF.state, clean = hash(cfgText()) === meta.ch, news = [];
+    add.forEach(function (a) {
+      var p = s.players.filter(function (x) { return x.id === a.pid; })[0], n = 0;
+      if (p && Array.isArray(a.sets)) a.sets.forEach(function (x) {
+        if (!x || !x.id || !Array.isArray(x.items) || s.sets.some(function (y) { return y.id === x.id; })) return;
+        s.sets.push(x); n += x.items.length; if (p.sets.indexOf(x.id) < 0) p.sets.push(x.id);
+      });
+      if (n) news.push(p.name + '有 ' + n + ' 題新題目');
+    });
+    if (!news.length) return;
+    if (clean) autoCh = hash(cfgText());      // 不是家長改的：兩台裝置同時收到，不用跳「沒有套用」的提示
+    again = true;
+    if (at !== 'other') toast('📚 ' + news.join('、') + '，已經放進題庫了！');
   }
 
   // 雲端有比較新的設定。對戰或選角中先放著，回到主選單再套用，免得打到一半題庫被換掉
@@ -15823,6 +16119,7 @@ window.QF = {};
   function adopt(c, text, rev, lost) {
     var s = QF.state;
     s.players = c.players; s.sets = c.sets; s.seeded = c.seeded || [];
+    if (HOME) s.gone = (c.rules && c.rules.gone) || []; else if (c.rules && c.rules.pal !== undefined) s.pal = c.rules.pal || null;      /* 沒有這一欄＝舊版程式存的：照這台原本的 */
     if (c.rules) { if (c.rules.rounds) s.options.rounds = c.rules.rounds; if (c.rules.slow) s.options.slow = c.rules.slow; s.options.adapt = c.rules.adapt !== false; s.options.accent = c.rules.accent === 'en-GB' ? 'en-GB' : 'en-US'; }
     QF.state = QF.normalize(s);
     meta.rev = rev; meta.ch = hash(text); meta.seed = false; incoming = null;
@@ -15880,6 +16177,7 @@ window.QF = {};
   function logo() { return h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' })); }
 
   function askPass() {
+    if (HOME) { QF.homeLogin(needPass); at = 'pass'; return; }
     var input = h('input.passin', { type: 'password', maxlength: 40, autocomplete: 'off', placeholder: '通關密語' });
     var note = h('div.msg');
     var btn = h('button.btn.big.pink', { text: '進入', onclick: go });
@@ -15923,8 +16221,12 @@ window.QF = {};
     loadMeta();
     if (!meta.did) { meta.did = QF.uid(); saveMeta(); }
     autoCh = hash(cfgText());      // 剛開機、只經過程式自動補齊的設定長這樣；之後和它不同才算「家長改過」
+    if (HOME && !meta.key) { needPass = 'auth'; askPass(); return; }      // 家庭帳號版：這台還沒登入，先登入
     boot();
   };
+  // 家庭帳號版用：登出之前先把還沒送出的紀錄送完；idle＝都送完了
+  QF.cloudSync = sync; QF.cloudSetKey = function (k) { meta.key = k; needPass = false; saveMeta(); };      // 改了密碼：換成新的鑰匙
+  QF.cloudIdle = function () { return state === 'ok' && !busy && !meta.out && !has(meta.pend) && !meta.wipe && hash(cfgText()) === meta.ch; };
 
   // 停在主選單時每兩分鐘看一次雲端；切回這個分頁時也看一次
   setInterval(function () { if (at === 'title' && !document.hidden) sync(); }, 120000);
@@ -15933,6 +16235,532 @@ window.QF = {};
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && at !== 'boot' && at !== 'pass' && Date.now() - lastTry > 20000) sync();
   });
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — home.js：家庭帳號版（給其他家庭用的那一版）
+   家長 2026-12-27：「能不能做到給某家長一組帳號，他能夠從右側選一隻角色綁定大兒子、再選一隻綁定二女兒、再選一隻綁定小兒子，
+   綁定後都能做分別紀錄弱題分析。然後都跟我們家一樣，同帳號本命角色使用要切換要輸入密碼。」
+   家長 2026-12-28：「開始做家庭帳號功能」「那武器盾牌裝飾品全開放。衣服褲子搭配已有的帽子延伸先開發出5套完整的」「其他都先隱藏起來不開放。」
+
+   只有 window.QF_HOME 的時候才啟動（網址後面有 ?home=1，見 site-boot.js）；自己家的版本和訪客版整個檔案什麼都不做。
+   和自己家的版本共用同一套遊戲程式，這裡只換掉不一樣的地方：
+     ・玩家名單：一開始是空的，家長自己新增孩子（暱稱、題目程度、本命角色、4 位數密碼），最多 5 個。
+     ・題庫：照孩子的「題目程度」自動勾好。內建題目不存進雲端（只存家長改過的），每一家的設定才不會有好幾百 KB。
+     ・道具：武器、盾牌、裝飾品全部開放；衣服褲子帽子只開放 SETS 這 5 套；特殊功能道具先不開放。
+     ・家長：登入、第一次改密碼、家長設定上鎖。後端是 gas-home/Code.gs（另外一份試算表）。 */
+(function (QF) {
+  'use strict';
+  if (!window.QF_HOME) return;
+  var h = QF.h, FAM = QF.homeFam, MAX = 5, KEEP_GONE = 10, PIN = /^\d{4}$/;
+
+  // ---------- 換掉自己家專用的東西 ----------
+  QF.TESTER = 'none';                                     // 沒有「道具全部開放」的家長測試角色
+  QF.EVENTS = []; QF.PASS_DAYS = []; QF.MAKEUPS = []; QF.RATE_WEEKS = []; QF.PERFECT_WEEKS = [];      // 只發給自己家孩子的活動與福利
+  if (QF.ADV) QF.ADV.star3lateBy = {};
+  var NAMES = { tiger: '老虎壯壯', deer: '小鹿星星', cat: '暹羅貓咪咪', capybara: '水豚泡泡', monkey: '猴子跳跳' };
+  Object.keys(NAMES).forEach(function (id) { QF.FIGHTERS[id].name = NAMES[id]; });
+  // 孩子的角色直接叫孩子的暱稱（不換字）；沒有人綁的角色叫牠自己的名字
+  QF.fighterName = function (fid) {
+    var p = QF.state.players.filter(function (x) { return x.fighter === fid; })[0], m = QF.FIGHTERS[fid];
+    return p && p.name ? p.name : m ? m.name : '';
+  };
+
+  // ---------- 開放哪些道具 ----------
+  var SETS = ['sport', 'explorer', 'wizard', 'royal', 'xmas'];      // 帽子＋上衣＋褲子都畫好的 5 套
+  function keep(list, ok) { var left = list.filter(ok); list.length = 0; left.forEach(function (x) { list.push(x); }); }      // 留在原本的陣列裡，別的檔案拿著的也會一起變
+  keep(QF.ITEMS, function (it) { return !/^(hat|top|pants)$/.test(it.cat) || SETS.indexOf(it.set) >= 0; });
+  keep(QF.SETS, function (s) { return SETS.indexOf(s[0]) >= 0; });
+  QF.SETS.forEach(function (s) { s.length = 2; });      // 不分上架日期，一開始就有
+  QF.POWERS.length = 0;
+  QF.notePower = function () { return null; };
+  var ways = QF.itemWays;
+  QF.itemWays = function () { return ways().replace(/以前拿到、還沒用掉的粉紅色兌換券照樣可以用（.*?）。(?=還沒拿到)/, '').replace(/家長的測試角色（.*?）道具全部開放。/, '').replace('每週一會上架一套新套裝。', '').replace(/⚡ 特殊功能道具[\s\S]*$/, ''); };
+
+  // ---------- 題庫：照「題目程度」自動勾 ----------
+  // 家長 2026-12-28：「這裡要有一~六年級能選。只是尚未有題庫的年級要註記題庫待補充。旁邊說明有該年級孩子開發者才會去建立題庫。
+  //   或家長可到"家長設置"上傳課本考卷資料，開發者會協助建立題庫。」
+  // LEND＝題庫還沒做的年級，先借哪一個年級的題目來玩（孩子選了才不會沒題目）。之後做好哪個年級，從 LEND 拿掉、OWNER 加上，選了那個年級的孩子會自動換成新的（assign）
+  var GRADES = [['大班', '幼兒園大班'], ['一年級', '一年級'], ['二年級', '二年級'], ['三年級', '三年級'], ['四年級', '四年級'], ['五年級', '五年級'], ['六年級', '六年級']], OWNER = { capybara: '大班', tiger: '一年級', deer: '四年級' };
+  var LEND = { '二年級': '一年級', '三年級': '一年級', '五年級': '四年級', '六年級': '四年級' };
+  function bankOf(g) { return LEND[g] || g; }
+  QF.homeBank = bankOf; QF.homeWait = function (g) { return !!LEND[g]; };      // net.js、setpick.js 用
+  var PK = null, BY = {};
+  function packs() { if (!PK) { PK = QF.packs(); PK.forEach(function (k) { BY[k.set.id] = k; }); } return PK; }
+  function packGrade(id) { packs(); return BY[id] ? OWNER[BY[id].owner] || '' : ''; }
+  // 補習班課本、還有孩子不一定都有的，不自動勾（家長可以到「題庫」自己勾）
+  function manual(k) { return !!k.off || /^(hess|zh)-/.test(k.set.id); }
+  function attach(s, k) {      // 內建的題目掛在題組上給遊戲用，但是「不可列舉」：存檔、同步的時候不會帶出去
+    Object.defineProperty(s, 'items', { value: k.set.items || [], enumerable: false, configurable: true, writable: true });
+    if (k.set.steps) Object.defineProperty(s, 'steps', { value: k.set.steps, enumerable: false, configurable: true, writable: true });
+  }
+  // 家長改了內建題組的題目：從這時候起連題目一起存（screens.js 的 setCard 儲存前呼叫）
+  QF.homeOwn = function (s) {
+    if (!packGrade(s.id) || s.own || s.steps) return;
+    s.own = true;
+    Object.defineProperty(s, 'items', { value: s.items, enumerable: true, configurable: true, writable: true });
+  };
+  // 「題庫」分頁只列出這一家用得到的（孩子的程度＋家長自己加的）
+  QF.homeShow = function (s) { var g = packGrade(s.id); return !g || QF.state.players.some(function (p) { return bankOf(p.grade) === g; }); };
+  function assign(s, p) {
+    var b = bankOf(p.grade); if (p.bank && p.bank !== b) { p.sets = p.sets.filter(function (id) { return !packGrade(id); }); p.got = []; } p.bank = b;      // 等題庫的年級做好了：借來的換成自己年級的
+    p.got = Array.isArray(p.got) ? p.got : [];      // got＝已經自動勾過的：家長之後取消勾選，不會又被勾回來
+    packs().forEach(function (k) {
+      var id = k.set.id;
+      if (OWNER[k.owner] !== b || manual(k) || p.got.indexOf(id) >= 0 || !s.sets.some(function (x) { return x.id === id; })) return;
+      p.got.push(id);
+      if (p.sets.indexOf(id) < 0) p.sets.push(id);
+    });
+  }
+  function setGrade(p, g) {
+    p.sets = p.sets.filter(function (id) { return !packGrade(id); });      // 換程度：原本那個年級的內建題組全部拿掉，家長自己加的留著
+    p.got = []; p.bank = bankOf(g); p.grade = g; p.enScale = bankOf(g) === '一年級' ? 2 : 1;
+  }
+  QF.seedPacks = function (s) {
+    var ver = +(/\((\d+)\)/.exec(QF.VERSION) || [0, 0])[1], top = 0;
+    s.seeded = Array.isArray(s.seeded) ? s.seeded : [];
+    s.seeded.forEach(function (x) { var r = /^v(\d+)$/.exec(x); if (r) top = Math.max(top, +r[1]); });
+    if (top < ver) { s.seeded = s.seeded.filter(function (x) { return !/^v\d+$/.test(x); }); s.seeded.push('v' + ver); }
+    packs().forEach(function (k) {
+      var id = k.set.id, cur = s.sets.filter(function (x) { return x.id === id; })[0];
+      if (!cur) {
+        if (s.seeded.indexOf(id) >= 0) return;      // 家長刪掉的，不會自己跑回來
+        cur = {};
+        Object.keys(k.set).forEach(function (f) { if (f !== 'items' && f !== 'steps') cur[f] = JSON.parse(JSON.stringify(k.set[f])); });
+        s.sets.push(cur);
+      }
+      if (s.seeded.indexOf(id) < 0) s.seeded.push(id);
+      if (cur.own) return;
+      if (k.set.rev && (cur.rev || 1) < k.set.rev) { cur.name = k.set.name; cur.rev = k.set.rev; }
+      attach(cur, k);
+    });
+    s.players.forEach(function (p) { assign(s, p); });
+  };
+
+  // ---------- 存檔的樣子 ----------
+  var first = QF.defaultState;
+  QF.defaultState = function () { var s = first(); s.players = []; s.sets = []; s.gone = []; return s; };
+  function nick(v) { return Array.from(String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').trim()).slice(0, 8).join(''); }
+  // 家長 2026-12-28：「暹羅貓、老虎、鹿、暴龍跟悟空角色不開放，僅只有我家可以選。」「我是指不能選作他人家庭卡本命角色，但是還是能作為敵人出現。」
+  // 只擋「選作本命」這一步；QF.SKIN_IDS 不動，電腦對手、闖關的敵人、連線對方的樣子都照常顯示
+  var OURS = ['cat', 'tiger', 'deer', 'trex', 'monkey'];
+  function pickable() { return QF.SKIN_IDS.filter(function (id) { return OURS.indexOf(id) < 0; }); }
+  function free(used) { return pickable().filter(function (id) { return used.indexOf(id) < 0; })[0]; }
+  QF.normalize = function (s) {
+    var d = first(), used = [];
+    s.options = s.options || {};
+    Object.keys(d.options).forEach(function (k) { if (s.options[k] === undefined) s.options[k] = d.options[k]; });
+    s.stats = s.stats || {};
+    s.sets = Array.isArray(s.sets) ? s.sets.filter(function (x) { return x && x.id; }) : [];
+    s.gone = Array.isArray(s.gone) ? s.gone.slice(0, KEEP_GONE) : [];
+    s.players = (Array.isArray(s.players) ? s.players : []).filter(function (p) { return p && p.id; }).slice(0, MAX);
+    s.players.forEach(function (p, i) {
+      p.name = nick(p.name) || '孩子 ' + (i + 1);
+      if (pickable().indexOf(p.fighter) < 0 || used.indexOf(p.fighter) >= 0) p.fighter = null; else used.push(p.fighter);
+      if (!GRADES.some(function (g) { return g[0] === p.grade; })) p.grade = '一年級';
+      p.sets = Array.isArray(p.sets) ? p.sets : [];
+      if (!(p.timeScale > 0)) p.timeScale = 1;
+      if (!(p.enScale > 0)) p.enScale = bankOf(p.grade) === '一年級' ? 2 : 1;
+    });
+    s.players.forEach(function (p) { if (!p.fighter) { p.fighter = free(used); used.push(p.fighter); } });
+    QF.seedPacks(s);
+    s.sets.forEach(function (x) { if (!x.items) x.items = []; });
+    QF.FIGHTER_IDS.length = 0;      // 主選單站一排的＝這一家的孩子
+    s.players.forEach(function (p) { QF.FIGHTER_IDS.push(p.fighter); });
+    return s;
+  };
+
+  // ---------- 登入 ----------
+  function logo() { return h('div.logo', h('small', { text: '動物家族' }), h('h1', { text: '知識對決' })); }
+  var WHY = { pass: '家庭代號或密碼不對，再試一次。', locked: '試太多次了，請 10 分鐘後再試。', off: '這個帳號目前停用了，請聯絡給您帳號的人。', short: '新密碼要 6 到 40 個字。', same: '新密碼不能和原本的一樣。',
+    auth: '這台裝置要重新登入，請先回主選單。', must: '密碼被重設過，請先回主選單重新登入。' };
+  function why(res) { return (res && WHY[res.why]) || '現在沒辦法處理，請過一會兒再試。'; }
+  var OFFLINE = '連不上雲端，請檢查網路後再試。', OPEN = 'qf_home_open', OPEN_MS = 15 * 60000;
+  // 登入成功：鑰匙寫進這一家自己的同步紀錄（還沒送出的作答紀錄要留著），再重新載入
+  function enter(fam, key) {
+    var k = 'qf_home_cloud:' + fam, m = {};
+    try { m = JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { m = {}; }
+    m.key = key;
+    try {
+      localStorage.setItem(k, JSON.stringify(m)); localStorage.setItem('qf_home_fam', fam);
+      if (localStorage.getItem('qf_home_fam') !== fam) throw new Error('store');
+    } catch (e) { return false; }
+    try { sessionStorage.setItem(OPEN, String(Date.now() + OPEN_MS)); } catch (e) { /* 等一下進家長設定再輸入一次密碼 */ }
+    location.reload();
+    return true;
+  }
+  var NOSTORE = '這個瀏覽器不讓網頁存資料（可能是無痕模式），請改用一般的視窗打開。';
+  function pass(ph, auto) { return h('input.passin', { type: 'password', maxlength: 40, autocomplete: auto, autocapitalize: 'off', placeholder: ph }); }
+  function onEnter(inputs, go) { inputs.forEach(function (el, i) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (inputs[i + 1]) inputs[i + 1].focus(); else go(); } }); }); }
+  function seeBox(inputs) { return QF.ui.check('顯示密碼', false, function (on) { inputs.forEach(function (x) { x.type = on ? 'text' : 'password'; }); }); }
+
+  QF.homeLogin = function (reason) {
+    var code = h('input.passin.famcode', { type: 'text', maxlength: 8, autocomplete: 'username', autocapitalize: 'characters', spellcheck: 'false', placeholder: '例：AB2345', value: FAM });
+    var pw = pass('密碼', 'current-password'), note = h('div.msg', { text: reason === 'off' ? WHY.off : reason === 'must' ? '密碼被重設過，請用新的初始密碼登入。' : FAM && reason ? '請重新登入（密碼可能改過了）。' : '' });
+    var btn = h('button.btn.big.pink', { text: '登入', onclick: go });
+    function go() {
+      var fam = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), v = pw.value.trim();
+      if (!/^[A-Z]{2}\d{4}$/.test(fam)) { note.textContent = '家庭代號是 2 個英文字母加 4 個數字。'; code.focus(); return; }
+      if (!v) { note.textContent = '請輸入密碼。'; pw.focus(); return; }
+      btn.disabled = true; note.textContent = '確認中…';
+      QF.cloudCall({ op: 'login', fam: fam, pass: v }).then(function (res) {
+        btn.disabled = false;
+        if (res && res.ok && res.must) { firstPass(fam, v); return; }
+        if (res && res.ok) { if (!enter(fam, res.key)) note.textContent = NOSTORE; return; }
+        pw.value = ''; note.textContent = why(res);
+      }, function () { btn.disabled = false; note.textContent = OFFLINE; });
+    }
+    onEnter([code, pw], go);
+    QF.show(h('div.screen.title', logo(), h('div.card.passcard.homecard',
+      h('b', { text: '家庭帳號登入' }), h('div.dim', { text: '請家長輸入收到的家庭代號和密碼，這台裝置之後就會記住。' }),
+      QF.ui.lab('家庭代號', code), QF.ui.lab('密碼', pw), seeBox([pw]), btn, note)));
+  };
+
+  // 第一次登入（或重設之後）：先改成自己的密碼
+  function firstPass(fam, old) {
+    var a = pass('新密碼（至少 6 個字）', 'new-password'), b = pass('再輸入一次', 'new-password'), note = h('div.msg');
+    var btn = h('button.btn.big.pink', { text: '改好了，開始使用', onclick: go });
+    function go() {
+      if (a.value.trim().length < 6) { note.textContent = WHY.short; a.focus(); return; }
+      if (a.value.trim() !== b.value.trim()) { note.textContent = '兩次輸入的不一樣，請再確認。'; b.focus(); return; }
+      btn.disabled = true; note.textContent = '儲存中…';
+      QF.cloudCall({ op: 'passwd', fam: fam, old: old, neu: a.value.trim() }).then(function (res) {
+        btn.disabled = false;
+        if (res && res.ok) { if (!enter(fam, res.key)) note.textContent = NOSTORE; return; }
+        note.textContent = why(res);
+      }, function () { btn.disabled = false; note.textContent = OFFLINE; });
+    }
+    onEnter([a, b], go);
+    QF.show(h('div.screen.title', logo(), h('div.card.passcard.homecard',
+      h('b', { text: '請改成您自己的密碼' }),
+      h('div.dim', { text: '初始密碼只能用這一次。改過之後，連給您帳號的人也看不到新密碼；忘記的話可以請對方重設，孩子的紀錄不會不見。' }),
+      a, b, seeBox([a, b]), btn, note,
+      h('div.dim.homenote', { text: PRIVACY }))));
+    a.focus();
+  }
+  var PRIVACY = '孩子的暱稱、4 位數密碼、作答紀錄和道具，會存在給您帳號的人的 Google 試算表裡。所以孩子只要寫暱稱，不要寫真實姓名、學校或電話。';
+
+  // 還沒有網址（直接打開 ?home=1，沒有 #sync= 那一段）：cloud.js 沒有啟動，請家長用完整的網址打開
+  if (typeof QF.cloudCall !== 'function') {
+    QF.start = function () {
+      QF.state = QF.normalize(QF.defaultState());
+      QF.show(h('div.screen.title', logo(), h('div.card.passcard.homecard', h('b', { text: '請用收到的完整網址打開' }),
+        h('div.dim', { text: '這一頁少了後面的一段，所以不知道要連到哪裡。請回到收到的訊息，直接點那一條網址（或整條複製後貼上）。打開過一次之後，這台裝置就會記住。' }))));
+    };
+    return;
+  }
+
+  // ---------- 家長設定上鎖 ----------
+  // 剛登入、還沒有孩子的時候不用再輸入一次（15 分鐘內）；已經有孩子的，每次進來都要輸入。離開家長設定（回到主選單）就鎖起來
+  var openTill = 0, inside = false;
+  try { openTill = Math.min(+sessionStorage.getItem(OPEN) || 0, Date.now() + OPEN_MS); } catch (e) { openTill = 0; }
+  function lockUp() { openTill = 0; inside = false; try { sessionStorage.removeItem(OPEN); } catch (e) { /* 沒關係 */ } }
+  function gate(then) {
+    if (inside || (!QF.state.players.length && Date.now() < openTill)) { inside = true; then(); return; }
+    var pw = pass('家庭帳號的密碼', 'current-password'), note = h('div.msg'), btn = h('button.btn.big.pink', { text: '進入', onclick: go });
+    var shade = h('div.shade', h('div.card.pinask.homegate', h('h3', { text: '🔒 家長設定' }), h('div.dim', { text: '請家長輸入家庭帳號的密碼。' }), pw, btn,
+      h('button.btn', { text: '取消', onclick: function () { shade.remove(); } }), note));
+    function go() {
+      var v = pw.value.trim();
+      if (!v || btn.disabled) return;
+      btn.disabled = true; note.textContent = '確認中…';
+      QF.cloudCall({ op: 'check', key: QF.cloudKey(), pass: v }).then(function (res) {
+        btn.disabled = false;
+        if (!shade.isConnected) return;
+        if (res && res.ok) { shade.remove(); inside = true; then(); return; }
+        pw.value = ''; note.textContent = res && res.why === 'pass' ? '密碼不對，再試一次。' : why(res);
+      }, function () { btn.disabled = false; note.textContent = '要連上網路才能進家長設定。'; });
+    }
+    onEnter([pw], go);
+    document.querySelector('#app .screen').appendChild(shade);
+    pw.focus();
+  }
+  var settings = QF.showSettings, title = QF.showTitle;
+  QF.showSettings = function (tab) { gate(function () { settings.call(QF, tab); }); };
+  QF.showTitle = function () { if (inside) lockUp(); return title.apply(QF, arguments); };
+
+  // 登入了、還沒有孩子：主選單改成這一頁（screens.js 的 showTitle）
+  QF.homeEmpty = function () {
+    QF.show(h('div.screen.title', logo(), h('div.card.passcard.homecard',
+      h('b', { text: '歡迎！先新增孩子' }),
+      h('div.dim', { text: '每個孩子選一隻自己的角色，之後用自己的 4 位數密碼進去玩。弱點分析、練習時間、道具和闖關進度都分開記。一個家庭最多 ' + MAX + ' 個孩子。' }),
+      h('button.btn.big.pink', { text: '➕ 新增孩子', onclick: function () { gate(function () { kidForm(); }); } }),
+      h('button.btn', { text: '⚙ 家長設定', onclick: function () { QF.showSettings(); } }))));
+  };
+
+  // ---------- 新增孩子 ----------
+  function mates(p) { return QF.state.players.filter(function (x) { return x !== p; }); }
+  // 選角色的格子：兄弟姊妹已經選的不能再選
+  function grid(p, cur, onPick) {
+    var cards = {}, taken = {};
+    mates(p).forEach(function (x) { taken[x.fighter] = x.name; });
+    return h('div.fgrid.homegrid', pickable().map(function (id) {
+      // 被選走的變暗，下面標出是誰選的（家長 2026-12-28 問：「為何獨角獸選不了」）
+      return h('div.fcell', cards[id] = h('button.fcard' + (id === cur ? '.on' : '') + (taken[id] ? '.taken' : ''), { type: 'button', 'aria-disabled': taken[id] ? 'true' : null, title: taken[id] ? '「' + taken[id] + '」已經選了' : QF.FIGHTERS[id].animal,
+        style: '--pc:' + QF.FIGHTERS[id].color, html: QF.fighterSVG(id, { portrait: true }),
+        onclick: function () { if (taken[id]) { QF.toast('「' + taken[id] + '」已經選了' + QF.FIGHTERS[id].animal + '，同一個家庭裡，一隻角色只能給一個孩子。'); return; } Object.keys(cards).forEach(function (x) { cards[x].classList.toggle('on', x === id); }); onPick(id); } }), taken[id] ? h('i.takenby', { text: taken[id] }) : null);
+    }));
+  }
+  // 三種型態一起給孩子看，再決定要不要選（家長 2026-12-28：「小孩在選本命角色時，請展現給他們三種型態。」）
+  //   王者的名字、幾題變身都查 QF.kingInfo（灰狼沒有 at，是放完必殺技才變）；不帶任何道具，看到的是角色原本的樣子
+  function forms(id) {
+    var f = id && QF.FIGHTERS[id], ki = id && QF.kingInfo(id);
+    function one(k, opt, name, when, grow) {
+      if (opt) opt.wear = null;
+      return h('div.form1.f' + k, h('div.homeshow', opt ? { html: QF.fighterSVG(id, opt), style: '--sc:' + Math.min(1.16, f.scale * (grow || 1)).toFixed(2) } : null, opt ? null : h('span', { text: '？' })),
+        h('b', { text: name }), h('small', { text: when }));
+    }
+    return h('div.forms3', f ? { style: '--pc:' + f.color } : null,
+      one(1, f ? { human: true } : null, '人形', '一開始的樣子'),
+      one(2, f ? {} : null, '動物變身', '連對 ' + QF.MORPH_AT + ' 題'),
+      f && !ki ? null : one(3, f ? { king: true } : null, ki ? ki.icon + ' ' + ki.name : '王者', ki && !ki.at ? '放完必殺技' : '連對 ' + QF.KING_AT + ' 題', ki ? ki.grow : 1));
+  }
+  function kidForm() {
+    if (QF.state.players.length >= MAX) { QF.toast('一個家庭最多 ' + MAX + ' 個孩子。'); return; }
+    var pick = '', grade = '', note = h('div.msg'), show = h('div.formbox', forms('')), who = h('div.fname', { text: '點一隻喜歡的角色，看牠的三種型態' }), grades = h('div.bankpick.gradepick'), lend = h('div.gradelend');
+    var name = h('input.passin', { type: 'text', maxlength: 8, autocomplete: 'off', placeholder: '暱稱（最多 8 個字）' });
+    var pin = h('input.passin.homepin', { type: 'text', inputmode: 'numeric', maxlength: 4, autocomplete: 'off', placeholder: '4 個數字', oninput: function () { this.value = this.value.replace(/\D/g, ''); } });
+    function paintGrades() {
+      grades.textContent = '';
+      GRADES.forEach(function (g) { grades.appendChild(h('button.btn' + (g[0] === grade ? '.on' : '') + (LEND[g[0]] ? '.wait' : ''), { type: 'button', onclick: function () { grade = g[0]; paintGrades(); } }, h('span', { text: (g[0] === grade ? '✔ ' : '') + g[1] }), LEND[g[0]] ? h('small', { text: '題庫待補充' }) : null)); });
+      lend.textContent = LEND[grade] ? '⏳ ' + grade + '題庫補好之前，先出' + LEND[grade] + '的題目。' : '';
+    }
+    paintGrades();
+    function save() {
+      var n = nick(name.value);
+      if (!n) { note.textContent = '請先輸入暱稱。'; name.focus(); return; }
+      if (mates(null).some(function (x) { return x.name === n; })) { note.textContent = '已經有一個孩子叫「' + n + '」了，請換一個暱稱。'; name.focus(); return; }
+      if (!grade) { note.textContent = '請選題目程度。'; return; }
+      if (!PIN.test(pin.value)) { note.textContent = '請設 4 個數字的密碼。'; pin.focus(); return; }
+      if (!pick) { note.textContent = '請選一隻本命角色。'; return; }
+      var p = { id: QF.uid(), name: n, fighter: pick, timeScale: 1, sets: [], pin: pin.value };
+      setGrade(p, grade);
+      QF.state.players.push(p);
+      QF.state = QF.normalize(QF.state);
+      QF.save(); QF.sfx('ok');
+      QF.showSettings('players');
+      QF.toast('「' + n + '」新增好了！' + (QF.state.players.length < MAX ? '可以繼續新增下一個孩子，或按「回主選單」開始玩。' : ''));
+    }
+    QF.show(h('div.screen.homeadd',
+      h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { if (QF.state.players.length) QF.showSettings('players'); else QF.showTitle(); } }), h('h2', { text: '➕ 新增孩子' })),
+      h('div.homecols',
+        h('div.card.homeleft',
+          h('b', { text: '① 暱稱' }), name, h('div.dim', { text: '對戰時其他人會看到，請不要寫真實姓名。' }),
+          h('b', { text: '② 題目程度' }), grades, lend, h('div.gradetell', h('p', { text: '標「題庫待補充」的年級也可以選：有這個年級的孩子，開發者才會去建立題庫。' }), h('p', { text: '家長也可以到「家長設定」按「📤 上傳題庫」，上傳課本、考卷資料，開發者會協助建立題庫。' })),
+          h('b', { text: '③ 孩子自己的密碼' }), pin, h('div.dim', { text: '換成這隻角色玩的時候要輸入，兄弟姊妹才不會用錯。忘記了可以在家長設定重新設。' })),
+        h('div.card.homeright',
+          h('b', { text: '④ 選一隻本命角色' }), show, who,
+          grid(null, '', function (id) { pick = id; who.textContent = QF.FIGHTERS[id].animal; show.textContent = ''; show.appendChild(forms(id)); }))),
+      h('button.btn.big.pink', { text: '新增這個孩子', onclick: save }), note));
+  }
+  // 點角色只是先看三種型態，按「換成…」才真的換
+  function pickFighter(p) {
+    var pick = p.fighter, show = h('div.formbox', forms(pick)), ok = h('button.btn.pink', { type: 'button', disabled: true, onclick: function () { shade.remove(); if (pick === p.fighter) return; p.fighter = pick; QF.state = QF.normalize(QF.state); QF.save(); QF.showSettings('players'); } });
+    function label() { ok.disabled = pick === p.fighter; ok.textContent = pick === p.fighter ? '現在就是' + QF.FIGHTERS[pick].animal : '換成' + QF.FIGHTERS[pick].animal; }
+    label();
+    var shade = h('div.shade', h('div.card.pinask.homepick', h('h3', { text: '「' + p.name + '」要換成哪一隻？' }), h('div.dim', { text: '點一隻看牠的三種型態。換角色不會影響紀錄、道具和闖關進度。' }), show,
+      grid(p, p.fighter, function (id) { pick = id; show.textContent = ''; show.appendChild(forms(id)); label(); }),
+      h('div.formbtns', h('button.btn', { text: '取消', onclick: function () { shade.remove(); } }), ok)));
+    document.querySelector('#app .screen').appendChild(shade);
+  }
+
+  // ---------- 上傳題庫（第 87 版） ----------
+  // 家長 2026-12-28：「在家長設定裡面，在不同本命角色旁邊加入"上傳題庫"然後可以輸入文字（本周學校進度在教三字經的前30句）或者上傳照片（可以拍考卷跟課本的照片）」
+  //   「他們把進度回傳到我這裡，我收到後點擊"同意"，就自動用我自己的AI算力幫他們的帳號灌題庫」
+  // 上半頁：送進度或照片（gas-home/Code.gs 的 jobs_），同意之後由對方的電腦出題，做好會自動出現在這個孩子的題庫。
+  // 下半頁：家長自己打好的題目，按下去馬上可以玩，不用等人。
+  var JOB_WHY = { many: '已經有 5 件還在處理，等做好再送新的。', bad: '內容送不出去：請確認有寫文字或選照片，照片最多 4 張。', late: '這一件剛剛已經同意、開始處理了，不能再修改或收回。要補充的話，請另外送一件新的。', gone: '找不到這一件，可能已經收回了。', big: '照片太大，請換一張再試。' };
+  var JOB_ST = { '上傳中': '⬆ 還沒傳完', '待同意': '⏳ 已送出，等開發者 Evan 同意', '同意': '✍ 同意了，等著出題', '已加入': '✅ 已加入題庫', '不出題': '✖ 這次沒有出題', '家長收回': '↩ 已收回' };
+  function ask(req) { req.key = QF.cloudKey(); return QF.cloudCall(req); }
+  // 照片縮小成長邊 1600 以內的 JPEG：手機拍的一張好幾 MB，傳不動；重新存檔也順便去掉照片裡的拍攝地點
+  function shrink(file) {
+    return new Promise(function (ok, fail) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('img')); };
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'), q = 0.78, out;
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        do { out = c.toDataURL('image/jpeg', q); q -= 0.12; } while (out.length > 800000 && q > 0.3);
+        if (out.length > 890000) fail(new Error('big')); else ok(out);
+      };
+      img.src = url;
+    });
+  }
+  function bankPage(p) {
+    var pics = [], edit = null, sending = false, note = h('div.msg'), thumbs = h('div.upthumbs'), list = h('div.uplist', h('div.dim', { text: '讀取中…' }));
+    var ta = h('textarea.uptext', { maxlength: 600, placeholder: '例：\n這週國語在教三字經的前 30 句。\n英文第 3 課單字：desk, chair, window, door。\n數學在學兩位數減法，常常忘記借位。' });
+    var file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: function () {
+      var fs = [].slice.call(this.files || []); this.value = '';
+      fs.slice(0, 4 - pics.length).reduce(function (go, f) { return go.then(function () { return shrink(f).then(function (d) { if (pics.length < 4) { pics.push(d); paint(); } }, function () { note.textContent = '有一張照片打不開，請換一張（或改用截圖）。'; }); }); }, Promise.resolve());      // 一張一張來：順序和選的一樣，手機記憶體也撐得住
+      if (fs.length > 4 - pics.length) note.textContent = '一次最多 4 張照片，多的沒有放進來。';
+    } });
+    var add = h('button.btn', { text: '📷 拍照或選照片', onclick: function () { note.textContent = ''; file.click(); } }), send = h('button.btn.big.pink', { text: '送出', onclick: tell });
+    function paint() {
+      thumbs.textContent = '';
+      pics.forEach(function (d, i) { thumbs.appendChild(h('div.upthumb', h('img', { src: d, alt: '照片 ' + (i + 1) }), h('button.btn.sm', { text: '✕', title: '拿掉這一張', onclick: function () { if (!sending) { pics.splice(i, 1); paint(); } } }))); });
+      add.disabled = pics.length >= 4;
+    }
+    function lock(on) { sending = on; send.disabled = add.disabled = ta.disabled = on; }
+    // 修改已經送出、對方還沒同意的那一件：把當時的文字和照片拿回來改，改好再送一次（送出前原本那一件不動）
+    var bar = h('div.upedit'), head = h('h3', { text: '① 告訴我們這週學什麼，請人出題' });
+    function editing(j) { edit = j ? j.id : null; bar.textContent = ''; send.textContent = j ? '重新送出' : '送出'; if (j) bar.appendChild(h('div.frow', h('b', { text: '✏️ 正在修改已經送出的那一件' }), h('button.btn.sm', { text: '不改了', onclick: function () { if (sending) return; editing(null); pics = []; ta.value = ''; note.textContent = '沒有修改，原本送出的那一件照舊。'; paint(); } }))); }
+    function change(j) {
+      if (sending) return;
+      lock(true); note.textContent = '讀取原本送出的內容…';
+      var got = [], i = 0;
+      (function next() {
+        if (i >= j.n) { lock(false); pics = got; ta.value = j.text; note.textContent = ''; editing(j); paint(); head.scrollIntoView({ block: 'start' }); return; }
+        ask({ op: 'mypic', id: j.id, i: i }).then(function (r) { if (r && r.ok) { got.push('data:image/jpeg;base64,' + r.data); i++; next(); } else bad(r); }, function () { lock(false); paint(); note.textContent = OFFLINE; });
+      })();
+    }
+    function bad(res) { lock(false); if (edit && res && (res.why === 'late' || res.why === 'gone')) editing(null); paint(); note.textContent = (res && JOB_WHY[res.why]) || why(res); load(); }
+    // 家長 2026-12-28：「我不做為善不欲人知的事，對方要上傳給我時，會跳出通知…如果同意才上傳資料給我。也當作是一種提醒對方。」→ 按「同意」之前什麼都不送
+    function tell() {
+      if (!ta.value.trim() && !pics.length) { note.textContent = '請寫一下這週的進度，或放一張照片。'; ta.focus(); return; }
+      note.textContent = '';
+      var yes = h('button.btn.big.pink', { text: '同意，上傳', onclick: function () { shade.remove(); go(); } });
+      var shade = h('div.shade', h('div.card.pinask.uptell', { role: 'dialog', 'aria-label': '上傳前請先看' }, h('h3', { text: '上傳前請先看' }),
+        h('p', { text: '開發者 Evan 會收到您上傳的題庫資料，並使用開發者 Evan 的私人算力幫孩子建立資料庫，同意才上傳。' }),
+        h('div.dim', { text: '這次要送出：' + [ta.value.trim() ? '文字進度' : '', pics.length ? '照片 ' + pics.length + ' 張' : ''].filter(Boolean).join('、') + '。按「取消」就什麼都不會送。' }),
+        h('div.frow', yes, h('button.btn', { text: '取消', onclick: function () { shade.remove(); note.textContent = '已取消，沒有送出任何資料。'; } }))));
+      document.querySelector('#app .screen').appendChild(shade);
+      yes.focus();
+    }
+    function go() {
+      var text = ta.value.trim(), all = pics.slice();
+      lock(true); note.textContent = '送出中…';
+      ask({ op: 'upload', agree: 1, pid: p.id, name: p.name, grade: p.grade, text: text, n: all.length, old: edit || undefined }).then(function (res) {
+        if (!res || !res.ok) { bad(res); return; }
+        var i = 0, tries = 0, old = edit;
+        (function next() {
+          if (i >= all.length) { lock(false); editing(null); pics = []; ta.value = ''; paint(); note.textContent = (old ? '✔ 改好了，已經換成新的內容！' : '✔ 送出了！') + '開發者 Evan 同意之前，都可以在下面修改或收回；同意之後才會開始出題，不會馬上好。做好會自動出現在「' + p.name + '」的題庫，這一頁也看得到進度。'; load(); return; }
+          note.textContent = '照片傳送中… ' + (i + 1) + '／' + all.length;
+          ask({ op: 'photo', id: res.id, old: old || undefined, i: i, data: all[i].split(',')[1] }).then(function (r) { if (r && r.ok) { i++; tries = 0; next(); } else { if (r && r.why !== 'late') ask({ op: 'unsend', id: res.id }).catch(function () { /* 一小時後會自己清掉 */ }); bad(r); } }, function () { if (++tries < 3) setTimeout(next, 1500); else { ask({ op: 'unsend', id: res.id }).catch(function () { /* 連不上就算了 */ }); bad(null); } });
+        })();
+      }, function () { lock(false); paint(); note.textContent = OFFLINE; });
+    }
+    function load() {
+      ask({ op: 'uploads' }).then(function (res) {
+        if (!list.isConnected) return;
+        list.textContent = '';
+        var mine = res && res.ok ? res.list.filter(function (j) { return j.pid === p.id; }) : [];
+        if (!mine.length) { list.appendChild(h('div.dim', { text: res && res.ok ? '還沒有送過。' : why(res) })); return; }
+        mine.forEach(function (j) {
+          var d = new Date(j.at), can = j.st === '待同意' || j.st === '上傳中';
+          list.appendChild(h('div.uprow', h('b', { text: JOB_ST[j.st] || j.st }), h('span.dim', { text: (d.getMonth() + 1) + '/' + d.getDate() + '　' + (j.text || '（只有照片）').slice(0, 60) + (j.n ? '　📷 ' + j.n + ' 張' : '') }),
+            j.made ? h('div', { text: j.made }) : null, j.note ? h('div.dim', { text: j.note }) : null,
+            j.st === '待同意' ? h('button.btn.sm', { text: '✏️ 修改', onclick: function () { change(j); } }) : null,
+            can ? QF.ui.twice(h('button.btn.sm', { text: '收回' }), '收回', function () { if (sending) return; ask({ op: 'unsend', id: j.id }).then(function (r) { if (r && !r.ok) note.textContent = JOB_WHY[r.why] || why(r); else { note.textContent = '已收回，送出的文字和照片都刪掉了。'; if (edit === j.id) { editing(null); pics = []; ta.value = ''; paint(); } } load(); }, load); }) : null));
+        });
+      }, function () { list.textContent = ''; list.appendChild(h('div.dim', { text: OFFLINE })); });
+    }
+    QF.show(h('div.screen.settings.bankup',
+      h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { QF.showSettings('players'); } }), h('h2', { text: '📤 「' + p.name + '」的題庫' })),
+      h('div.setbody',
+        h('div.card', head, bar,
+          h('div.dim', { text: '寫進度、或拍課本和考卷都可以，兩種一起也行。寫得越清楚（哪一課、哪幾個字、常錯什麼），題目越合用。' }),
+          ta, h('div.frow', add, file, h('span.dim', { text: '最多 4 張' })), thumbs,
+          h('div.dim', { text: '拍考卷之前，請先遮住孩子的姓名、班級和學校。題目做好後，照片會從收件的地方刪掉。' }),
+          h('div.frow', send), note,
+          h('h3', { text: '送過的進度' }), list),
+        QF.ui.newSet({ kid: p, title: '② 自己打題目，馬上可以練', done: function (s) { QF.sfx('ok'); QF.toast('「' + s.name + '」加好了，共 ' + (s.kind === 'gen' ? '自動出題' : s.items.length + ' 題') + '，' + p.name + '現在就可以練。'); bankPage(p); } }))));
+    load(); QF.cloudSync();      // 做好的題組順便收進來
+  }
+
+  // ---------- 家長設定的分頁 ----------
+  function tabKids(body) {
+    var st = QF.state, ui = QF.ui;
+    body.appendChild(h('div.dim', { text: '每個孩子一份自己的學習紀錄、道具和闖關進度，都跟著孩子走，換角色也不會不見。' + PRIVACY }));
+    st.players.forEach(function (p) {
+      body.appendChild(h('div.card',
+        h('div.frow',
+          h('div.portrait', { html: QF.fighterSVG(p.fighter, { portrait: true }), style: '--pc:' + QF.FIGHTERS[p.fighter].color }),
+          ui.lab('暱稱', h('input', { type: 'text', value: p.name, maxlength: 8, autocomplete: 'off', onchange: function () {
+            var n = nick(this.value);
+            if (!n || mates(p).some(function (x) { return x.name === n; })) { this.value = p.name; QF.toast(n ? '已經有一個孩子叫「' + n + '」了。' : '暱稱不能空白。'); return; }
+            p.name = n; this.value = n; QF.save();
+          } })),
+          ui.lab('題目程度', ui.sel(GRADES.map(function (g) { return [g[0], g[1] + (LEND[g[0]] ? '（題庫待補充）' : '')]; }), p.grade, function (v) { setGrade(p, v); QF.state = QF.normalize(QF.state); QF.save(); QF.showSettings('players'); })),
+          h('button.btn.sm', { text: '🔄 換角色（' + QF.FIGHTERS[p.fighter].animal + '）', onclick: function () { pickFighter(p); } }),
+          h('button.btn.sm.pink', { text: '📤 上傳題庫', onclick: function () { bankPage(p); } }),
+          ui.lab('作答時間', ui.sel([[0.75, '比較短（×0.75）'], [1, '標準（×1）'], [1.25, '多一點（×1.25）'], [1.5, '寬鬆（×1.5）'], [2, '很寬鬆（×2）']], p.timeScale, function (v) { p.timeScale = parseFloat(v); QF.save(); })),
+          ui.lab('英文打字題時間（另外再乘）', ui.sel([[1, '不加（×1）'], [1.5, '多一半（×1.5）'], [2, '兩倍（×2）'], [3, '三倍（×3）']], p.enScale, function (v) { p.enScale = parseFloat(v); QF.save(); })),
+          // 家長已經用家庭帳號的密碼進來了，所以可以直接設新的，不用先輸入孩子原本的密碼
+          ui.lab('孩子的密碼', h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 4, placeholder: PIN.test(p.pin) ? '已設定（輸入新的可更換）' : '還沒設定，請輸入 4 個數字', onchange: function () {
+            var v = this.value.replace(/\D/g, '');
+            if (!this.value) return;
+            this.value = '';
+            if (!PIN.test(v)) { this.placeholder = '要剛好 4 個數字，請重新輸入'; return; }
+            p.pin = v; QF.save(); this.placeholder = '✔ 換好了'; QF.toast('「' + p.name + '」的密碼換好了。');
+          } }))),
+        LEND[p.grade] ? h('div.gradelend', { text: '⏳ ' + p.grade + '題庫待補充，現在先出' + LEND[p.grade] + '的題目。按「📤 上傳題庫」提供課本、考卷資料，開發者會協助建立題庫。' }) : null,
+        h('details.homesets', h('summary', { text: '📚 要出哪些題組（已經照「' + bankOf(p.grade) + '」選好了，想調整再打開）' }),
+          ui.setPicker(p)),
+        h('div.frow', ui.twice(h('button.btn.sm.danger', { text: '移除這個孩子' }), '移除這個孩子', function () {
+          st.players.splice(st.players.indexOf(p), 1);
+          st.gone = [p].concat(st.gone || []).slice(0, KEEP_GONE);
+          QF.state = QF.normalize(st); QF.save(); QF.showSettings('players');
+          QF.toast('「' + p.name + '」移除了。紀錄和道具還留著，在這一頁最下面可以找回來。');
+        }))));
+    });
+    body.appendChild(st.players.length < MAX ? h('button.btn.big.pink', { text: '➕ 新增孩子', onclick: function () { kidForm(); } }) : h('div.dim', { text: '一個家庭最多 ' + MAX + ' 個孩子。' }));
+    if ((st.gone || []).length) body.appendChild(h('div.card', h('h3', { text: '移除過的孩子' }), h('div.frow', st.gone.map(function (p) {
+      return h('button.btn.sm', { text: '↩ 找回「' + p.name + '」', onclick: function () {
+        if (st.players.length >= MAX) { QF.toast('已經有 ' + MAX + ' 個孩子了，要先移除一個才能找回來。'); return; }
+        var same = mates(p).some(function (x) { return x.fighter === p.fighter; });
+        while (mates(p).some(function (x) { return x.name === p.name; })) p.name = nick(Array.from(p.name).slice(0, 7).join('') + '2') === p.name ? nick('孩子' + (Math.floor(Math.random() * 900) + 100)) : nick(Array.from(p.name).slice(0, 7).join('') + '2');
+        st.gone.splice(st.gone.indexOf(p), 1); st.players.push(p);
+        QF.state = QF.normalize(st); QF.save(); QF.showSettings('players');
+        QF.toast('「' + p.name + '」回來了。' + (same ? '原本的角色已經有人選了，先換成' + QF.FIGHTERS[p.fighter].animal + '，可以再改。' : ''));
+      } });
+    }))));
+  }
+
+  function parentLink() { return location.origin + location.pathname + '?home=1#sync=' + encodeURIComponent(String(window.QF_API_URL || '')); }
+  function tabAccount(body) {
+    var ui = QF.ui, st = QF.state;
+    var old = pass('現在的密碼', 'current-password'), a = pass('新密碼（至少 6 個字）', 'new-password'), b = pass('再輸入一次新密碼', 'new-password'), msg = h('div.msg');
+    var go = h('button.btn', { text: '改密碼', onclick: function () {
+      if (!old.value.trim()) { msg.textContent = '請先輸入現在的密碼。'; old.focus(); return; }
+      if (a.value.trim().length < 6) { msg.textContent = WHY.short; a.focus(); return; }
+      if (a.value.trim() !== b.value.trim()) { msg.textContent = '兩次輸入的新密碼不一樣。'; b.focus(); return; }
+      go.disabled = true; msg.textContent = '儲存中…';
+      QF.cloudCall({ op: 'passwd', old: old.value.trim(), neu: a.value.trim() }).then(function (res) {
+        go.disabled = false;
+        if (res && res.ok) { QF.cloudSetKey(res.key); old.value = a.value = b.value = ''; msg.textContent = '✔ 改好了。其他裝置要用新密碼重新登入一次。'; return; }
+        msg.textContent = res && res.why === 'pass' ? '現在的密碼不對。' : why(res);
+      }, function () { go.disabled = false; msg.textContent = OFFLINE; });
+    } });
+    body.appendChild(h('div.card', h('h3', { text: '家庭帳號 ' + FAM }), h('div.dim', { text: '忘記密碼的話，請聯絡給您帳號的人重設。重設只會換密碼，孩子的紀錄和道具都不會動。' }),
+      h('div.homepass', old, a, b, seeBox([old, a, b]), go, msg)));
+
+    var link = parentLink(), said = h('div.msg'), linkBox = h('input', { type: 'text', readonly: 'readonly', value: link, onclick: function () { this.select(); } });
+    body.appendChild(h('div.card', h('h3', { text: '在另一台裝置使用' }), h('div.dim', { text: '把這條網址傳到另一台平板或電腦，用 Safari 或 Chrome 打開，再用同一組家庭代號和密碼登入，就會看到一樣的孩子和紀錄。' }),
+      h('div.netlink', linkBox, h('button.btn', { text: '複製', onclick: function () { QF.copyText(link).then(function (ok) { said.textContent = ok ? '✔ 複製好了。' : '這台不能自動複製，請長按上面的網址自己複製。'; }); } })), said));
+
+    body.appendChild(h('div.card', h('h3', { text: '備份' }), h('div.dim', { text: '紀錄會自動存到雲端，平常不用備份。想自己留一份的話，可以下載到這台裝置。' }),
+      h('div.frow', h('button.btn', { text: '⬇ 下載備份檔', onclick: function () {
+        var d = new Date(), ymd = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+        var f = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], { type: 'application/json' })), download: '知識對決_' + FAM + '_' + ymd + '.json' });
+        document.body.appendChild(f); f.click(); f.remove();
+      } }))));
+
+    var bye = h('div.msg'), out = ui.twice(h('button.btn.danger', { text: '登出這台裝置' }), '登出這台裝置', function () {
+      out.disabled = true; bye.textContent = '先把還沒送出的紀錄存到雲端…';
+      QF.cloudSync().then(function () { return QF.cloudIdle() ? null : QF.cloudSync(); }).then(function () {
+        out.disabled = false;
+        if (!QF.cloudIdle()) { bye.textContent = '還有紀錄沒有存到雲端，請確認網路後再按一次。'; return; }
+        QF.save = function () {};      // 清掉之後不要又寫回來
+        try { ['qf_home_v1:' + FAM, 'qf_home_cloud:' + FAM, 'qf_home_fam'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* 沒關係 */ }
+        lockUp(); location.reload();
+      });
+    });
+    body.appendChild(h('div.card', h('h3', { text: '登出' }), h('div.dim', { text: '這台裝置要借人或送人之前，請先登出。紀錄都在雲端，再登入就會回來。' }), h('div.frow', out), bye));
+  }
+  QF.homeTabs = { tabs: [['players', '👧 孩子'], ['rules', '⚔ 對戰規則'], ['sets', '📚 題庫'], ['stats', '📈 學習紀錄'], ['backup', '🔑 帳號']], map: { players: tabKids, backup: tabAccount } };
 })(window.QF);
 
 </script>
@@ -16236,7 +17064,7 @@ window.QF = {};
   }
   // 年級看本命角色：小老虎＝一年級（g1），其他＝四年級（g4）
   // 第 57 版：水豚＝幼兒園大班（k，題組代號 k- 開頭）
-  function gradeOf(p) { return p.fighter === 'tiger' ? 'g1' : p.fighter === 'capybara' ? 'k' : 'g4'; }
+  function gradeOf(p) { return window.QF_HOME ? ({ '大班': 'k', '一年級': 'g1' }[QF.homeBank(p.grade)] || 'g4') : p.fighter === 'tiger' ? 'g1' : p.fighter === 'capybara' ? 'k' : 'g4'; }
   function gradeIn(g) { return g === 'g1' || g === 'k' ? g : 'g4'; }      // 對方傳來的年級只認這三種（舊版沒有 k，會當成 g4）
   function gradePrefix(g) { return g === 'k' ? 'k-' : g; }
   // 房主：自己勾選的題組裡屬於學校進度的；一個都沒有就用這個年級全部的學校題組
@@ -16257,7 +17085,7 @@ window.QF = {};
   function bankOk(b) { return b === 'own' || b === 'host' || GRADE.hasOwnProperty(b); }
   // 指定年級：用這台裝置上那個年級的孩子勾選的學校題組（家長關掉的、下學期還沒開的就不會出），沒有才用整個年級的
   function gradeSets(g) {
-    var pre = gradePrefix(g), o = QF.state.players.filter(function (p) { return p.fighter === GRADE[g].f; })[0];
+    var pre = gradePrefix(g), o = QF.state.players.filter(function (p) { return window.QF_HOME ? gradeOf(p) === g : p.fighter === GRADE[g].f; })[0];
     var got = o ? hostSets(o).filter(function (id) { return id.indexOf(pre) === 0; }) : [];
     return got.length ? got : schoolSets(pre).filter(function (id) { return !/^g\db-/.test(id); });
   }
@@ -16296,7 +17124,7 @@ window.QF = {};
     var player = s.pid ? QF.findPlayer(s.pid) : null;
     if ((s.url ? false : !home()) || (!s.guest && !player)) { forget(); return false; }
     me = s.me;                                         // 用同一個代號：對手只聽這個代號送的事件
-    if (s.url) guestUrl = s.url;
+    if (s.url && s.guest) guestUrl = s.url;      // 自己家的孩子（好友約戰，房間在別的後端）不算訪客
     remember(s);                                       // 這一場從現在起由這個分頁接手
     var c = open(s.code, s.url || null, true, true), handed = false;
     var note = h('div.msg', { text: '⏳ 正在連回房間 ' + s.code + '…' });
@@ -16476,7 +17304,7 @@ window.QF = {};
           h('button.btn.big.pink', { text: '開房間', onclick: showHost })),
         h('div.card.netcard', h('h3', { text: '🚪 加入房間' }),
           h('div.dim', { text: '別台裝置已經開好房間了：輸入 5 位數的房號加入。' }),
-          h('button.btn.big.cyan', { text: '加入房間', onclick: showJoin }))),
+          h('button.btn.big.cyan', { text: '加入房間', onclick: function () { showJoin(); } }))),
       h('div.dim', { text: '連線對戰只出學校進度的題目，沒有防禦題、道具加成和麥克風題目。' })));
   }
 
@@ -16498,7 +17326,7 @@ window.QF = {};
         var good = res && res.ok && /^\d{5}$/.test(String(res.code));
         if (give) give(good && res.locked ? String(res.code) : '');
         if (good) { showRoom(kids, String(res.code), !!res.locked, fix, copied); return; }
-        note.textContent = res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
+        note.textContent = window.QF_HOME && res && /^(auth|must|off)$/.test(res.why) ? '這台裝置要重新登入：請先回主選單，登入之後再來開房間。' : res && res.why === 'auth' ? '這台裝置要重新輸入通關密語：請先回主選單，輸入之後再來開房間。' : '房間開不起來，請稍後再試。';
       }, function () { busy = false; if (give) give(''); note.textContent = '連不上雲端，請檢查網路後再試。'; });
     }
     QF.show(h('div.screen.netlobby',
@@ -16515,7 +17343,7 @@ window.QF = {};
   // o：guest 訪客、host 房主（沒有「和房主一樣」）、free() 現在可不可以改、change() 選了之後
   // 回傳 { els 畫面, ready() 選好了沒, pick, look, bank, local(題庫要用的 start 事件) }
   function chooser(o) {
-    var cast = o.guest ? [] : castOf(), who = h('div.fname', { text: '還沒選角色' }), skins = h('div.skinpick'), banks = h('div.bankpick'), title = h('b', { text: '要出幾年級的題目？' }), note = h('div.dim');
+    var cast = o.guest ? [] : o.only ? [o.only] : castOf(), who = h('div.fname', { text: '還沒選角色' }), skins = h('div.skinpick'), banks = h('div.bankpick'), title = h('b', { text: '要出幾年級的題目？' }), note = h('div.dim');
     var c = { pick: null, look: '', bank: o.guest ? (bankOk(myBank) ? myBank : 'host') : 'own', ready: function () { return !!c.look; } };
     function name() { who.textContent = o.guest ? QF.FIGHTERS[c.look].animal : QF.fighterName(c.pick.fighter) + (c.look === c.pick.fighter ? '' : '，用「' + QF.FIGHTERS[c.look].animal + '」出場'); }
     function wear(id) { if (!o.free()) return; c.look = id; name(); o.change(); }
@@ -16538,9 +17366,9 @@ window.QF = {};
     }
     function up(p) { if (!o.free()) return; c.pick = p; c.look = p.fighter; c.bank = 'own'; name(); paintSkins(); paintBanks(); o.change(); }
     if (o.guest) { c.look = QF.pick(QF.SKIN_IDS.filter(function (id) { return QF.FIGHTER_IDS.indexOf(id) < 0; })); name(); }
-    else if (!o.host) { c.pick = cast[0]; c.look = cast[0].fighter; name(); paintSkins(); }      // 加入的人：先幫他選好第一位；房主要自己點
+    else if (!o.host || o.only) { c.pick = cast[0]; c.look = cast[0].fighter; name(); paintSkins(); }      // 加入的人：先幫他選好第一位；房主要自己點
     paintBanks();
-    c.els = [o.guest ? faces(QF.SKIN_IDS, c.look, wear) : faces(cast.map(function (p) { return p.fighter; }), c.look, function (id) { up(cast.filter(function (p) { return p.fighter === id; })[0]); }, true),
+    c.els = [o.only ? null : o.guest ? faces(QF.SKIN_IDS, c.look, wear) : faces(cast.map(function (p) { return p.fighter; }), c.look, function (id) { up(cast.filter(function (p) { return p.fighter === id; })[0]); }, true),
       who, o.guest ? null : skins, title, banks, note];
     // 有設密碼的角色：上場的人、和借用外型的那位家人都要輸入
     c.pins = function () { return [c.pick].concat(QF.state.players.filter(function (p) { return p.fighter === c.look; })); };
@@ -16552,7 +17380,7 @@ window.QF = {};
     return !sets.length ? null : b === 'own' ? { bank: b, player: player, sets: sets } : { guest: true, bank: b, player: tempPlayer(name, f, b, st, sets), sets: sets };
   }
   // 給同學的邀請連結：tok＝'f'＋固定代號，或這一次的房號
-  function inviteLink(tok) { return String(window.QF_PUBLIC_URL || (location.origin + location.pathname)) + '#join=' + encodeURIComponent(ownExec()) + '~' + tok; }
+  function inviteLink(tok) { return String(window.QF_PUBLIC_URL || (location.origin + location.pathname + (window.QF_HOME ? '?home=1' : ''))) + '#join=' + encodeURIComponent(ownExec()) + '~' + tok; }
   // 放進剪貼簿，回傳有沒有成功（Promise）。新的寫法不行（例如包在別的網頁裡）就用舊的方法
   function copyNow(text) {
     function old() {
@@ -16564,6 +17392,7 @@ window.QF = {};
     try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { return true; }, old); } catch (e) { /* 改用舊的方法 */ }
     return Promise.resolve(old());
   }
+  QF.copyText = copyNow;
   // p＝晚一點才拿得到的文字
   function copySoon(p) {
     function later() { return p.then(copyNow, function () { return false; }); }
@@ -16638,14 +17467,7 @@ window.QF = {};
       var j = rival();
       if (handed || !set || !j) return;
       handed = true;
-      var player = me2.pick, grade = me2.bank === 'own' ? gradeOf(player) : me2.bank, name = QF.fighterName(player.fighter), local = localOf(me2.bank, { grade: grade }, player, name, me2.look);
-      var st = { t: 'start', to: j.from, a: { name: name, f: me2.look }, b: side(j.d, '同學'),
-        rounds: QF.state.options.rounds || 2, sets: local.sets, grade: grade, bg: QF.pickPlace(), ver: QF.VERSION };
-      while (st.sets.length > 1 && JSON.stringify(st).length > 1900) st.sets = st.sets.slice(0, -1);      // 一個事件最多 2000 個字
-      conn.setPeer(j.from);
-      conn.api.send(st);
-      if (j.d.ver !== QF.VERSION) QF.toast('兩邊的遊戲版本不一樣，畫面可能會對不起來。打完這一場之後，請兩邊都重新整理網頁。');
-      begin(conn, 0, local, st);
+      kick(conn, me2, j);
     }
     conn.onEvent = function (from, d) {
       if (d.t === 'join') joins.push({ from: from, d: d });
@@ -16655,7 +17477,7 @@ window.QF = {};
     conn.api.onGone = function () { if (!handed) status.textContent = '這個房間已經關了，請回上一頁重新開一間。'; };
     QF.show(h('div.screen.netlobby',
       topbar('🏠 房間開好了', showLobby),
-      h('div.card.netcard.wide', share, h('div.dim', { text: '家裡的另一台裝置：按「加入房間」，輸入這個房號' }), h('div.roomcode.sm', { text: code })),
+      h('div.card.netcard.wide', share, h('div.dim', { text: (window.QF_HOME ? '對方也有家庭帳號' : '家裡的另一台裝置') + '：按「加入房間」，輸入這個房號' }), h('div.roomcode.sm', { text: code })),
       h('div.card.netcard.wide',
         h('b', { text: (locked && exec ? '② ' : '') + '誰要上場？' }), status, me2.els, ready),
       locked && exec ? h('div.dim', { text: '同學用這個連結開啟遊戲，輸入暱稱就能加入。這個連結只能用來連線對戰，看不到家裡的題庫和學習紀錄。' +
@@ -16665,16 +17487,86 @@ window.QF = {};
     conn.start();
   }
 
+  // 房主開打：接受 j 這一位，送出 start，然後進入對戰（開房間和約戰共用）
+  function kick(conn, me2, j) {
+    var player = me2.pick, grade = me2.bank === 'own' ? gradeOf(player) : me2.bank, name = QF.fighterName(player.fighter), local = localOf(me2.bank, { grade: grade }, player, name, me2.look);
+    var st = { t: 'start', to: j.from, a: { name: name, f: me2.look }, b: side(j.d, '同學'),
+      rounds: QF.state.options.rounds || 2, sets: local.sets, grade: grade, bg: QF.pickPlace(), ver: QF.VERSION };
+    while (st.sets.length > 1 && JSON.stringify(st).length > 1900) st.sets = st.sets.slice(0, -1);      // 一個事件最多 2000 個字
+    conn.setPeer(j.from);
+    conn.api.send(st);
+    if (j.d.ver !== QF.VERSION) QF.toast('兩邊的遊戲版本不一樣，畫面可能會對不起來。打完這一場之後，請兩邊都重新整理網頁。');
+    begin(conn, 0, local, st);
+  }
+
+  // ---------- 約戰（好友，第 87 版。誰在線上、送邀請的部分在 js/friends.js） ----------
+  // o：url 房間在哪個後端（null＝自己的）、auth 開房間要帶的 { fam, key }、kid 我是哪個孩子、friend { n 暱稱, f 角色 }、call(房號) 送出邀請、uncall() 收回邀請
+  // 一樣是開一間房，差別是不用給連結：房號直接送到對方那個孩子的畫面上，對方按「接受」就加入，這邊馬上開打
+  function showDuel(o) {
+    var conn = null, handed = false, busy = false, called = false, timer = 0, friend = side({ name: o.friend.n, f: o.friend.f }, '好友'), who = '「' + friend.name + '」';
+    var status = h('div.msg'), btn = h('button.btn.big.pink', { text: '⚔ 送出約戰', onclick: go });
+    var me2 = chooser({ host: true, only: o.kid, free: function () { return !busy && !handed; }, change: function () { } });
+    function clear() { clearTimeout(timer); if (called) { called = false; o.uncall(); } if (conn) { conn.api.close(); conn = null; } }
+    function reset(text) { clear(); busy = false; btn.disabled = false; btn.textContent = '⚔ 再約一次'; status.textContent = text; }
+    var WHY = { away: who + '現在不在線上。', busy: who + '正在玩，等一下再約。', many: '已經約過很多次了，過幾分鐘再約。', none: '現在約不到' + who + '，請回主選單再試一次。' };
+    function go() {
+      if (busy || handed) return;
+      if (!bankSets(me2.bank, {}, me2.pick).length) { status.textContent = '這位玩家沒有學校進度的題組可以出，請先到「家長設定」看一下。'; return; }
+      QF.needPin(me2.pins(), function () {
+        if (busy || handed || !btn.isConnected) return;
+        busy = true; btn.disabled = true; status.textContent = '送出中…';
+        var ask = { act: 'new', key: o.auth.key, fix: '', more: [], cfg: { v: 1, host: me } };
+        if (o.url) ask.fam = o.auth.fam;
+        rpc(o.url, ask).then(function (res) {
+          if (!btn.isConnected || !busy) return;
+          if (!res || !res.ok || !/^\d{5}$/.test(String(res.code))) { reset('現在開不了房間，請稍後再試。'); return; }
+          wait(String(res.code));
+        }, function () { if (btn.isConnected) reset('連不上，請檢查網路後再試。'); });
+      });
+    }
+    function wait(code) {
+      var c = conn = open(code, o.url, true), joined = null;
+      c.fast = true;
+      c.onEvent = function (from, d) {
+        if (d.t === 'join' && !joined) joined = { from: from, d: d };
+        else if (d.t === 'bye' && joined && joined.from === from) joined = null;
+        else if (d.t === 'no' && !joined) setTimeout(function () { if (conn === c && !handed) reset(who + '現在不方便，等一下再約。'); }, 0);
+      };
+      c.onBatch = function () {
+        if (conn !== c || handed || !joined) return;
+        handed = true; clearTimeout(timer);
+        if (called) { called = false; o.uncall(); }      // 對方進來了：信箱裡那一筆收掉，打完回主選單才不會又跳出來
+        c.fast = false;
+        kick(c, me2, joined);
+      };
+      c.api.onGone = function () { if (conn === c && !handed) reset('房間已經關了，請再約一次。'); };
+      c.start();
+      o.call(code).then(function (res) {
+        if (conn !== c || handed) return;
+        if (!res || !res.ok) { reset(WHY[res && res.why] || '現在約不到，請稍後再試。'); return; }
+        called = true;
+        status.textContent = '⏳ 已經送出約戰，等' + who + '回答…';
+        timer = setTimeout(function () { if (conn === c && !handed) reset(who + '沒有回答，等一下再約。'); }, 90000);
+      }, function () { if (conn === c && !handed) reset('連不上，請檢查網路後再試。'); });
+    }
+    QF.show(h('div.screen.netlobby',
+      topbar('⚔ 約戰', function () { QF.showTitle(); }),
+      h('div.card.netcard.wide', duelFace(friend, '約' + who + '對戰'), status, btn),
+      h('div.card.netcard.wide', h('b', { text: '我要用什麼上場？' }), me2.els)),
+      function () { if (!handed) clear(); });
+  }
+  function duelFace(f, text) { return h('div.duelwho', h('div.portrait', { html: QF.fighterSVG(f.f, { portrait: true }), style: '--pc:' + QF.FIGHTERS[f.f].color }), h('b', { text: text })); }
   // 加入房間。家裡的裝置：輸入房號、選是誰要上場；訪客（用邀請連結開的）：房號已經帶好了，輸入暱稱、選外型
-  function showJoin() {
-    var guest = !!guestUrl, url = guestUrl, conn = null, handed = false, sent = false;
-    var fixTok = /^f/.test(invite || '') ? String(invite).slice(1) : '';      // 用固定邀請連結來的：房號要先問後端
-    var codeIn = h('input.passin.codein', { type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '5 位數房號', value: fixTok ? '' : invite || '' });
+  // o＝好友約戰（js/friends.js）：url、code 房號、kid 我是哪個孩子、who 約我的人 { n, f }、go 直接加入不用再按一次
+  function showJoin(o) {
+    var guest = !o && !!guestUrl, url = o ? o.url : guestUrl, conn = null, handed = false, sent = false;
+    var fixTok = !o && /^f/.test(invite || '') ? String(invite).slice(1) : '';      // 用固定邀請連結來的：房號要先問後端
+    var codeIn = h('input.passin.codein', { type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '5 位數房號', value: o ? o.code : fixTok ? '' : invite || '' });
     var watching = null;      // 變成觀賽者之後的那一條連線
     var nameIn = guest ? h('input.passin', { type: 'text', maxlength: 8, autocomplete: 'off', placeholder: '你的暱稱（最多 8 個字）' }) : null;
     var note = h('div.msg'), btn = h('button.btn.big.pink', { text: '加入', onclick: go }), finding = false;
     // 第 82、83 版：加入的人可以任選角色外型、任選幾年級的題目（第 86 版起和房主共用 chooser）
-    var my = chooser({ guest: guest, free: function () { return !(conn || finding || watching); }, change: function () { } });
+    var my = chooser({ guest: guest, only: o ? o.kid : null, free: function () { return !(conn || finding || watching); }, change: function () { } });
     invite = null;
 
     function fail(text) {
@@ -16704,7 +17596,7 @@ window.QF = {};
     // 訪客的裝置上沒有密碼，請後端核對（gas\Code.gs 的 roomPin_）。沒設密碼的角色、不是家人的角色直接可以用；核對過的這一頁不用再輸入
     var passed = {};
     function guestPin(code, f, then) {
-      if (passed[f] || QF.FIGHTER_IDS.indexOf(f) < 0) { then(); return; }
+      if (window.QF_GUEST_ANY || passed[f] || (!window.QF_HOME && QF.FIGHTER_IDS.indexOf(f) < 0)) { then(); return; }      // 家庭帳號版：名單是自己家的，要不要密碼一律問對方的後端
       function ask(pin) { return rpc(url, { act: 'pin', code: code, f: f, pin: pin }); }
       var LOCKED = '密碼錯太多次了，請等 10 分鐘再試，或先選別的角色。';
       finding = true; btn.disabled = true; note.textContent = '確認角色中…';
@@ -16749,27 +17641,40 @@ window.QF = {};
         if (conn !== c || handed) return;
         if (!c.cfg || !c.cfg.host) { fail('這個房間不能加入，請房主重新開一間。'); return; }
         if (full) { lookOn(code, c); return; }
-        if (shut) { fail('房主已經離開，這個房間關了。'); return; }
+        if (shut) { fail(o ? '對方已經離開了，這次的約戰取消了。' : '房主已經離開，這個房間關了。'); return; }
         if (!ready) {
           ready = true; sent = true; c.joined = true;
           c.api.send({ t: 'join', name: local.name, f: local.f, ver: QF.VERSION });
           note.textContent = '⏳ 已經加入房間 ' + code + '，等房主開始…';
         }
       };
-      c.api.onGone = function () { if (conn === c && !handed) fail(ready ? '這個房間已經關了。' : '找不到這個房間：房號打錯了，或是房間已經關了。'); };
+      c.api.onGone = function () { if (conn === c && !handed) fail(o ? '對方已經離開了，這次的約戰取消了。' : ready ? '這個房間已經關了。' : '找不到這個房間：房號打錯了，或是房間已經關了。'); };
       c.start();
     }
 
+    if (o) {
+      var from = side({ name: o.who.n, f: o.who.f }, '好友');
+      btn.textContent = '接受，上場';
+      QF.show(h('div.screen.netlobby', topbar('⚔ 約戰', function () { if (!conn) refuse(o); QF.showTitle(); }),
+        h('div.card.netcard.wide', duelFace(from, '「' + from.name + '」想跟你對戰！'), btn, note),
+        h('div.card.netcard.wide', h('b', { text: '我要用什麼上場？' }), my.els)),
+        function () { if (conn && !handed) conn.api.close(); });
+      if (o.go) go();
+      return;
+    }
     QF.show(h('div.screen.netlobby',
       topbar('🚪 加入房間', function () { if (guest) QF.showTitle(); else showLobby(); }),
       h('div.card.netcard.wide',
         fixTok ? h('b', { text: '🔗 用固定邀請連結進來的：不用輸入房號' }) : [h('b', { text: '房號' }), codeIn],
-        guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: '選一個角色（可以任選；家人的本命角色要輸入密碼）' })] : h('b', { text: '誰要上場？' }),
+        guest ? [h('b', { text: '你的暱稱' }), nameIn, h('b', { text: window.QF_GUEST_ANY ? '選一個角色（可以任選）' : '選一個角色（可以任選；家人的本命角色要輸入密碼）' })] : h('b', { text: '誰要上場？' }),
         my.els, btn, note)),
       function () { if (conn && !handed) conn.api.close(); });      // 觀賽的連線交給對戰畫面了（回主選單時 drop 會關），這裡不用管
     codeIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     if (nameIn) nameIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
+
+  // 現在不要：告訴約我的人，對方才不用一直等
+  function refuse(o) { rpc(o.url, { act: 'send', code: o.code, from: me, d: { t: 'no', k: 1 } }).catch(function () { /* 沒送到：對方等一會兒會自己停 */ }); }
 
   // ---------- 接上主選單 ----------
   // 在主選單的按鈕列加上「🌐 連線對戰」（排在「雙人對戰」後面）。沒有後端的本機版不加
@@ -16801,7 +17706,224 @@ window.QF = {};
     else QF.toast('收到連線對戰的邀請：回到主選單就會進入「加入房間」。');
   });
 
-  QF.net = { paint: paint, lobby: showLobby };
+  QF.net = { paint: paint, lobby: showLobby, post: post, duel: showDuel, answer: showJoin, refuse: refuse, cast: castOf };
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — friends.js：好友（看得到誰在線上、點頭像約戰）（第 87 版）
+   家長 2026-12-28：「有沒有辦法有好友功能看到誰在線上，然後可以點擊對方頭像約戰?」
+   ・好友是「家庭對家庭」，由家長在「家長設定 → 好友」互加；孩子只能看名單、約戰、接受或不要。沒有聊天。
+   ・後端是家庭帳號版的那一份（gas-home/Code.gs 的 pal_），對戰走原本的房間（net.js 的 duel／answer），房號直接送到對方畫面上，不用傳連結。
+   ・家庭帳號版：登入了就能用。自己家的版本：學習紀錄放在另一份試算表，所以要先在「好友」分頁連到好友大廳
+     （用一組家庭代號登入，只拿來報到和約戰，不會同步任何紀錄），連過一次就跟著設定同步到家裡每一台。
+   ・每台裝置記住「我是誰」。遊戲開著時在主選單每 12 秒報到一次，玩到一半每 40 秒一次；網頁關掉或放到背景就停，過一會兒自動變成離線。
+   ・從後端拿回來的暱稱和角色一律先整理過（card），畫面只用 textContent 放。 */
+(function (QF) {
+  'use strict';
+  if (window.QF_GUEST || typeof QF.cloudCall !== 'function') return;
+  var h = QF.h, HOME = !!window.QF_HOME, EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  var FAST = 12000, BUSY = 40000, LONE = 60000;      // 在主選單、玩到一半、還沒有好友（只看有沒有人想加我們）
+  var S = { has: false, asks: 0, friends: [], calls: [], ok: false }, seen = {}, timer = 0, busy = false, lastSt = 0, pop = null, sentKids = '';
+
+  // ---------- 連到哪裡 ----------
+  function link() {
+    if (HOME) return { url: null, fam: QF.homeFam, key: QF.cloudKey() };
+    var x = QF.state && QF.state.pal;
+    return x && EXEC.test(String(x.url)) && /^[A-Z]{2}\d{4}$/.test(String(x.fam)) && x.key ? x : null;
+  }
+  function ask(req) {
+    var L = link();
+    if (!L || !L.key) return Promise.reject(new Error('no link'));
+    req.op = 'pal'; req.fam = L.fam; req.key = L.key;
+    return L.url ? QF.net.post(L.url, req) : QF.cloudCall(req);
+  }
+
+  // ---------- 我們家的孩子、這台裝置是誰在用 ----------
+  function cast() { return HOME ? QF.state.players : QF.net.cast(); }
+  function cardOf(p) { return { p: String(p.id), n: QF.fighterName(p.fighter), f: p.fighter }; }
+  function ME() { var L = link(); return 'qf_pal_me:' + (L ? L.fam : ''); }
+  function mine() {
+    var c = cast(), id = '';
+    if (HOME && c.length === 1) return c[0];
+    try { id = localStorage.getItem(ME()) || ''; } catch (e) { id = ''; }
+    return c.filter(function (p) { return String(p.id) === id; })[0] || null;
+  }
+  function iAm(p) { try { localStorage.setItem(ME(), String(p.id)); } catch (e) { /* 這台不能存：下次再選一次 */ } paint(); beat(); }
+
+  function face(f) { return QF.SKIN_IDS.indexOf(f) >= 0 ? f : 'elephant'; }
+  function clean(s) { return Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim()).slice(0, 8).join('') || '好友'; }
+  function card(x, id) { x = x || {}; return { id: String(id || x.id || ''), p: String(x.p || ''), n: clean(x.n), f: face(x.f), on: x.on === 1 || x.on === 2 ? x.on : 0 }; }
+  function fams(list) { return (Array.isArray(list) ? list : []).slice(0, 30).map(function (x) { return { id: String((x && x.id) || ''), kids: (x && Array.isArray(x.kids) ? x.kids : []).slice(0, 6).map(function (k) { return card(k, x.id); }) }; }); }
+  function pic(f) { return h('div.portrait', { html: QF.fighterSVG(f, { portrait: true }), style: '--pc:' + QF.FIGHTERS[f].color }); }
+
+  // ---------- 報到 ----------
+  function onTitle() { return !!document.querySelector('#app .screen.title .menu'); }
+  function plan(ms) { clearTimeout(timer); timer = setTimeout(beat, ms); }
+  function beat() {
+    clearTimeout(timer);
+    if (busy || !link() || document.hidden || !QF.state) return;
+    var st = onTitle() ? 1 : 2, me = mine();
+    busy = true; lastSt = st;
+    ask({ act: 'beat', p: me ? String(me.id) : '', st: st }).then(function (res) {
+      busy = false;
+      if (!res || !res.ok) { S.ok = false; if (res && res.why === 'auth' && !HOME) S.friends = []; plan(LONE * 2); return; }
+      S.ok = true; S.has = !!res.has; S.asks = Math.max(0, Math.floor(+res.asks || 0));
+      S.friends = fams(res.friends);
+      S.calls = (Array.isArray(res.calls) ? res.calls : []).slice(0, 3).filter(function (c) { return c && /^\d{5}$/.test(String(c.room)); }).map(function (c) { var x = card(c, c.id); x.room = String(c.room); return x; });
+      var kids = JSON.stringify(cast().map(cardOf));      // 名單有變（改暱稱、換角色、新增孩子）：送上去，好友那邊才會跟著變
+      if (S.has && (!res.known || kids !== sentKids)) { sentKids = kids; ask({ act: 'me', kids: cast().map(cardOf) }).then(function () { if (!res.known) beat(); }, function () { sentKids = ''; }); }
+      paint();
+      if (st !== (onTitle() ? 1 : 2)) plan(500); else plan(!S.friends.length ? LONE : st === 1 ? FAST : BUSY);
+    }, function () { busy = false; S.ok = false; plan(FAST * 2); });
+  }
+  // 開始打、打完回來：狀態變了就馬上報到，好友那邊才不會看錯
+  function turned() { if (link() && !busy && lastSt && lastSt !== (onTitle() ? 1 : 2) && S.friends.length) plan(1200); }
+
+  // ---------- 主選單上的好友列 ----------
+  function all() {
+    var out = [];
+    S.friends.forEach(function (f) { f.kids.forEach(function (k) { out.push(k); }); });
+    return out.sort(function (a, b) { return (a.on === 1 ? 0 : a.on ? 1 : 2) - (b.on === 1 ? 0 : b.on ? 1 : 2); });
+  }
+  var ONS = ['不在線上', '在線上', '遊戲中'];
+  function paint() {
+    var menu = document.querySelector('#app .screen.title .menu'), old = document.querySelector('#app .palrow');
+    if (!menu) { closePop(); return; }
+    var list = all(), me = mine(), row = null;
+    if (link() && list.length) {
+      row = h('div.palrow',
+        h('div.palme', h('b', { text: '👫 好友' }), me ? h('button.btn.sm', { text: '我是 ' + QF.fighterName(me.fighter) + (cast().length > 1 ? ' ▾' : ''), onclick: function () { if (cast().length > 1) whoAmI(); } })
+          : h('button.btn.sm.pink', { text: '先選你是誰，好友才看得到你', onclick: function () { whoAmI(); } })),
+        h('div.palfaces', list.map(function (k) {
+          return h('button.palface.s' + k.on, { type: 'button', title: k.n + '：' + ONS[k.on], onclick: function () { tap(k); } }, pic(k.f), h('i.dot'), h('span', { text: k.n }), h('small', { text: ONS[k.on] }));
+        })));
+    }
+    if (old) { var at = old.querySelector('.palfaces').scrollLeft; if (row) { old.replaceWith(row); row.querySelector('.palfaces').scrollLeft = at; } else old.remove(); }
+    else if (row) menu.parentNode.insertBefore(row, menu.parentNode.querySelector('.advrow') || menu);      // 放在角色下面、按鈕上面：不用往下捲就看得到
+    ring();
+  }
+  function shade(kids) { var s = h('div.shade.palpop', h('div.card.pinask', kids)); document.querySelector('#app .screen').appendChild(s); return s; }
+  function whoAmI(then) {
+    var s = shade([h('h3', { text: '這台裝置是誰在用？' }), h('div.dim', { text: '選了之後，好友會看到你在線上，也可以約你對戰。' }),
+      h('div.palwho', cast().map(function (p) { return h('button.palface.s1', { type: 'button', onclick: function () { s.remove(); iAm(p); if (then) then(); } }, pic(p.fighter), h('span', { text: QF.fighterName(p.fighter) })); })),
+      h('button.btn', { text: '取消', onclick: function () { s.remove(); } })]);
+  }
+  function tap(k) {
+    if (k.on !== 1) { QF.toast('「' + k.n + '」' + (k.on ? '正在玩，等一下再約。' : '現在不在線上。')); return; }
+    var me = mine(), L = link();
+    if (!me) { whoAmI(function () { tap(k); }); return; }
+    if (!L) return;
+    QF.net.duel({ url: L.url, auth: L, kid: me, friend: k,
+      call: function (room) { return ask({ act: 'call', p: String(me.id), id: k.id, to: k.p, room: room }); },
+      uncall: function () { ask({ act: 'uncall', p: String(me.id), id: k.id, to: k.p }).catch(function () { /* 沒收回來：90 秒後自己會消失 */ }); } });
+  }
+
+  // ---------- 有人約我 ----------
+  function closePop() { if (pop) { pop.el.remove(); pop = null; } }
+  function ring() {
+    var me = mine(), c = me ? S.calls.filter(function (x) { return !seen[x.room]; })[0] : null;
+    if (pop && !S.calls.some(function (x) { return x.room === pop.room; })) { closePop(); QF.toast('對方先不約了。'); }
+    if (pop && !pop.el.isConnected) { c = S.calls.filter(function (x) { return x.room === pop.room; })[0]; pop = null; }      // 主選單重畫過：再放回去，不要再響一次
+    else if (pop || !c) return;
+    if (!c || document.querySelector('#app .shade')) return;      // 正在輸入密碼、看紀錄：等他關掉，下一次報到再跳出來
+    var L = link(), o = { url: L.url, code: c.room, kid: me, who: { n: c.n, f: c.f } };
+    function done() { seen[c.room] = 1; closePop(); }
+    var el = shade([h('div.duelwho', pic(c.f), h('b', { text: '「' + c.n + '」想跟你對戰！' })),
+      h('button.btn.big.pink', { text: '⚔ 接受', onclick: function () { done(); o.go = true; QF.net.answer(o); } }),
+      h('button.btn', { text: '先換角色或題庫', onclick: function () { done(); QF.net.answer(o); } }),
+      h('button.btn', { text: '現在不要', onclick: function () { done(); QF.net.refuse(o); } })]);
+    pop = { room: c.room, el: el };
+    if (!seen['r' + c.room]) { seen['r' + c.room] = 1; QF.sfx('ok'); }
+  }
+
+  // ---------- 家長設定 → 好友 ----------
+  var WHY = { none: '找不到這個好友碼，請再確認一次。', self: '這是我們自己家的好友碼。', already: '已經是好友了。', sent: '✔ 送出了。等對方家長在「家長設定 → 好友」按「接受」，就會出現在名單上。', joined: '✔ 已經是好友了！',
+    full: '好友人數滿了（最多 30 家），或對方等待接受的邀請太多。', locked: '輸入錯太多次了，請 10 分鐘後再試。', auth: '這台裝置要重新登入，請先回主選單。', off: '這個帳號目前停用了。', must: '密碼被重設過，請重新登入。' };
+  var OFFLINE = '連不上雲端，請檢查網路後再試。';
+  function kidsRow(list) { return h('div.palkids', list.length ? list.map(function (k) { return h('div.palkid', pic(k.f), h('span', { text: k.n })); }) : h('div.dim', { text: '（這一家還沒有新增孩子）' })); }
+  function tab(body) {
+    if (!link()) { linkCard(body); return; }
+    var box = h('div.setbody', h('div.card', h('div.dim', { text: '讀取中…' }))), note = '';
+    body.appendChild(box);
+    function run(req, el) {
+      if (el) el.disabled = true;
+      req.kids = cast().map(cardOf);
+      ask(req).then(function (res) {
+        if (!box.isConnected && note === null) return;
+        if (el) el.disabled = false;
+        if (res && res.code) { sentKids = JSON.stringify(req.kids); S.has = true; S.asks = (res.asks || []).length; note = WHY[res.why] || ''; draw(res); return; }
+        fail(WHY[res && res.why] || '現在沒辦法處理，請稍後再試。');
+      }, function () { if (el) el.disabled = false; fail(OFFLINE); });
+    }
+    function fail(text) { box.textContent = ''; box.appendChild(h('div.card', h('div.msg', { text: text }), h('button.btn', { text: '再試一次', onclick: function () { run({ act: 'me' }); } }))); if (!HOME) box.appendChild(unlinkCard()); }
+    function draw(d) {
+      var code = String(d.code).replace(/[^A-Z0-9]/g, ''), nice = code.slice(0, 4) + '-' + code.slice(4), said = h('div.msg'), msg = h('div.msg', { text: note });
+      var inp = h('input.passin.famcode', { type: 'text', maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: '例：ABCD-2345' });
+      var add = h('button.btn.pink', { text: '送出邀請', onclick: function () {
+        var v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (v.length !== 8) { msg.textContent = '好友碼是 8 個字。'; inp.focus(); return; }
+        run({ act: 'add', to: v }, add);
+      } });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') add.click(); });
+      var asks = fams(d.asks), friends = fams(d.friends);
+      box.textContent = '';
+      if (asks.length) box.appendChild(h('div.card', h('h3', { text: '📨 想加好友的家庭（' + asks.length + '）' }), h('div.dim', { text: '認識的再按接受。接受之後，兩家的孩子就看得到彼此在不在線上，也可以約戰。' }),
+        asks.map(function (f) { return h('div.palfam', kidsRow(f.kids), h('button.btn.sm.pink', { text: '接受', onclick: function () { run({ act: 'yes', id: f.id }, this); } }), h('button.btn.sm', { text: '不要', onclick: function () { run({ act: 'no', id: f.id }, this); } })); })));
+      box.appendChild(h('div.card', h('h3', { text: '我們家的好友碼' }), h('div.palcode', { text: nice }),
+        h('div.frow', h('button.btn.sm', { text: '複製', onclick: function () { QF.copyText(nice).then(function (ok) { said.textContent = ok ? '✔ 複製好了，可以傳給對方家長。' : '這台不能自動複製，請自己抄下來。'; }); } }),
+          QF.ui.twice(h('button.btn.sm', { text: '換一組' }), '換一組', function () { run({ act: 'recode' }); })), said,
+        h('div.dim', { text: '把這一組傳給認識的家長，對方輸入之後，還要您按「接受」才會變成好友。這不是登入用的代號，別人拿到也登入不了。換一組之後，舊的就不能用，已經加的好友不受影響。' })));
+      box.appendChild(h('div.card', h('h3', { text: '➕ 加好友' }), h('div.dim', { text: '輸入對方家長給您的好友碼。' }), h('div.frow', inp, add), msg));
+      box.appendChild(h('div.card', h('h3', { text: '👫 好友名單（' + friends.length + '）' }), friends.length ? friends.map(function (f) {
+        return h('div.palfam', kidsRow(f.kids), QF.ui.twice(h('button.btn.sm.danger', { text: '移除' }), '移除', function () { run({ act: 'drop', id: f.id }); }));
+      }) : h('div.dim', { text: '還沒有好友。' })));
+      box.appendChild(h('div.card', QF.ui.check('先不要讓好友看到我們家在線上（也不會收到約戰）', !!d.hide, function (on) { run({ act: 'hide', on: on }); }),
+        h('div.dim', { text: '好友看得到：孩子的暱稱、角色、在不在線上。看不到：題庫、成績、道具、練習時間。沒有聊天功能。狀態會慢十幾秒，關掉遊戲之後大約一分鐘會變成不在線上。' })));
+      if (!HOME) box.appendChild(unlinkCard());
+    }
+    run({ act: 'me' });
+  }
+
+  // 自己家的版本：連到好友大廳（家庭帳號版的後端）。只有這一格會把網址和鑰匙記進設定，跟著雲端同步到家裡其他裝置
+  function linkCard(body) {
+    var url = h('input', { type: 'text', autocomplete: 'off', placeholder: '貼上家庭帳號的網址' }), fam = h('input.passin.famcode', { type: 'text', maxlength: 8, autocomplete: 'off', autocapitalize: 'characters', placeholder: '例：AB2345' });
+    var pw = h('input.passin', { type: 'password', maxlength: 40, autocomplete: 'off', placeholder: '密碼' }), msg = h('div.msg');
+    var go = h('button.btn.pink', { text: '連到好友大廳', onclick: function () {
+      var t = url.value, m;
+      try { t = decodeURIComponent(t); } catch (e) { /* 不是編碼過的就照原樣找 */ }
+      m = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.exec(t);
+      var f = fam.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!m) { msg.textContent = '網址不對：要貼「家庭帳號」試算表「設定」頁 B1 的那一整條。'; return; }
+      if (!/^[A-Z]{2}\d{4}$/.test(f)) { msg.textContent = '家庭代號是 2 個英文字母加 4 個數字。'; return; }
+      if (!pw.value.trim()) { msg.textContent = '請輸入密碼。'; return; }
+      go.disabled = true; msg.textContent = '確認中…';
+      QF.net.post(m[0], { op: 'login', fam: f, pass: pw.value.trim() }).then(function (res) {
+        go.disabled = false; pw.value = '';
+        if (res && res.ok && res.must) { msg.textContent = '這還是初始密碼：請先用家庭帳號的網址登入一次，改成自己的密碼，再回來連。'; return; }
+        if (!res || !res.ok || !res.key) { msg.textContent = res && res.why === 'pass' ? '家庭代號或密碼不對，再試一次。' : (WHY[res && res.why] || '現在連不上，請稍後再試。'); return; }
+        QF.state.pal = { url: m[0], fam: f, key: String(res.key) }; QF.save(); sentKids = '';
+        QF.showSettings('pals');
+      }, function () { go.disabled = false; msg.textContent = OFFLINE; });
+    } });
+    body.appendChild(h('div.card', h('h3', { text: '👫 連到好友大廳' }),
+      h('div.dim', { text: '我們家的學習紀錄放在自己的試算表，和給其他家庭用的那一份分開。要和其他家庭互加好友、約戰，請先在「家庭帳號」試算表幫我們家也開一個家庭，再到這裡登入。登入只用來顯示在不在線上和約戰，不會把紀錄、題庫或道具送過去。連過一次，家裡其他裝置同步後就能用。' }),
+      QF.ui.lab('家庭帳號的網址', url), h('div.frow', QF.ui.lab('家庭代號', fam), QF.ui.lab('密碼', pw)), go, msg));
+  }
+  function unlinkCard() {
+    return h('div.card', QF.ui.twice(h('button.btn.sm.danger', { text: '離開好友大廳' }), '離開好友大廳', function () { QF.state.pal = null; QF.save(); S.friends = []; S.calls = []; QF.showSettings('pals'); }),
+      h('div.dim', { text: '離開之後，家裡的裝置不再報到。好友名單還留著，之後可以再連回來。' }));
+  }
+  QF.palTab = tab;
+
+  // ---------- 接上主選單 ----------
+  var title = QF.showTitle, show = QF.show, np = QF.net.paint;
+  QF.show = function () { var r = show.apply(QF, arguments); setTimeout(turned, 300); return r; };
+  QF.showTitle = function () { title.apply(QF, arguments); if (onTitle()) { paint(); if (!busy && !timer) beat(); } };
+  QF.net.paint = function () { np(); paint(); };      // cloud.js 同步之後重畫主選單
+  document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else beat(); });
+  setTimeout(beat, 2500);      // 剛打開：等主選單畫好、同步過一次再報到
+  QF.pal = { beat: beat, state: S };      // 測試用
 })(window.QF);
 
 </script>
