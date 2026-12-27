@@ -1042,7 +1042,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(64)';
+  QF.VERSION = '2026.12.27(65)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7739,7 +7739,7 @@ window.QF = {};
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
     'hat-boar': { f: 'item-hood-boar', a: 0.830, w: 1.72, up: -0.06, ax: 0.60, ay: 0.73, hood: true, face: true, hum: 1.3, humUp: -0.12 },
-    'hat-dino': { f: 'item-hood-dino', a: 0.858, w: 1.80, up: -0.04, ax: 0.64, ay: 0.71, hood: true, face: true },
+    'hat-dino': { f: 'item-hood-dino', a: 0.858, w: 1.80, up: -0.04, ax: 0.585, ay: 0.71, hood: true, face: true },      // 第 65 版（家長 2026-12-27：「恐龍頭要再右移一點」）：ax 0.64 → 0.585，臉才在開口的正中間
     // 2026-12-26 第三批：蜥蜴戰士頭盔（家長 指定，原創造型：藍鱗片、橘色褶邊、黃銅護頰；兩側褶邊讓圖變寬，所以 w 比較大）、舞獅頭套（開口又寬又扁，只露出眼睛到嘴巴）
     'hat-lizard': { f: 'item-hood-lizard', a: 1.066, w: 2.15, up: -0.06, ax: 0.66, ay: 0.70, hood: true, face: true },
     'hat-lunar': { f: 'item-hood-lunar', a: 0.836, w: 1.80, up: -0.12, ax: 0.59, ay: 0.76, hood: true, face: true },
@@ -7968,9 +7968,9 @@ window.QF = {};
     'monkey-beast-atk': { hd: [0.535, 0.235, 0.38, 5], hn: [0.93, 0.415, 68], fc: [0.545, 0.275, 0.38] },
     'monkey-beast-hit': { hd: [0.42, 0.22, 0.37, -12], hn: [0.84, 0.37, -48], fc: [0.43, 0.26, 0.37] },
     // 成年版猴子（第 62 版）。頭圈不含耳朵和頭頂那撮毛；尾巴在圖的左邊，所以頭和手的 x 都偏右。頭比舊版小很多（直徑 0.35 → 0.25）
-    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40] },
-    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68] },
-    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48] },
+    'monkey2-beast-idle': { hd: [0.605, 0.17, 0.25, 0], hn: [0.91, 0.335, -40], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },      // 第 65 版：頭小身體長，項圈、蝴蝶結縮小貼到下巴底下，相機、獎牌這些掛的往下放一點（背帶才看得到）
+    'monkey2-beast-atk': { hd: [0.50, 0.18, 0.26, 5], hn: [0.925, 0.33, 68], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
+    'monkey2-beast-hit': { hd: [0.39, 0.185, 0.26, -12], hn: [0.90, 0.345, -48], nw: 0.78, nl: 0.39, hang: [1.15, 0.12] },
     // 王者型態不貼道具（手上已經有棍子），下面三行只是備用
     'monkey-king-idle': { hd: [0.58, 0.275, 0.30, 0], hn: [0.90, 0.45, -40] },
     'monkey-king-atk': { hd: [0.495, 0.29, 0.31, 0], hn: [0.865, 0.44, 68] },
@@ -8212,6 +8212,8 @@ window.QF = {};
     }
     return s + fist;      // 拳頭最後蓋回去（在武器、盾牌的上面）
     // 裝飾品都掛在「脖子」附近：脖子＝頭的中心沿著頭的方向往下 0.46 個頭寬（an.nk＝[x, y] 可以另外指定）。
+    // 第 65 版（家長 2026-12-27 傳了成年版猴子戴項圈、相機的兩張圖）：頭小身體長的角色可以在定位點另外寫 nw＝貼脖子的東西（項圈、圍巾、蝴蝶結）縮成幾成、nl＝脖子在頭的中心往下幾個頭寬（沒寫＝0.46）、
+    //   hang＝[掛在脖子上的東西放大幾倍, 再往下幾個頭寬]（沒寫的話，有 hs 的大人人形用 1.55、0.16，其他 1、0）
     // 大小用 U 當單位：U＝脖子到肩膀大概多寬。大頭的卡通小孩用「身體高度的三分之一」、大人比例的（子狼、意貓人形）用「0.8 個頭寬」，取小的那個
     //   g.w＝道具寬是幾個 U；g.down＝從脖子往下移幾成身體高度；g.out＝往背後移幾個 U（披風、翅膀要從背後露出來）
     function decoAt(g) {
@@ -8219,14 +8221,14 @@ window.QF = {};
       // neck＝真的「掛」在脖子上的（獎牌）：掛繩的上半圈放進頭的範圍裡、再用遮罩把蓋到頭的那一段藏起來，
       //   看起來就是掛繩從下巴兩邊繞到脖子後面、獎牌垂在胸口。g.w＝寬是幾個頭寬；g.top＝圖的上緣在頭的中心往下幾個頭寬
       if (g.neck) {
-        var hx = x + an.hd[0] * w, hy = y + an.hd[1] * h, mid = 'qf-nk' + (++seq), ad = an.hs ? 1.55 : 1, tp = g.top + (an.hs ? 0.16 : 0);      // 大人比例的人形（有 hs）頭小、肩膀寬：放大一點、再往下一點，才不會縮在下巴上
+        var hx = x + an.hd[0] * w, hy = y + an.hd[1] * h, mid = 'qf-nk' + (++seq), ad = an.hang ? an.hang[0] : an.hs ? 1.55 : 1, tp = g.top + (an.hang ? an.hang[1] : an.hs ? 0.16 : 0);      // 大人比例的人形（有 hs）頭小、肩膀寬：放大一點、再往下一點，才不會縮在下巴上
         return '<mask id="' + mid + '" maskUnits="userSpaceOnUse" x="' + (hx - 400).toFixed(1) + '" y="' + (hy - 400).toFixed(1) + '" width="800" height="800"><rect x="' + (hx - 400).toFixed(1) + '" y="' + (hy - 400).toFixed(1) +
           '" width="800" height="800" fill="#fff"/><circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + ((an.hs ? 0.58 : 0.5) * d).toFixed(1) + '" fill="#000"/></mask><g mask="url(#' + mid + ')">' +
           put(g, hx - Math.sin(r) * tp * d - 0.04 * d * (p.flip ? -1 : 1), hy + Math.cos(r) * tp * d, g.w * d * ad, an.hd[3] * (g.lean == null ? 1 : g.lean)) + '</g>';
       }
-      var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * 0.46 * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * 0.46 * d;
+      var nx = an.nk ? x + an.nk[0] * w : x + an.hd[0] * w - Math.sin(r) * (an.nl || 0.46) * d, ny = an.nk ? y + an.nk[1] * h : y + an.hd[1] * h + Math.cos(r) * (an.nl || 0.46) * d;
       // 背後的東西（披風、翅膀）在大人比例的角色身上用 0.8 個頭寬會太小，放寬到 1.05 個頭寬
-      var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body), dn = (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
+      var body = Math.max(20, y + h - ny), U = Math.min((g.back ? 1.05 : 0.8) * d, 0.33 * body) * (!g.back && an.nw || 1), dn = (g.down || 0) * body, bk = (g.out || 0) * U * (p.flip ? 1 : -1);
       var pic = put(g, nx + bk - Math.sin(r) * dn, ny + Math.cos(r) * dn, g.w * U, an.hd[3] * (g.lean == null ? 1 : g.lean));
       if (!g.cape) return pic;
       // cape＝披風只掛在背後（家長 2026-12-27 看過第一次的修法後：「這些披風都有問題」——圖上的領子和金扣還披在肩膀上，一樣像披肩）：
