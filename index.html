@@ -361,6 +361,12 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.staff.huge { border-width: 4px; box-shadow: 0 0 26px 10px rgba(255, 216, 74, .9), 0 0 64px 20px rgba(255, 140, 30, .5), 0 6px 0 rgba(14, 12, 34, .3); }
 .afx.staff.huge::before { content: ''; position: absolute; left: 15%; right: 15%; top: 16%; bottom: 16%; opacity: .85;
   background: repeating-linear-gradient(58deg, rgba(255, 220, 110, .95) 0 3px, transparent 3px 17px), repeating-linear-gradient(-58deg, rgba(255, 220, 110, .95) 0 3px, transparent 3px 17px); }
+/* 第 68 版：當武器用的金箍棒（battle.js 的 poleHit）：和孫悟空那支同一個樣子，金光強一點 */
+.afx.staff.pole { box-shadow: 0 0 20px 7px rgba(255, 216, 74, .85), 0 0 44px 12px rgba(255, 140, 30, .4), 0 5px 0 rgba(14, 12, 34, .3); }
+/* pic＝用真的圖畫的棍子（battle.js 的 dressStaff），外框、底色都不用，只留金光和掃過去的反光 */
+.afx.staff.pic, .afx.staff.pic.huge { background: none; border: 0 solid transparent; border-radius: 0; overflow: visible; box-shadow: none; filter: drop-shadow(0 0 5px rgba(255, 226, 110, .95)) drop-shadow(0 0 13px rgba(255, 180, 40, .75)); }
+.afx.staff.pic::after { inset: 12% 3%; opacity: .55; }
+.afx.staff.pic.huge::before { left: 31%; right: 31%; top: 22%; bottom: 22%; opacity: .6; }
 .afx.shock { width: 240px; height: 64px; border-radius: 50%; border: 7px solid #ffd84a; box-shadow: 0 0 20px 4px rgba(255, 216, 74, .9), inset 0 0 16px rgba(255, 255, 255, .8); }
 .afx.minibat { width: 46px; height: 31px; filter: drop-shadow(0 3px 0 rgba(14, 12, 34, .3)); }
 .afx.minibat svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 45%; animation: batflap .16s ease-in-out infinite alternate; }
@@ -1049,7 +1055,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.27(67)';
+  QF.VERSION = '2026.12.27(68)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -6190,6 +6196,11 @@ window.QF = {};
     { id: 'wp-dodgeball', cat: 'weapon', type: 'ball', name: '躲避球', art: { weapon: function () {
       return C(0, -22, 17, '#ffdc1f') + L('M-13,-32 C-5,-37 7,-36 14,-31', '#25252b', 6) + L('M-14,-12 C-6,-7 8,-8 15,-14', '#25252b', 6) + C(-6, -27, 2.5, '#ffffff', true);      // 第 59 版：黃底黑色塊（家長 2026-12-27「躲避球配色修改」「球上印文字」；字印在圖上）
     } } },
+    // 第 68 版 金箍棒（家長 2026-12-27：「金箍棒，也可以變成武器。保留特效，但是猴子猴孫的特效(有關猴子的)不跟著棍子。」）：type pole＝站在原地，棍子伸長頂到對手身上再變大（battle.js 的 poleHit）。
+    //   誰拿都有棍子自己的特效；分身、筋斗雲、火眼金睛這些和猴子有關的，只留在孫悟空自己的大絕招
+    { id: 'wp-goldstaff', cat: 'weapon', type: 'pole', name: '金箍棒', view: '-34 -94 68 122', art: { weapon: function () {
+      return L('M0,20 L0,-88', '#d5303a', 6) + L('M0,20 L0,2', '#ffc21a', 7) + L('M0,-70 L0,-88', '#ffc21a', 7) + L('M-4,6 L4,6 M-4,12 L4,12 M-4,-74 L4,-74 M-4,-80 L4,-80', '#a86a06', 1.5);
+    } } },
     { id: 'sh-tower', cat: 'shield', name: '鉚釘塔盾', art: { shield: function () {
       var s = P('M40,152 L76,152 L76,198 C76,203 40,203 40,198 Z', '#7d8591') + P('M55,152 L61,152 L61,201 L55,201 Z', '#ffd23f'), i;
       for (i = 0; i < 4; i++) s += C(44, 158 + i * 13, 1.8, '#c98f4e', true) + C(72, 158 + i * 13, 1.8, '#c98f4e', true);
@@ -6249,6 +6260,8 @@ window.QF = {};
   // 道具庫裡的小圖：只畫道具本身，鏡頭對準那一類道具所在的位置
   var VIEW = { hat: '22 -8 164 172', top: '46 126 116 108', pants: '44 186 120 82', weapon: '-34 -80 68 102', shield: '26 144 64 72', back: '0 122 208 144', neck: '62 126 84 66' };
   QF.itemIcon = function (it) {
+    var real = QF.ART && QF.ART.icon ? QF.ART.icon(it.id) : '';      // 第 68 版：整顆頭套、忍者頭帶直接用穿在身上的那張圖當圖示，圖示才會和實際一樣
+    if (real) return real;
     var a = it.art, fake = { legW: 16, body: function () { return ''; } }, s = '', view = it.view || VIEW[it.cat];
     if (it.cat === 'deco') view = a.back ? VIEW.back : VIEW.neck;
     if (a.back) s += a.back(fake);
@@ -7164,7 +7177,7 @@ window.QF = {};
     }, function (c) { return bands(c, [0.56, 0.72], '#ffd23f', 3.5); }) },
 
     // ── 忍者套裝（2027-02-08 上架）：深藍色頭巾加面罩和紅頭帶、交領的忍者服配紅腰帶、小腿纏著綁腿的褲子
-    { id: 'hat-ninja', cat: 'hat', set: 'ninja', name: '忍者頭巾', art: { head: function () {
+    { id: 'hat-ninja', cat: 'hat', set: 'ninja', name: '忍者頭帶', art: { head: function () {
       var navy = '#2f3e5c', red = '#e5484d';
       return P('M157,58 L184,45 L181,60 Z', red) + P('M157,63 L185,73 L174,80 Z', red) +        // 頭帶打結後飄出來的兩條尾巴
         hood(navy) +
@@ -7797,11 +7810,19 @@ window.QF = {};
     'hat-pirate': { f: 'item-hat-pirate', a: 1.612, w: 1.65, up: 0.30, ax: 0.47, ay: 0.86 },
     // 2026-12-26 小野豬、小恐龍頭套（家長：「道具製作時，小野豬套裝跟小恐龍套裝優先製作」）：整顆罩住頭、臉部開口是鏤空的，
     //   (ax, ay)＝開口的中心，對準臉的中心（比頭的中心低一點，所以 up 是負的）；w 要大到開口露得出整張臉
-    'hat-boar': { f: 'item-hood-boar', a: 0.830, w: 1.72, up: -0.06, ax: 0.60, ay: 0.73, hood: true, face: true, hum: 1.3, humUp: -0.12 },
-    'hat-dino': { f: 'item-hood-dino', a: 0.858, w: 1.80, up: -0.04, ax: 0.585, ay: 0.71, hood: true, face: true, hum: 1.38, humUp: -0.05 },      // 第 65 版（家長 2026-12-27：「恐龍頭要再右移一點」）：ax 0.64 → 0.585，臉才在開口的正中間
+    // 第 68 版（家長 2026-12-27：「為了配對脖子變小頭就會變小，為了頭要變大，脖子就會太大。如何修正?」「如果做得到，簍空感是我比較喜歡的呈現」）：
+    //   item-hood2-*＝脖子收窄過的圖（tools\art-neck.ps1：下巴以下逐行往中間縮），頭就能單獨放大。hole＝臉部開口的輪廓（tools\art-hole.ps1 自動描的，從定位點算、單位＝圖寬），
+    //   lining＝開口後面墊的內襯顏色：臉和開口之間有空隙時看到的是頭套裡面，不是背景；角色的耳朵、頭髮只從開口露出來，不會從頭套後面跑出來（bare）。
+    //   整顆蓋住、沒有開口的版本（item-hood-solid-*，GEAR 寫 solid: true）只留在本機備用
+    'hat-boar': { f: 'item-hood2-boar', icon: true, a: 0.830, w: 1.78, up: -0.06, ax: 0.60, ay: 0.73, hood: true, face: true, hum: 1.42, humUp: -0.06, lining: '#3d2415',
+      hole: [0.302, 0, 0.275, 0.036, 0.247, 0.066, 0.223, 0.092, 0.199, 0.115, 0.178, 0.136, 0.157, 0.157, 0.136, 0.177, 0.11, 0.191, 0.084, 0.203, 0.057, 0.212, 0.029, 0.22, 0, 0.218, -0.028, 0.214, -0.055, 0.207, -0.081, 0.196, -0.107, 0.184, -0.13, 0.17, -0.154, 0.154, -0.177, 0.136, -0.2, 0.116, -0.221, 0.092, -0.242, 0.065, -0.263, 0.035, -0.278, 0, -0.286, -0.038, -0.293, -0.079, -0.287, -0.119, -0.275, -0.159, -0.255, -0.196, -0.227, -0.227, -0.191, -0.249, -0.143, -0.247, -0.208, -0.503, -0.058, -0.215, -0.072, -0.547, 0, -0.199, 0.026, -0.196, 0.052, -0.196, 0.082, -0.197, 0.115, -0.199, 0.16, -0.208, 0.257, -0.257, 0.293, -0.224, 0.315, -0.182, 0.321, -0.133, 0.322, -0.086, 0.318, -0.042] },
+    'hat-dino': { f: 'item-hood2-dino', icon: true, a: 0.858, w: 1.86, up: -0.04, ax: 0.585, ay: 0.71, hood: true, face: true, hum: 1.45, humUp: -0.04, lining: '#174a1b',
+      hole: [0.268, 0, 0.268, 0.035, 0.257, 0.069, 0.25, 0.104, 0.235, 0.135, 0.211, 0.162, 0.183, 0.183, 0.151, 0.197, 0.128, 0.222, 0.097, 0.234, 0.061, 0.228, 0.031, 0.236, 0, 0.194, -0.028, 0.212, -0.054, 0.2, -0.062, 0.151, -0.103, 0.178, -0.125, 0.163, -0.134, 0.134, -0.14, 0.107, -0.204, 0.118, -0.227, 0.094, -0.252, 0.067, -0.271, 0.036, -0.286, 0, -0.299, -0.039, -0.307, -0.082, -0.311, -0.129, -0.31, -0.179, -0.303, -0.233, -0.273, -0.273, -0.155, -0.202, -0.095, -0.164, -0.079, -0.192, -0.054, -0.2, -0.02, -0.15, 0, -0.143, 0.023, -0.175, 0.056, -0.21, 0.078, -0.189, 0.095, -0.165, 0.17, -0.222, 0.248, -0.248, 0.279, -0.214, 0.294, -0.17, 0.272, -0.113, 0.27, -0.072, 0.267, -0.035] },
     // 2026-12-26 第三批：蜥蜴戰士頭盔（家長 指定，原創造型：藍鱗片、橘色褶邊、黃銅護頰；兩側褶邊讓圖變寬，所以 w 比較大）、舞獅頭套（開口又寬又扁，只露出眼睛到嘴巴）
-    'hat-lizard': { f: 'item-hood-lizard', a: 1.066, w: 2.15, up: -0.06, ax: 0.66, ay: 0.70, hood: true, face: true, hum: 1.3, humUp: -0.02 },
-    'hat-lunar': { f: 'item-hood-lunar', a: 0.836, w: 1.80, up: -0.12, ax: 0.59, ay: 0.76, hood: true, face: true, hum: 1.35 },
+    'hat-lizard': { f: 'item-hood2-lizard', icon: true, a: 1.067, w: 2.25, up: -0.06, ax: 0.62, ay: 0.71, hood: true, face: true, hum: 1.42, humUp: -0.03, lining: '#141c4d',
+      hole: [0.233, 0, 0.221, 0.029, 0.208, 0.056, 0.191, 0.079, 0.174, 0.101, 0.156, 0.12, 0.135, 0.135, 0.117, 0.152, 0.098, 0.17, 0.074, 0.18, 0.05, 0.187, 0.025, 0.192, 0, 0.191, -0.025, 0.19, -0.049, 0.185, -0.073, 0.177, -0.096, 0.167, -0.118, 0.154, -0.139, 0.139, -0.156, 0.12, -0.163, 0.094, -0.166, 0.069, -0.168, 0.045, -0.17, 0.022, -0.192, 0, -0.248, -0.033, -0.261, -0.07, -0.269, -0.111, -0.271, -0.156, -0.258, -0.198, -0.216, -0.216, -0.149, -0.194, -0.107, -0.185, -0.081, -0.196, -0.046, -0.173, -0.027, -0.202, 0, -0.204, 0.024, -0.179, 0.058, -0.218, 0.084, -0.203, 0.129, -0.223, 0.152, -0.198, 0.193, -0.193, 0.221, -0.17, 0.239, -0.138, 0.248, -0.103, 0.246, -0.066, 0.24, -0.032] },
+    'hat-lunar': { f: 'item-hood2-lunar', icon: true, a: 0.836, w: 1.90, up: -0.10, ax: 0.58, ay: 0.74, hood: true, face: true, hum: 1.45, lining: '#5a0f12',
+      hole: [0.255, 0, 0.248, 0.033, 0.229, 0.061, 0.215, 0.089, 0.192, 0.111, 0.171, 0.131, 0.146, 0.146, 0.12, 0.157, 0.095, 0.165, 0.07, 0.17, 0.046, 0.171, 0.022, 0.171, 0, 0.17, -0.022, 0.165, -0.043, 0.159, -0.063, 0.151, -0.083, 0.143, -0.102, 0.133, -0.121, 0.121, -0.139, 0.107, -0.159, 0.092, -0.177, 0.073, -0.197, 0.053, -0.217, 0.029, -0.236, 0, -0.254, -0.033, -0.269, -0.072, -0.259, -0.107, -0.21, -0.121, -0.174, -0.133, -0.145, -0.145, -0.116, -0.151, -0.095, -0.164, -0.072, -0.174, -0.05, -0.185, -0.026, -0.198, 0, -0.207, 0.029, -0.22, 0.061, -0.229, 0.097, -0.234, 0.136, -0.235, 0.177, -0.231, 0.217, -0.217, 0.249, -0.191, 0.269, -0.155, 0.26, -0.108, 0.257, -0.069, 0.259, -0.034] },
     // 小海賊草帽（家長 指定要草帽海賊套裝 → 原創造型：藍帽帶、貝殼、船錨、海鷗羽毛）、消防頭盔、廚師高帽、靈感燈泡帽
     'hat-straw': { f: 'item-hat-straw', a: 1.811, w: 1.85, up: 0.40, ax: 0.49, ay: 0.69 },
     'hat-fire': { f: 'item-hat-fire', a: 1.515, w: 1.55, up: 0.30, ax: 0.47, ay: 0.86 },
@@ -7816,8 +7837,9 @@ window.QF = {};
     'hat-band': { f: 'item-hat-band', a: 1.208, w: 1.30, up: 0.42, ax: 0.61, ay: 0.36 },
     'hat-elf': { f: 'item-hat-elf', a: 1.472, w: 1.35, up: 0.38, ax: 0.50, ay: 0.52 },
     'hat-imp': { f: 'item-hat-imp', a: 0.974, w: 1.20, up: 0.50, ax: 0.50, ay: 0.32 },
-    'hat-astro': { f: 'item-hood-astro', a: 0.821, w: 1.70, up: -0.04, ax: 0.625, ay: 0.535, hood: true, face: true, hum: 1.18 },
-    'hat-ninja': { f: 'item-hood-ninja', a: 0.932, w: 2.12, up: -0.04, ax: 0.685, ay: 0.56, hood: true, face: true, hum: 1.18 },
+    'hat-astro': { f: 'item-hood-astro', a: 0.821, w: 1.70, up: -0.04, ax: 0.625, ay: 0.535, hood: true, face: true, hum: 1.18, lining: '#23283c',
+      hole: [0.227, 0, 0.226, 0.03, 0.226, 0.061, 0.227, 0.094, 0.24, 0.139, 0.269, 0.206, 0.274, 0.274, 0.241, 0.314, 0.197, 0.341, 0.147, 0.355, 0.097, 0.36, 0.047, 0.36, 0, 0.355, -0.046, 0.346, -0.09, 0.334, -0.132, 0.319, -0.173, 0.3, -0.211, 0.275, -0.243, 0.243, -0.272, 0.208, -0.291, 0.168, -0.305, 0.126, -0.312, 0.083, -0.314, 0.041, -0.309, 0, -0.302, -0.04, -0.29, -0.078, -0.272, -0.113, -0.247, -0.143, -0.22, -0.169, -0.19, -0.19, -0.158, -0.206, -0.126, -0.219, -0.095, -0.23, -0.064, -0.238, -0.033, -0.248, 0, -0.255, 0.034, -0.262, 0.071, -0.266, 0.111, -0.269, 0.155, -0.268, 0.203, -0.264, 0.242, -0.242, 0.272, -0.208, 0.286, -0.165, 0.275, -0.114, 0.245, -0.066, 0.232, -0.031] },
+    'hat-ninja': { f: 'item-hat-ninjaband', icon: true, a: 1.722, w: 1.60, up: 0.30, ax: 0.62, ay: 0.30 },
     'hat-diver': { f: 'item-hat-diver', a: 0.787, w: 1.46, up: 0.28, ax: 0.65, ay: 0.45 },
     // 第 16 版：盾牌（正面看的四面）。sz＝盾牌的高度是站姿身高的幾成；對準的是盾牌正中心，拿在沒拿武器的那隻手上（位置看 gearOn）
     'sh-wood': { f: 'item-sh-wood', a: 1.000, sz: 0.34, ax: 0.5, ay: 0.5 },
@@ -7906,6 +7928,8 @@ window.QF = {};
     'wp-candycane': { f: 'item-wp-candycane', a: 0.351, len: 0.80, ax: 0.17, ay: 0.85, fx: { c: '#ffd0dc', g: [0.60, 0.10, 0.20], s: [[0.60, 0.00, 0.04, 'star'], [0.98, 0.22, 0.03, 'star'], [0.02, 0.40, 0.03]] } },
     // 躲避球：small＝不套「武器至少和道虎一樣高」的下限（球那麼大會把人蓋住）；aim＝拿在身體前面、不扛到頭後面；thrown＝出招時手上那一顆先藏起來（丟出去了）
     'wp-dodgeball': { f: 'item-wp-dodgeball2', a: 1.000, len: 0.23,      /* 第 59 版：0.34 → 0.23（家長 2026-12-27：「躲避球太大顆了」） */ small: true, aim: true, thrown: true, ax: 0.50, ay: 0.56, fx: { c: '#ffe14d', g: [0.50, 0.50, 0.50], s: [[0.10, 0.14, 0.05], [0.92, 0.24, 0.04], [0.50, 0.00, 0.04]] } },
+    // 金箍棒（第 68 版）：thrown＝出招時手上那一支先藏起來（換成伸長的那一支，battle.js 的 poleHit）；特效＝兩端金光和閃閃的星星
+    'wp-goldstaff': { f: 'item-wp-goldstaff', a: 0.081, len: 0.96, heavy: true, thrown: true, ax: 0.50, ay: 0.64, fx: { c: '#ffd84a', k: '#fff3b0', g: [0.50, 0.10, 0.13], s: [[0.50, 0.01, 0.045, 'star'], [-0.10, 0.14, 0.03, 'star'], [1.10, 0.24, 0.03, 'star'], [0.50, 0.97, 0.035, 'star']] } },
     'sh-tower': { f: 'item-sh-tower', a: 0.754, sz: 0.42, ax: 0.5, ay: 0.45 },
     'sh-maple': { f: 'item-sh-maple', a: 0.892, sz: 0.39, ax: 0.5, ay: 0.5 },
     'sh-paw': { f: 'item-sh-paw', a: 1.000, sz: 0.36, ax: 0.5, ay: 0.5 },
@@ -7928,9 +7952,9 @@ window.QF = {};
     'tiger-human-idle': { hd: [0.50, 0.19, 0.33, 0], hn: [0.90, 0.40, -40], wl: [0.665, 0.665] },
     'tiger-human-atk': { hd: [0.47, 0.19, 0.33, 0], hn: [0.91, 0.39, 68], wl: [0.675, 0.675] },
     'tiger-human-hit': { hd: [0.74, 0.19, 0.34, 10], hn: [0.21, 0.26, 48], wl: [0.49, 0.80] },
-    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], hn: [0.93, 0.39, -40], wl: [0.672, 0.672] },
-    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], hn: [0.94, 0.415, 68], wl: [0.68, 0.68] },
-    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], hn: [0.93, 0.33, -48], wl: [0.71, 0.57] },      // 被打時身體往後仰，下襬是斜的
+    'tiger-beast-idle': { hd: [0.53, 0.20, 0.36, 0], ck: 0.3, hn: [0.93, 0.39, -40], wl: [0.672, 0.672] },
+    'tiger-beast-atk': { hd: [0.49, 0.20, 0.37, 0], ck: 0.3, hn: [0.94, 0.415, 68], wl: [0.68, 0.68] },
+    'tiger-beast-hit': { hd: [0.31, 0.20, 0.37, -15], ck: 0.3, hn: [0.93, 0.33, -48], wl: [0.71, 0.57] },      // 被打時身體往後仰，下襬是斜的
     'deer-human-idle': { hd: [0.50, 0.19, 0.28, 0], hn: [0.875, 0.355, -40], wl: [0.56, 0.56] },
     'deer-human-atk': { hd: [0.49, 0.18, 0.28, 0], hn: [0.935, 0.355, 68], wl: [0.585, 0.585] },
     'deer-human-hit': { hd: [0.69, 0.20, 0.29, 8], hn: [0.17, 0.29, 48], wl: [0.42, 0.68] },
@@ -8104,13 +8128,18 @@ window.QF = {};
     'deer-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'deer-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
     'wolf-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'angel', 'royal']      /* diver：子狼人形被 Gemini 拒兩次，補到圖再加 */, 'wolf-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver'],
     'cat-human': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'], 'cat-beast': ['xmas', 'boar', 'dino', 'knight', 'chef', 'explorer', 'wizard', 'sport', 'kungfu', 'elf', 'imp', 'straw', 'lizard', 'astro', 'lunar', 'pirate', 'ninja', 'fire', 'science', 'diver', 'angel', 'royal'],
-    'monkey2-beast': ['angel', 'royal']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘 20 套畫好再加
+    'monkey2-beast': ['angel', 'royal', 'dino', 'knight', 'chef', 'explorer', 'xmas', 'wizard', 'sport']      // 第 66 版：成年版猴子的動物型態開始有換裝圖；其餘 20 套畫好再加
   };
   var OF_M = 0.05;
+  // 道具庫的小圖示直接用道具圖（整顆的頭套 solid、標了 icon 的）；沒有圖就回傳空字串，照舊用程式畫的
+  QF.ART.icon = function (id) {
+    var g = GEAR[id], u = QF.ART.on && g && (g.solid || g.icon) ? src(g, g) : '';
+    return u ? '<svg class="itemsvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><image href="' + u + '" x="3" y="3" width="94" height="94" preserveAspectRatio="xMidYMid meet"/></svg>' : '';
+  };
   QF.ART.gear = GEAR; QF.ART.anchors = ANCH; QF.ART.outfits = OUTFITS;      // 測試頁調位置用
   // 第 59 版：這個角色的這個型態有哪些畫好的套裝。照圖名找，不照角色代號（猴子的人形用的是 wolf-human 那組圖）
   QF.ART.outfitsOf = function (fid, form) { var st = SPRITES[fid] && SPRITES[fid][form], m = st && st.idle && /^(.+)-idle$/.exec(st.idle.f); return OUTFITS[m ? m[1] : fid + '-' + form] || []; };
-  QF.ART.gearUrl = function (id) { var g = GEAR[id]; return g && QF.ART.on ? src(g, g) : ''; };      // 這件道具的圖（battle.js 丟躲避球用）
+  QF.ART.gearUrl = function (id, part) { var g = GEAR[id]; return !g || !QF.ART.on ? '' : part ? src({ f: g.f + part }, g) : src(g, g); };      // 這件道具的圖（battle.js 丟躲避球用）
   // 第 30 版：這個角色穿這件衣服／褲子，圖片角色畫不畫得出來（道具庫用來標「造型還在畫」）。
   //   不是衣服褲子、或這個角色不是用圖畫的（程式畫的角色每一件都畫得出來），都算畫得出來。
   QF.ART.drawn = function (fid, it) {
@@ -8140,6 +8169,20 @@ window.QF = {};
   }
   QF.artOf = function (id, form) { return has(id, form) || null; };
 
+  // 帽子／頭套貼在哪裡：定位點 x, y、圖寬 w、角度 rot
+  function hatAt(hat, p, an, x, y, w, h) {
+    var hp = hat.face && an.fc ? an.fc : an.hd, r = an.hd[3] * Math.PI / 180;
+    var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1) * (hat.hum && an.hs ? hat.hum : 1);      // hum＝這件頭套在大人的人形（有 hs 的姿勢：猴子、意貓）身上再放大幾倍（第 31 版，家長：「人形的野豬頭可以再大一點比較符合尺寸」）；小孩人形的頭本來就大，不放大
+    var hup = hat.up + (hat.humUp && an.hs ? hat.humUp : 0);      // humUp＝大人人形再往下（負的）移多少，頭套下緣才蓋得到下巴
+    var hsc = hat.sc && hat.sc[String(p.f).split('-')[0]] || 1;      // sc＝這頂帽子在某個角色身上再乘幾倍
+    return { x: x + hp[0] * w + Math.sin(r) * hup * d, y: y + hp[1] * h - Math.cos(r) * hup * d, w: hat.w * d * hsc, rot: an.hd[3] };
+  }
+  // 頭套開口的形狀（GEAR 的 hole），放在和頭套一樣的位置、角度；翻面的姿勢和 put 一樣先鏡射
+  function holeOf(hat, p, an, x, y, w, h, attr) {
+    var k = hatAt(hat, p, an, x, y, w, h), c = k.x.toFixed(1) + ' ' + k.y.toFixed(1), pts = [];
+    for (var i = 0; i < hat.hole.length; i += 2) pts.push((k.x + hat.hole[i] * k.w).toFixed(1) + ',' + (k.y + hat.hole[i + 1] * k.w).toFixed(1));
+    return '<polygon points="' + pts.join(' ') + '" transform="' + (p.flip ? 'translate(' + c + ') rotate(' + k.rot + ') scale(-1 1) translate(' + (-k.x).toFixed(1) + ' ' + (-k.y).toFixed(1) + ')' : 'rotate(' + k.rot + ' ' + c + ')') + '"' + attr + '/>';
+  }
   // 把道具貼在這一張姿勢圖上。x, y, w, h＝這張圖畫在哪裡、多大；sh＝站姿的身高
   function gearOn(p, set, wear, x, y, w, h, sh, back) {
     var an = ANCH[p.f], s = '';
@@ -8178,7 +8221,7 @@ window.QF = {};
           '" stroke-width="' + (kind === 'ember' ? 0 : 0.8) + '">' + shape(kind, q[2] * gh) + '</g></g>';
       }).join('');
       if (f.orbit) { var oc = at(f.g || f.s[0]), ctr = oc[0].toFixed(1) + ' ' + oc[1].toFixed(1); parts = '<g>' + parts + '<animateTransform attributeName="transform" type="rotate" from="0 ' + ctr + '" to="360 ' + ctr + '" dur="4s" repeatCount="indefinite"/></g>'; }
-      return '<g class="wfx" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') + '">' + o + parts + '</g>';
+      return '<g class="wfx' + (g.thrown ? ' g-thrown' : '') + '" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') + '">' + o + parts + '</g>';
     }
     var wp = wear.weapon && GEAR[wear.weapon.id], hat = wear.hat && GEAR[wear.hat.id];
     // 把角色圖的某一圈（圓心 cx, cy、半徑 r，柔邊）再畫一次蓋在已經貼上去的道具上面＝那個部位在道具「前面」
@@ -8210,12 +8253,9 @@ window.QF = {};
       if (fr > 0) fist = patch(hx, hy, fr * 0.9);
     }
     if (hat && an.hd) {
-      var hp = hat.face && an.fc ? an.fc : an.hd;
       // 第 67 版（家長 傳了人形猴子戴恐龍頭、舞獅頭、太空頭盔、忍者頭巾、蜥蜴頭的圖：「頭沒對好」「遮到左眼」）：成年人形補上臉的中心 fc（原本拿整顆頭的中心去對，開口偏高偏左），露臉的頭套也都放大（hum），兩隻眼睛和嘴巴才露得出來
-      var d = hp[2] * h * (hat.hood ? an.hs || 1 : 1) * (hat.hum && an.hs ? hat.hum : 1), r = an.hd[3] * Math.PI / 180;      // hum＝這件頭套在大人的人形（有 hs 的姿勢：子狼、意貓）身上再放大幾倍（第 31 版，家長：「人形的野豬頭可以再大一點比較符合尺寸」）；小孩人形的頭本來就大，不放大
-      var hup = hat.up + (hat.humUp && an.hs ? hat.humUp : 0);      // humUp＝大人人形再往下（負的）移多少，頭套下緣才蓋得到下巴
-      var hsc = hat.sc && hat.sc[String(p.f).split('-')[0]] || 1;      // sc＝這頂帽子在某個角色身上再乘幾倍
-      s += put(hat, x + hp[0] * w + Math.sin(r) * hup * d, y + hp[1] * h - Math.cos(r) * hup * d, hat.w * d * hsc, an.hd[3]);
+      var hk = hatAt(hat, p, an, x, y, w, h);
+      s += put(hat, hk.x, hk.y, hk.w, hk.rot);
       if (hat.face && an.sn) {
         var cid = 'qf-sn' + (++seq);
         // 用柔邊的遮罩（不是硬邊的裁切），重畫的那一塊和頭套交界才不會有一條直直的切痕
@@ -8261,7 +8301,8 @@ window.QF = {};
         '<g fill="#b9781a" stroke="#b9781a" stroke-width="' + (5 * k).toFixed(1) + '" stroke-linejoin="round">' + sh + '</g><g fill="url(#' + id + ')">' + sh + '</g>' +
         '<g fill="none" stroke="#d99a1c" stroke-width="' + (2.2 * k).toFixed(1) + '" stroke-linecap="round">' + (front ? swirl(-22, 9) + swirl(14, 10) : swirl(-46, -8) + swirl(8, -12)) + '</g>';
     }
-    if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '');
+    var lin = wear.hat && GEAR[wear.hat.id];
+    if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '') + (lin && lin.hole && an.hd ? holeOf(lin, p, an, x, y, w, h, ' fill="' + lin.lining + '"') : '');
     if (deco && deco.cloud) s += cloud(true);
     if (deco && !deco.back && !deco.cloud && an.hd) s += decoAt(deco);
     // 盾牌拿在「另一隻手」：沒有另外量的話，用拿武器那隻手對著身體中線鏡射過去（往身體靠一點），高度比那隻手低一點
@@ -8317,7 +8358,19 @@ window.QF = {};
     var tf = p.flip ? ' transform="translate(' + (2 * x + w).toFixed(1) + ',0) scale(-1,1)"' : '';
     // 第 60 版：頭的位置放一個看不見的圓（a-hd），battle.js 的情緒貼圖（淚眼、大笑）照它對位——每張圖的頭在哪裡都不一樣，用猜的會歪掉
     var an = ANCH[p.f], hm = an && an.hd ? '<circle class="a-hd" cx="' + (x + an.hd[0] * w).toFixed(1) + '" cy="' + (y + an.hd[1] * h).toFixed(1) + '" r="' + (an.hd[2] * h / 2).toFixed(1) + '" fill="none"/>' : '';
-    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + body(p, set, wear, x, y, w, h) + gearOn(p, set, wear, x, y, w, h, set.h) + hm + '</g>';
+    if (an && an.hn) hm += '<circle class="a-hn" cx="' + (x + an.hn[0] * w).toFixed(1) + '" cy="' + (y + an.hn[1] * h).toFixed(1) + '" r="4" fill="none"/>';      // 第 68 版：拿武器的那隻手也放一個（金箍棒從手裡伸出去）
+    return '<g class="a-pose ' + cls + '"' + tf + '>' + gearOn(p, set, wear, x, y, w, h, set.h, true) + bare(p, wear, x, y, w, h, body(p, set, wear, x, y, w, h)) + gearOn(p, set, wear, x, y, w, h, set.h) + hm + '</g>';
+  }
+  // 第 68 版：戴頭套（GEAR 有 hole＝露臉的、或 solid＝整顆蓋住的）時，角色自己的耳朵、鹿角、頭髮不要從頭套後面跑出來——
+  //   頭那一塊只留「從臉部開口看得到的」，其他挖掉不畫（剛好被頭套蓋住）；脖子以下照常。臉旁邊的空隙露出來的是內襯（holeOf 畫在後面那一層）。
+  //   ck＝臉頰的毛很蓬的角色（道虎的動物型態），頭的中心以下再多挖幾個頭寬；其他角色不能挖，會挖到衣領和手
+  function bare(p, wear, x, y, w, h, s) {
+    var g = wear && wear.hat && GEAR[wear.hat.id], an = ANCH[p.f];
+    if (!g || !(g.solid || g.hole) || !an || !an.hd) return s;
+    var d = an.hd[2] * h, cx = x + an.hd[0] * w, cy = y + an.hd[1] * h + 0.16 * d, id = 'qf-bare' + (++seq), e = 60;
+    function n(v) { return v.toFixed(1); }
+    return '<clipPath id="' + id + '"><path clip-rule="evenodd" d="M' + n(x - e) + ',' + n(y - e) + 'H' + n(x + w + e) + 'V' + n(y + h + e) + 'H' + n(x - e) + 'Z M' + n(cx - 1.75 * d) + ',' + n(cy) + 'V' + n(cy - 2.5 * d) + 'H' + n(cx + 1.3 * d) + 'V' + n(cy) +
+      (an.ck ? 'H' + n(cx + 0.8 * d) + 'A' + n(0.8 * d) + ',' + n(an.ck * d) + ' 0 0 1 ' + n(cx - 0.8 * d) + ',' + n(cy) : '') + 'Z" transform="rotate(' + an.hd[3] + ' ' + n(cx) + ' ' + n(cy) + ')"/>' + (g.hole ? holeOf(g, p, an, x, y, w, h, '') : '') + '</clipPath><g clip-path="url(#' + id + ')">' + s + '</g>';
   }
   // 角色本體：平常就是那一張姿勢圖；穿了有畫好的衣服、褲子（OUTFITS）時換成／拼上那一套的圖
   function body(p, set, wear, x, y, w, h) {
@@ -8831,9 +8884,10 @@ window.QF = {};
       QF.sfx('pop');
     }
     // 頭在場地上的位置（x, y＝頭的中心、d＝頭的直徑）：找現在顯示的那一張姿勢圖裡的頭記號（a-hd，js\art.js 的 img() 放的）。程式畫的角色沒有記號，回傳 null
-    function headAt(i) {
+    function headAt(i) { return markAt(i, '.a-hd'); }
+    function markAt(i, mark) {      // mark＝.a-hd 頭、.a-hn 拿武器的那隻手（第 68 版）
       var c = F[i].classList, pose = F[i].querySelector('.fsvg.howling') ? '.a-howl' : c.contains('st-atk') ? '.a-atk' : c.contains('st-hit') || c.contains('st-ko') ? '.a-hit' : '.a-idle';
-      var el = F[i].querySelector(pose + ' .a-hd'), r = el && el.getBoundingClientRect(), a = arena.getBoundingClientRect();
+      var el = F[i].querySelector(pose + ' ' + mark), r = el && el.getBoundingClientRect(), a = arena.getBoundingClientRect();
       return r && r.width > 0 ? { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, d: r.width } : null;
     }
     // 淚眼汪汪的大眼睛：白眼球、又大又深的瞳孔、兩顆亮亮的反光、下緣積著一汪淚水
@@ -9679,6 +9733,7 @@ window.QF = {};
       '<path d="M94,5 L118,15 L94,25 Z" fill="#dfe6ee" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M2,15 L14,4 L28,15 L14,26 Z" fill="#e5484d" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/></svg>';
     var SWING = { sword: { up: -78, down: 46, ms: 150 }, blade: { up: -104, down: 40, ms: 120 }, axe: { up: -128, down: 58, ms: 130, wind: 150 }, hammer: { up: -128, down: 62, ms: 140, wind: 150 } };
     async function armed(ai, type, onImpact, hold) {
+      if (type === 'pole') return poleHit(ai, onImpact, hold);      // 第 68 版：金箍棒
       var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
       var dist = Math.max(0, Math.abs(rd.left - ra.left) - ra.width * 0.6) * dir;
@@ -9728,6 +9783,48 @@ window.QF = {};
       setState(ai, 'idle');
       await anim(A, [{ transform: end }, { transform: 'translateX(0)' }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
       finish();
+    }
+    // 伸長的金箍棒用真的圖（item-wp-goldstaffh：橫的，兩端金頭各佔一段、中間紅棍身），孫悟空的招式和武器版共用。
+    //   border-image 把圖切成「左金頭｜棍身｜右金頭」三段：棍子伸多長都只拉長中間那一段，金頭的雲紋不會變形。圖還沒載入時照舊用程式畫的（style.css 的 .afx.staff）
+    var STAFFPIC = QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl('wp-goldstaff', 'h') : '', staffOk = false;
+    if (STAFFPIC) { var staffImg = new Image(); staffImg.onload = function () { staffOk = true; }; staffImg.src = STAFFPIC; }
+    function dressStaff(st, len, thick) {
+      if (!staffOk) return;
+      var cap = Math.min(thick * 4, len * 0.3).toFixed(0) + 'px';
+      st.classList.add('pic');
+      st.style.borderImage = 'url("' + STAFFPIC + '") 0 388 0 395 fill / 0 ' + cap + ' 0 ' + cap + ' stretch';
+    }
+    // 金箍棒（第 68 版，家長 2026-12-27：「金箍棒，也可以變成武器。保留特效，但是猴子猴孫的特效(有關猴子的)不跟著棍子。」）：
+    //   站在原地，手上那一支先藏起來，換成一支從手裡一路伸長、頂到對手身上的；頂到的瞬間「變大」、整根發金光，對手身上一圈金色震波，再縮回手裡。
+    //   只有棍子自己的特效；傷害照一般攻擊加武器的加成算，沒有另外加。
+    async function poleHit(ai, onImpact, hold) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-50%) ';
+      setState(ai, 'atk');
+      A.classList.add('shot');
+      var from = markAt(ai, '.a-hn') || spot(ai, 236, 148), to = center(di, 0.5), dx = Math.abs(to.x - from.x), deg = Math.atan2(to.y - from.y, dx || 1) * 180 / Math.PI * dir;
+      var len = Math.max(90, Math.sqrt(dx * dx + (to.y - from.y) * (to.y - from.y))), thick = Math.max(20, Math.min(38, len * 0.105));      // 粗細跟著長度走：畫面窄（手機直拿）的時候才不會變成一根短短胖胖的
+      play(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-12 * dir) + 'px)', offset: 0.35 }, { transform: 'translateX(' + (8 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 460, easing: 'ease-out' });
+      QF.sfx('whoosh');
+      var st = afx('staff.pole', from.x, from.y, '', 2400);
+      function tr(sx, sy) { return 'rotate(' + deg.toFixed(1) + 'deg) scale(' + sx + ',' + sy + ')'; }
+      dressStaff(st, len, thick);
+      st.style.width = len.toFixed(0) + 'px'; st.style.height = thick.toFixed(0) + 'px'; st.style.marginTop = (-thick / 2) + 'px';
+      if (dir < 0) st.style.marginLeft = (-len).toFixed(0) + 'px';
+      st.style.transformOrigin = (dir > 0 ? '0%' : '100%') + ' 50%';
+      await anim(st, [{ transform: tr(0.14, 0.42) }, { transform: tr(1, 0.42) }], { duration: 240, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      onImpact();
+      hitFx('w-pole', ai);
+      play(st, [{ transform: tr(1, 0.42) }, { transform: tr(1.03, 1.2), offset: 0.55 }, { transform: tr(1, 1) }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+      var sw = afx('shock', to.x, to.y, '', 800);
+      play(sw, [{ transform: T + 'scale(.12)', opacity: 1 }, { transform: T + 'scale(.95)', opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'both' });
+      [0.35, 0.7].forEach(function (q) { burst({ x: from.x + (to.x - from.x) * q, y: from.y + (to.y - from.y) * q }, '✦', '#fff3b0', 3, 46); });
+      await wait(Math.max(hold || 260, 300));
+      play(st, [{ transform: tr(1, 1), opacity: 1 }, { transform: tr(0.14, 0.42), opacity: 0.2 }], { duration: 190, easing: 'ease-in', fill: 'forwards' });
+      await wait(190);
+      st.remove();
+      A.classList.remove('shot');
+      setState(ai, 'idle');
+      await wait(140);
     }
     // 丟出去的躲避球（第 56 版）：轉著飛過去，打中之後往上彈回來、落回自己手上。有道具圖用圖，沒有就畫一顆紅球
     function throwBall(ai, from, to, dir) {
@@ -10200,6 +10297,7 @@ window.QF = {};
       QF.sfx('whoosh');
       var st = afx('staff' + (huge ? '.huge' : ''), x0, from.y, '', huge ? 3000 : 2200);
       function tr(deg, sx, sy) { return 'rotate(' + deg + 'deg) scale(' + sx + ',' + sy + ')'; }
+      dressStaff(st, len, thick);
       st.style.width = len + 'px'; st.style.height = thick + 'px'; st.style.marginTop = (-thick / 2) + 'px';
       if (dir < 0) st.style.marginLeft = (-len) + 'px';
       st.style.transformOrigin = (dir > 0 ? '0%' : '100%') + ' 50%';
@@ -10670,7 +10768,7 @@ window.QF = {};
       'wp-spear': 'wind', 'wp-bolt': 'bolt', 'wp-ice': 'ice', 'wp-iceaxe': 'ice', 'wp-trident': 'water', 'wp-wave': 'water', 'wp-rod': 'water',
       'wp-flame': 'fire', 'wp-dragon': 'fire', 'wp-sun': 'fire', 'wp-staff': 'star', 'wp-galaxy': 'star', 'wp-crystal': 'star', 'wp-fairy': 'star', 'wp-moon': 'moon',
       'wp-rainbow': 'rainbow', 'wp-lolly': 'candy', 'wp-rock': 'rock', 'wp-pan': 'clang', 'wp-spoon': 'clang', 'wp-broom': 'dust', 'wp-brush': 'paint',
-      'wp-pencil': 'math', 'wp-umbrella': 'lace', 'wp-candycane': 'candy' };
+      'wp-pencil': 'math', 'wp-umbrella': 'lace', 'wp-candycane': 'candy', 'wp-goldstaff': 'gold' };
     // ch＝噴出來的符號、col＝顏色（輪流用）、n＝幾顆、far＝飛多遠、size＝多大、
     // mode＝怎麼飛：out 往四面八方｜up 往上飄｜fall 噴起來再掉下去｜side 順著出手的方向掃過去；zig＝多一道閃電；word＝多跳一個字
     var ELFX = {
@@ -10682,6 +10780,7 @@ window.QF = {};
       water: { ch: ['●'], col: ['#7fd6ff', '#bfefff', '#4fb8f0'], n: 10, far: 84, size: 15, mode: 'fall' },
       fire: { ch: ['▲', '●', '♦'], col: ['#ff7a1a', '#ffd23f', '#ff4d2e'], n: 9, far: 96, size: 18, mode: 'up' },
       star: { ch: ['★', '✦'], col: ['#ffd23f', '#b9a6ff', '#7fd6ff'], n: 8, far: 100, size: 24, mode: 'out' },
+      gold: { ch: ['★', '✦'], col: ['#ffd84a', '#fff3b0', '#ff9a3d'], n: 9, far: 104, size: 24, mode: 'out' },      // 第 68 版：金箍棒
       moon: { ch: ['☾', '✦'], col: ['#ffe9a8', '#cdbbff'], n: 7, far: 96, size: 26, mode: 'up' },
       rainbow: { ch: ['★', '♥', '✦'], col: ['#ff6b6b', '#ffb347', '#ffe066', '#7ddc7a', '#7fd6ff', '#b9a6ff'], n: 12, far: 104, size: 22, mode: 'out' },
       candy: { ch: ['▬', '♥', '●'], col: ['#ff8fc0', '#7fd6ff', '#ffe066', '#b6f09c'], n: 10, far: 90, size: 16, mode: 'fall' },
