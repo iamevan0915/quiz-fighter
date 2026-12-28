@@ -1688,7 +1688,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(100)';
+  QF.VERSION = '2026.12.28(101)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -11901,6 +11901,7 @@ window.QF = {};
   //   手上拿武器＝打對方多扣 atk 滴；這把武器有「新道具加成」（⭐）再多扣 freshAtk 滴（合計 4 滴）；
   //   身上穿著有新道具加成的道具任 freshNeed 件＝再少扣 freshDef 滴。裝飾品沒有基本加成，但算進這兩件。
   //   新道具加成（第 100 版，家長 2026-12-28：「上週加成改成加成7天，從拿到的隔天算第一天」）＝每一件各算各的，拿到的隔天是第 1 天，連續 days 天。
+  //   拿到的當天也有（第 101 版，家長 2026-12-28：「當天也加成，不管早上還是晚上」），不佔那 days 天。
   //   原本是「上一週（週一到週日）拿到的，這一整週有加成」：週一拿到的要等七天、週日拿到的隔天就有。
   // 第 38 版 裝飾品（家長 2026-12-26：「道具庫的裝飾品功能都是爆擊增加1.1倍傷害」）：身上戴著裝飾品＝自己的爆擊
   //   （動物型態的每一擊）傷害再乘 decoCrit。先乘這個倍數，再加武器、扣對方防具。闖關和連線對戰照舊不算平常的道具。
@@ -12774,10 +12775,10 @@ window.QF = {};
   }
   // 這一週用一般兌換券挑過的（用任意兌換券挑的不佔那一類的名額）
   function weekPicks(player, mon) { return gotInWeek(player, mon).filter(function (id) { return !has(player, QF.dayKey(mon) + '|🎫' + id); }); }
-  // ---- 新道具加成（⭐，第 100 版）：拿到的隔天是第 1 天，連續 QF.GEAR.days 天 ----
+  // ---- 新道具加成（⭐，第 100 版）：拿到的當天就有，隔天起再算 QF.GEAR.days 天 ----
   // 拿到永久道具的每一條路（兌換券挑的、闖關骰子留下的、闖關送的）都記一筆 📅那一天|🌟道具代號
-  QF.noteNew = function (player, it) { mark(player, QF.dayKey() + '|🌟' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 拿到的道具：' + it.name + '（隔天起 ' + QF.GEAR.days + ' 天特別強）'); };
-  // { 道具代號: 哪一天拿到的 }，只列今天剛拿到的和還在加成期間的。沒有 🌟 的有兩種：
+  QF.noteNew = function (player, it) { mark(player, QF.dayKey() + '|🌟' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 拿到的道具：' + it.name + '（當天就特別強，隔天起再算 ' + QF.GEAR.days + ' 天）'); };
+  // { 道具代號: 哪一天拿到的 }，只列還在加成期間的（拿到的當天＋之後 days 天）。沒有 🌟 的有兩種：
   //   ・改版前（STAR_FROM 那一週以前）挑的：照當時答應的，從下一個週一起算滿一週（也剛好是 7 天），不會因為改規則縮短；
   //   ・還沒更新的舊網頁挑的：從 🆕 那一筆說明文字裡的日期認。
   var STAR_FROM = '2026-12-28';
@@ -12797,10 +12798,10 @@ window.QF = {};
     });
     return out;
   }
-  // 現在有加成的道具：{ 代號: 加成到哪一天（含當天） }；soon＝true 改列今天剛拿到、明天才開始的
-  QF.starsOn = function (player, soon) {
-    var got = gotDates(player), today = todayDate(), out = {};
-    Object.keys(got).forEach(function (id) { if ((daysTo(got[id], today) < 1) === !!soon) out[id] = addDays(got[id], QF.GEAR.days); });
+  // 現在有加成的道具：{ 代號: 加成到哪一天（含那一天） }
+  QF.starsOn = function (player) {
+    var got = gotDates(player), out = {};
+    Object.keys(got).forEach(function (id) { out[id] = addDays(got[id], QF.GEAR.days); });
     return out;
   };
   // 現在挑得到哪些：已經上架、還沒有的；這一週挑過的那一類不能再挑；活動週只能挑活動套裝
@@ -12914,7 +12915,7 @@ window.QF = {};
     var G = QF.GEAR;
     return '防禦道具（帽子／頭套、衣服、褲子、盾牌）每穿一件，被打時少扣 ' + G.def + ' 滴血；手上拿武器，打對方多扣 ' + G.atk + ' 滴（練習木劍 ' + QF.weaponAtk(QF.findItem('wp-wood')) + ' 滴）；戴著裝飾品，爆擊（動物型態的每一擊）傷害 ×' + G.decoCrit + '。' +
       '闖關擲骰子骰到已經有的永久道具，那一件永久升一級（標 ⬆）：武器、防禦道具每一級多 ' + G.up + ' 滴，裝飾品每一級爆擊倍數再 +' + G.decoUp + '。' +
-      '新拿到的道具（標 ⭐）從隔天起 ' + G.days + ' 天特別強：武器再多扣 ' + G.freshAtk + ' 滴（合計 ' + (G.atk + G.freshAtk) + ' 滴）；身上穿著其中任 ' + G.freshNeed + ' 件，再少扣 ' + G.freshDef + ' 滴。每一擊最少還是扣 1 滴';
+      '新拿到的道具（標 ⭐）當天就特別強，隔天起再算 ' + G.days + ' 天：武器再多扣 ' + G.freshAtk + ' 滴（合計 ' + (G.atk + G.freshAtk) + ' 滴）；身上穿著其中任 ' + G.freshNeed + ' 件，再少扣 ' + G.freshDef + ' 滴。每一擊最少還是扣 1 滴';
   };
   // 第十版 更新6：武器、盾牌、裝飾品要對手夠強才能帶上場
   QF.lockRule = function () {
@@ -12930,7 +12931,7 @@ window.QF = {};
     s.extra = { ms: weekMs(player, mon), done: has(player, QF.dayKey(mon) + '|🏅T') };
     s.picked = gotInWeek(player, mon);                                               // 這一週已經挑的道具
     s.usedCats = weekPicks(player, mon).map(function (id) { return QF.findItem(id).cat; });       // 這一週挑過的分類（不能再挑）
-    s.star = QF.starsOn(player); s.soon = QF.starsOn(player, true);                  // 有新道具加成的（代號 → 到哪一天）；今天剛拿到、明天才開始的
+    s.star = QF.starsOn(player);                                                     // 有新道具加成的（代號 → 到哪一天）
     var weekAgo = QF.dayKey(addDays(today, -6)).slice(2);                            // 上架還不到一週的套裝算「新」
     s.newSets = liveSets().filter(function (x) { return x[2] && x[2] >= weekAgo; }).map(function (x) { return { id: x[0], name: x[1] }; });
     // 全對福利：bonus＝手上還沒用的那幾次、bonusChoices＝挑得到的道具；
@@ -13217,7 +13218,7 @@ window.QF = {};
           h('div.dim', { text: nameOf(QF.CATS, it.cat) + (it.set ? '・' + nameOf(QF.SETS, it.set) : '') + '。挑了就不能換。' }));
         (QF.confirmPick || function (a, b, f) { f(); })(p, show, function () {
           arm = null;
-          if (QF.pickItem(p, it)) { note = '🎁 拿到新道具：' + it.name + '！已經幫你穿上了，明天起 ' + QF.GEAR.days + ' 天特別強（⭐）。'; QF.sfx('ok'); delete tryOn[it.cat]; }
+          if (QF.pickItem(p, it)) { note = '🎁 拿到新道具：' + it.name + '！已經幫你穿上了，今天就特別強（⭐），明天起再算 ' + QF.GEAR.days + ' 天。'; QF.sfx('ok'); delete tryOn[it.cat]; }
           render();
         });
         return;
@@ -13285,19 +13286,18 @@ window.QF = {};
         h('b', { text: '🔓 測試角色：全部道具都開放' }),
         h('span.gtext', { text: '不用兌換券，點一下就穿上（包含還沒上架的新套裝）。孩子的道具庫規則不變。' })) : null;
       // 第 7 版：現在身上的攻防加成，還有哪幾件有新道具加成、到哪一天
-      var gear = QF.gearOf(p.fighter), G = QF.GEAR, lastItems = Object.keys(s.star).map(QF.findItem).filter(Boolean), soonItems = Object.keys(s.soon).map(QF.findItem).filter(Boolean);
+      var gear = QF.gearOf(p.fighter), G = QF.GEAR, lastItems = Object.keys(s.star).map(QF.findItem).filter(Boolean);
       function upTo(d) { return '到 ' + (d.getMonth() + 1) + '/' + d.getDate(); }
       var power = !QF.V7 ? null : h('div.card.gearcard',
         h('b', { text: '💪 現在的加成：' + ([gear.atk ? '打對方多扣 ' + gear.atk + ' 滴' : '', gear.def ? '被打少扣 ' + gear.def + ' 滴' : '', gear.crit > 1 ? '爆擊傷害 ×' + gear.crit : ''].filter(Boolean).join('、') || '還沒有（穿上道具就有）') }),
         lastItems.length ? h('div.lastweek',
-          h('span.glabel', { text: '⭐ 新道具加成（拿到的隔天起 ' + G.days + ' 天特別強）：' }),
+          h('span.glabel', { text: '⭐ 新道具加成（拿到當天就有，隔天起再 ' + G.days + ' 天）：' }),
           h('div.lastrow', lastItems.map(function (it) {
             var on = wear[it.cat] === it.id;
             return h('div.lastitem' + (on ? '.on' : ''), h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: it.name + (on ? '（穿著）' : '') }), h('span.starto', { text: upTo(s.star[it.id]) }));
           })),
           h('span.gtext', { text: '穿著其中 ' + gear.fresh.length + '／' + G.freshNeed + ' 件' + (gear.fresh.length >= G.freshNeed ? ' ✔ 被打再少扣 ' + G.freshDef + ' 滴' : '，滿 ' + G.freshNeed + ' 件被打再少扣 ' + G.freshDef + ' 滴') + '；武器是 ⭐ 的話再多扣 ' + G.freshAtk + ' 滴。' }))
-          : h('span.gtext', { text: '現在沒有 ⭐ 的道具。拿到新道具，從隔天起 ' + G.days + ' 天會特別強。' }),
-        soonItems.length ? h('span.gtext', { text: '🎁 今天拿到的' + soonItems.map(function (it) { return '「' + it.name + '」'; }).join('') + '，明天起 ' + G.days + ' 天特別強。' }) : null,
+          : h('span.gtext', { text: '現在沒有 ⭐ 的道具。拿到新道具，當天就特別強，隔天起再算 ' + G.days + ' 天。' }),
         h('span.gtext', { text: '🔒 ' + QF.lockRule() + '。' }));
       // 試穿：左邊預覽穿的＝真的穿著的，再蓋上試穿中的那幾件（已經下架或不存在的代號順手清掉）
       // 第 33 版：闖關這一週拿到的限定裝備，這一週可以穿（週日結束就消失）
@@ -19508,7 +19508,7 @@ window.QF = {};
       HM ? null : h('div.sub2', { text: '口說題怎麼念：按住畫面上的「🎤 按住說話」（電腦也可以按住空白鍵）才會收音，念完放開，放開之後才判定；沒念對可以再按一次。沒按的時候不收音，旁邊的人說話不會被聽進去。麥克風授權：請用遊戲資料夾裡的「開啟遊戲_可用麥克風」來開，瀏覽器第一次問的時候選「造訪這個網站時允許」，之後就不會再問；直接雙擊檔案開的頁面瀏覽器記不住授權（每念一次都會再問），所以那種頁面不出口說題。' }),
       h('div.sub2', { text: '口說題怎麼聽：(1) 發音放寬——除了完全念對，聽起來很像的也算對（b／p、d／t、g／k、f／v、l／r 這幾組音不分；拼字只差一兩個字母、開頭的音對了也算）；但聽到的如果剛好是題庫裡的另一個單字就不算。(2) 過濾旁邊的說話聲——字對了還要夠大聲才算，音量條超過中間的黃線就是夠大聲；標準是這台裝置依照之前念對時的音量自己學的，剛開始的前兩題還不會過濾。孩子被說「聲音太小」時，靠近麥克風再念一次就好（標準會跟著放鬆一點）。iPad 不做音量過濾。' }),
       HM ? null : h('div.sub2', { text: '角色密碼：在上面每位玩家的「角色密碼」欄設定（4～8 個數字）。設了之後，用那個角色開始對戰、或幫那個角色挑道具之前要先輸入；連續開局、沒有換角色就不用重輸，待機超過 ' + QF.PIN_IDLE + ' 分鐘、換了角色或重新整理網頁才要再輸入。密碼存在雲端的題庫設定裡，各裝置共用；設過之後要換或取消，得先輸入原本的密碼。' }),
-      !QF.V7 ? null : h('div.sub2', { text: '道具加成：' + QF.gearRule() + '。每一件新拿到的永久道具各算各的：拿到的隔天是第 1 天，連續 ' + QF.GEAR.days + ' 天，道具庫裡會用 ⭐ 和金色外框標出來，並寫到哪一天；對戰畫面血條下面的 ⚔、🛡 就是這一場的加成。裝飾品（圍巾、披風、獎牌、翅膀）沒有基本加成，但算進 ⭐ 的任兩件。電腦借用角色外型時不算加成。' + QF.lockRule() + '。' }),
+      !QF.V7 ? null : h('div.sub2', { text: '道具加成：' + QF.gearRule() + '。每一件新拿到的永久道具各算各的：拿到的當天就有，隔天起再算 ' + QF.GEAR.days + ' 天，道具庫裡會用 ⭐ 和金色外框標出來，並寫到哪一天；對戰畫面血條下面的 ⚔、🛡 就是這一場的加成。裝飾品（圍巾、披風、獎牌、翅膀）沒有基本加成，但算進 ⭐ 的任兩件。電腦借用角色外型時不算加成。' + QF.lockRule() + '。' }),
       HM ? null : h('div.sub2', { text: '家長測試：選角畫面左邊多了「' + QF.fighterName(QF.TESTER) + '」，選牠可以借任何一個孩子的題庫來試玩，作答、時間和道具都記在牠自己的紀錄，不會動到孩子的。如果已經用孩子的角色測試過，「學習紀錄」分頁每位玩家最下面有「把今天的練習紀錄歸零」（只清今天的時間、作答統計、完整對戰和達標；每一題累計的對錯次數分不出日期，不會動）。' }),
       h('div.sub2', { text: '英文題答對會跳出單字卡，把完整的單字秀出來並念給孩子聽，停 ' + QF.LOOK_SEC + ' 秒。任何題目答錯都會跳出正確答案，孩子要按「我會了」（英文至少看 ' + QF.LOOK_SEC + ' 秒才能按，會再一個字母一個字母念）；按了之後同一題馬上再考一次（英文換一批空格、選擇題選項換位置），又錯就再看答案、再考，答對了對戰才繼續。重考只是練習：不出招、不算進學習紀錄（成績看第一次作答）；口說題重考 ' + QF.VOICE_REDO + ' 次還沒過會改成拼那個單字。同一個英文單字下次出現會換一批空格。集氣條滿的那一題，角色會先蓄力，答對就放必殺技。' }),
       h('div.sub2', { text: '每一題右上角都有「還沒學到」：按了不扣分，改成當場學——先看正確答案、按「我會了」，同一題再考一次，答錯就再看、再考。' + QF.LEARN_TRIES + ' 次之內答對就算答對、照常出招（攻擊力以最慢的速度計算，因為是看了答案才會的）；超過 ' + QF.LEARN_TRIES + ' 次才答對，角色照樣衝過去出招，但是沒打中（Miss），對方不扣血。這些都不算進正確率。' }),
