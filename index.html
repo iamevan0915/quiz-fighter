@@ -1612,7 +1612,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.29(106)';
+  QF.VERSION = '2026.12.29(107)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -13198,8 +13198,8 @@ window.QF = {};
     }
     return s + fist;
     function standAt(q) {
-      var hx = x + q[0] * w, hy = y + q[1] * h, gh = Math.min(0.56 * sh, Math.max(0.36 * sh, 270 - hy + 0.03 * sh)), r = Math.max(0.21 * (an.hd ? an.hd[2] * h : 60), 0.075 * sh);
-      return put({ f: shd.f, icon: shd.icon, a: shd.a, ax: 0.5, ay: 1 }, hx, 270, gh * shd.a, 0) + patch(hx, hy, r);
+      var dr = p.flip ? -1 : 1, chin = an.hd ? y + (an.hd[1] + 0.5 * an.hd[2]) * h : 0, gh = Math.min((shd.tall || 0.57) * sh, 270 - chin);
+      return put({ f: shd.f, icon: shd.icon, a: shd.a, ax: 0.5, ay: 1 }, x + w / 2 + dr * (shd.fw == null ? 0.145 : shd.fw) * sh, 270, gh * shd.a, -dr * (shd.lean == null ? 13 : shd.lean));
     }
     function n1(v) { return v.toFixed(1); }
     function decoAt(g) {
