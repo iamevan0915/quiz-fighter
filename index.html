@@ -195,6 +195,8 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .card.noartcard b { font-size: 15px; color: #ffb454; }
 .itempow { font-size: 11px; font-weight: 900; color: #5a4fb0; line-height: 1; }
 .itembtn.nohave .itempow { color: var(--dim); }
+.itemcost { display: inline-flex; align-items: center; font-size: 13px; font-weight: 900; line-height: 1; color: #4a2fc9; background: #e6e0ff; padding: 2px 6px 2px 4px; border-radius: 999px; }
+.itemcost svg { width: 13px; height: 17px; margin-right: 2px !important; }
 .itemup { font-size: 11px; font-weight: 900; color: #0a7d3c; background: #c9f7d8; padding: 0 5px; border-radius: 999px; line-height: 1.3; }
 .itembtn.fresh { border-color: #ff9f1c; box-shadow: 0 0 0 3px #ffd23f, 0 0 14px 2px rgba(255, 210, 63, .75); }
 .itemstar { position: absolute; top: -8px; left: -6px; padding: 1px 6px; border-radius: 999px; background: #ff9f1c; color: #15132e; font-size: 11px; font-weight: 900; border: 2px solid var(--ol); }
@@ -360,6 +362,8 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .num.tick.poison { color: #d9b8ff; -webkit-text-stroke: 5px #3a1d5c; }
 .side.poisoned .bars .nm::after { content: '🫧中毒'; font-size: 12px; color: #d9b8ff; }
 .num.tick.smash { color: #ffd9a8; -webkit-text-stroke: 5px #5c2a10; }
+.num.tick.turn { font-size: 34px; color: #ffe88a; -webkit-text-stroke: 6px #7a3d00; }
+.afx.turnpuff svg { width: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 10px rgba(255, 216, 74, .9)); }
 .afx.drumring { width: 200px; height: 200px; border-radius: 50%; border: 10px solid #ffb347; box-shadow: 0 0 22px 4px rgba(255, 154, 61, .8), inset 0 0 18px rgba(255, 255, 255, .7); }
 .afx.auroraclaw { width: 260px; height: 260px; filter: drop-shadow(0 0 10px #6fe3d0) drop-shadow(0 0 22px #a58bff); }
 .afx.auroraclaw svg { width: 100%; height: 100%; display: block; }
@@ -1608,7 +1612,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.29(105)';
+  QF.VERSION = '2026.12.29(106)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -1710,6 +1714,7 @@ window.QF = {};
       case 'pop': tone(a, 660, t, 0.09, 'sine', 0.12); tone(a, 990, t + 0.08, 0.12, 'sine', 0.1); break;
       case 'chime': [1319, 1568, 2093].forEach(function (f, i) { tone(a, f, t + i * 0.09, 0.42, 'sine', 0.11); }); break;
       case 'whoosh': noise(a, t, 0.16, 0.2); tone(a, 300, t, 0.1, 'triangle', 0.05); break;
+      case 'snip': noise(a, t, 0.05, 0.14); tone(a, 2100, t, 0.05, 'triangle', 0.08); noise(a, t + 0.06, 0.05, 0.22); tone(a, 1500, t + 0.06, 0.07, 'triangle', 0.13); break;
       case 'twang': tone(a, 880, t, 0.07, 'triangle', 0.14); tone(a, 520, t + 0.04, 0.14, 'triangle', 0.1); noise(a, t, 0.08, 0.12); break;
       case 'roar': (function () {
         var o = a.createOscillator(), o2 = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), g = a.createGain(), lp = a.createBiquadFilter();
@@ -11058,7 +11063,7 @@ window.QF = {};
     { id: 'wp-dodgeball', cat: 'weapon', type: 'ball', name: '躲避球', art: { weapon: function () {
       return C(0, -22, 17, '#ffdc1f') + L('M-13,-32 C-5,-37 7,-36 14,-31', '#25252b', 6) + L('M-14,-12 C-6,-7 8,-8 15,-14', '#25252b', 6) + C(-6, -27, 2.5, '#ffffff', true);
     } } },
-    { id: 'wp-goldstaff', cat: 'weapon', type: 'pole', name: '金箍棒', view: '-34 -94 68 122', art: { weapon: function () {
+    { id: 'wp-goldstaff', cat: 'weapon', type: 'pole', name: '金箍棒', cost: 5, turn: 0.5, feat: '🌀 七十二變：每次出招有一半的機會變成別的武器，外型和攻擊特效都跟著換，打完再變回金箍棒。加成照金箍棒算。', view: '-34 -94 68 122', art: { weapon: function () {
       return L('M0,20 L0,-88', '#d5303a', 6) + L('M0,20 L0,2', '#ffc21a', 7) + L('M0,-70 L0,-88', '#ffc21a', 7) + L('M-4,6 L4,6 M-4,12 L4,12 M-4,-74 L4,-74 M-4,-80 L4,-80', '#a86a06', 1.5);
     } } },
     { id: 'sh-tower', cat: 'shield', name: '鉚釘塔盾', art: { shield: function () {
@@ -11180,6 +11185,10 @@ window.QF = {};
     return QF.advGot(player).map(function (it) { return it.id; }).filter(function (id) { return own.indexOf(id) < 0; });
   };
   QF.wearIds = function (player) { return QF.ownedIds(player).concat(QF.loanIds(player)); };
+  function costOf(it) { return it.cost || 1; }
+  QF.itemCost = costOf;
+  function plain(it) { return costOf(it) === 1; }
+  function byCost(list) { return list.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return costOf(a[0]) - costOf(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
   function unowned(player, list) { var own = QF.ownedIds(player); return list.filter(function (x) { return own.indexOf(x.id) < 0; }); }
   var lockOn = false;
   QF.gearLocked = function (mode, cpu) { return mode === 'cpu' && QF.GEAR_LOCK.levels.indexOf(cpu || 'normal') >= 0; };
@@ -11371,14 +11380,14 @@ window.QF = {};
     var st = stats(player), n = Object.keys(st).filter(function (k) { return anyKey(k) && st[k].r > 0; }).length + QF.shardsOf(player).full + goneOf(player), u = st[ANYU];
     return Math.max(0, n - (u ? u.r : 0));
   };
-  QF.anyChoices = function (player) { return QF.anyOf(player) ? unowned(player, liveItems()) : []; };
+  QF.anyChoices = function (player) { var n = QF.anyOf(player); return n ? unowned(player, liveItems()).filter(function (it) { return costOf(it) <= n; }) : []; };
   QF.anyIcon = gem(['#fff', '#d2f1ff', '#9db4ff', '#7d6af5', '#4a2fc9', '#d59bff']);
   QF.picksFor = function (player) {
     if (QF.freeItems(player)) return 0;
     var n = QF.ticketsOf(player), info = dayInfo(player, todayDate()), ev = eventOn(info.date);
     if (QF.itemEarning() && info.free && !info.gift && ev && room(player, setItems(ev.set)) > 0) n++;
     var any = QF.anyOf(player) + (hoursDue(player, monday(todayDate())) ? 1 : 0);
-    if (any) n += Math.min(any, unowned(player, liveItems()).length);
+    if (any) n += Math.min(any, unowned(player, liveItems()).filter(function (it) { return costOf(it) <= any; }).length);
     QF.PERFECT_WEEKS.forEach(function (w) {
       var k = bonusKey(w);
       if (!has(player, k + '✔') && (has(player, k) || perfectIn(player, w)) && bonusItems(player, w).length) n++;
@@ -11414,11 +11423,11 @@ window.QF = {};
   function bonusOpen(player) {
     return QF.freeItems(player) ? [] : QF.PERFECT_WEEKS.filter(function (w) { return has(player, bonusKey(w)) && !has(player, bonusKey(w) + '✔'); });
   }
-  function bonusItems(player, w) { return unowned(player, liveItems()).filter(function (it) { return w.cats.indexOf(it.cat) >= 0; }); }
+  function bonusItems(player, w) { return unowned(player, liveItems()).filter(plain).filter(function (it) { return w.cats.indexOf(it.cat) >= 0; }); }
   QF.bonusOf = function (player) { return bonusOpen(player).length; };
   QF.bonusChoices = function (player) {
     var open = bonusOpen(player);
-    return open.length ? unowned(player, liveItems()).filter(function (it) { return open.some(function (w) { return w.cats.indexOf(it.cat) >= 0; }); }) : [];
+    return open.length ? unowned(player, liveItems()).filter(plain).filter(function (it) { return open.some(function (w) { return w.cats.indexOf(it.cat) >= 0; }); }) : [];
   };
   QF.bonusRule = function () {
     var today = QF.dayKey().slice(2);
@@ -11468,7 +11477,7 @@ window.QF = {};
   QF.pickChoices = function (player) {
     var mon = monday(todayDate()), ev = eventWeek(mon);
     var used = weekPicks(player, mon).map(function (id) { return QF.findItem(id).cat; });
-    return unowned(player, liveItems()).filter(function (it) { return used.indexOf(it.cat) < 0 && (!ev || it.set === ev.set); });
+    return unowned(player, liveItems()).filter(plain).filter(function (it) { return used.indexOf(it.cat) < 0 && (!ev || it.set === ev.set); });
   };
   QF.pickItem = function (player, it) {
     player = QF.findPlayer(player.id) || player;
@@ -11478,7 +11487,7 @@ window.QF = {};
     mark(player, '🎁' + it.id, '🎁 道具（' + nameOf(QF.CATS, it.cat) + '）：' + it.name);
     mark(player, QF.dayKey(monday(todayDate())) + '|🆕' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 挑的道具：' + it.name); QF.noteNew(player, it);
     if (bonus) mark(player, bonusKey(bonus) + '✔', '📅 ' + QF.dayKey().slice(2) + ' 用掉「' + bonus.name + '」的機會，挑了：' + it.name);
-    else if (any) { QF.addStat(player, ANYU, 1, 0, 0, '🎫 道具兌換水晶（「答對」欄＝用掉幾顆；一週打贏一次夢魘級得一顆、一週練習時數滿了得一顆、小夢魘的碎片滿十個得一顆）'); mark(player, QF.dayKey(monday(todayDate())) + '|🎫' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 用道具兌換水晶挑了：' + it.name); }
+    else if (any) { QF.addStat(player, ANYU, costOf(it), 0, 0, '🎫 道具兌換水晶（「答對」欄＝用掉幾顆；一週打贏一次夢魘級得一顆、一週練習時數滿了得一顆、小夢魘的碎片滿十個得一顆）'); mark(player, QF.dayKey(monday(todayDate())) + '|🎫' + it.id, '📅 ' + QF.dayKey().slice(2) + ' 用' + (costOf(it) > 1 ? ' ' + costOf(it) + ' 顆' : '') + '道具兌換水晶挑了：' + it.name); }
     else QF.addStat(player, TK, 0, 1, 0, TKLABEL);
     if (!player.wear) player.wear = {};
     player.wear[it.cat] = it.id;
@@ -11575,7 +11584,7 @@ window.QF = {};
     var weekAgo = QF.dayKey(addDays(today, -6)).slice(2);
     s.newSets = liveSets().filter(function (x) { return x[2] && x[2] >= weekAgo; }).map(function (x) { return { id: x[0], name: x[1] }; });
     s.bonus = bonusOpen(player); s.bonusChoices = QF.bonusChoices(player);
-    s.any = QF.anyOf(player); s.anyChoices = QF.anyChoices(player);
+    s.any = QF.anyOf(player); s.anyChoices = QF.anyChoices(player); s.dear = byCost(unowned(player, liveItems())).filter(function (it) { return costOf(it) > 1; })[0] || null;
     s.makeups = QF.makeupsToday(player);
     var pw = QF.freeItems(player) ? null : QF.PERFECT_WEEKS.filter(function (w) { return today >= weekDate(w) && today <= bonusEnd(w); })[0];
     s.perfect = pw ? { w: pw, text: catText(pw.cats), span: bonusSpan(pw), got: has(player, bonusKey(pw)), used: has(player, bonusKey(pw) + '✔'), best: weekRates(player, mon).sort(function (a, b) { return b - a; })[0] } : null;
@@ -11630,11 +11639,12 @@ window.QF = {};
     var x = s.extra;
     return s.free ? '' : x.done ? '⏱ 這一週練習滿 ' + QF.weekMin() + ' 分鐘的獎勵拿到了。' : '⏱ 這一週練習 ' + Math.floor(x.ms / 60000) + '／' + QF.weekMin() + ' 分鐘，滿了就多一顆道具兌換水晶。';
   }
+  function dearText() { return QF.ITEMS.filter(function (it) { return costOf(it) > 1; }).map(function (it) { return it.name + '比較特別，要 ' + costOf(it) + ' 顆'; }).join('、'); }
   QF.itemWays = function () {
     var short = QF.weekMin() !== QF.WEEK_MIN ? '（這一週時段較短，算 ' + QF.weekMin() + ' 分鐘）' : '';
     return '道具庫（主選單的「🎒 道具庫」）：平常拿道具的方法有四種。① 🎲 骰子（隨機）：闖關冒險一週七天都過關、打敗本週魔王，就擲一次骰子，從這一週的五件限定裝備裡留下一件變成永久道具（骰到 1～5＝第 1～5 件，6＝自己選；骰到已經有的，那一件永久升一級）。' +
       '② 😈 夢魘級（水晶）：打敗本週魔王之後開啟，打贏拿 1 顆道具兌換水晶，一週一顆。③ 💎 小夢魘（水晶碎片）：週一到週六，那一天的三小關都過關之後開啟，題目全部是英文；打贏拿 1 個水晶碎片，一天一個，' + QF.SHARDS + ' 個碎片合成 1 顆道具兌換水晶。④ ⏱ 每週練習總時數（水晶）：這一週（週一到週日）合計滿 ' + QF.WEEK_MIN + ' 分鐘' + short + '拿 1 顆道具兌換水晶，一週一顆；停在對戰畫面的時間都算，闖關、挑戰電腦、雙人對戰都可以，陪玩的那一邊不算。' +
-      '一顆道具兌換水晶可以挑道具庫裡任何一件還沒有的道具，挑了就不能換，沒用掉的會留著。另外，「練習木劍」一開始就送；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久送。特殊節日的活動獎勵另外算。' +
+      '一顆道具兌換水晶可以挑道具庫裡任何一件還沒有的道具（' + dearText() + '），挑了就不能換，沒用掉的會留著。另外，「練習木劍」一開始就送；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久送。特殊節日的活動獎勵另外算。' +
       (QF.itemEarning() ? QF.EVENTS.map(function (e) { return e.name + '（' + md(e.from) + '～' + md(e.to) + '）：當天達標可以挑一件' + nameOf(QF.SETS, e.set) + '。「達標」＝' + ruleText() + '。'; }).join('') + (QF.makeupRule() ? '（補領：' + QF.makeupRule() + '）' : '') : '') +
       (QF.bonusRule() ? QF.bonusRule() + '。' : '') +
       '以前拿到、還沒用掉的粉紅色水晶照樣可以用（' + QF.pickRule() + '）。還沒拿到的道具可以在道具庫點一下「試穿」，只是看看樣子，不能穿去對戰、也沒有加成。家長的測試角色（' + QF.fighterName(QF.TESTER) + '）道具全部開放。每週一會上架一套新套裝。' +
@@ -11808,7 +11818,7 @@ window.QF = {};
           h('b', { text: '🎁 要拿的是這一件' }),
           h('div.pickbig', h('div.itempic', { html: QF.itemIcon(it) })),
           h('div.pickname', { text: it.name }),
-          h('div.dim', { text: nameOf(QF.CATS, it.cat) + (it.set ? '・' + nameOf(QF.SETS, it.set) : '') + '。挑了就不能換。' }));
+          h('div.dim', { text: nameOf(QF.CATS, it.cat) + (it.set ? '・' + nameOf(QF.SETS, it.set) : '') + '。' + (costOf(it) > 1 ? '會用掉 ' + costOf(it) + ' 顆道具兌換水晶。' : '') + '挑了就不能換。' }));
         (QF.confirmPick || function (a, b, f) { f(); })(p, show, function () {
           arm = null;
           if (QF.pickItem(p, it)) { note = '🎁 拿到新道具：' + it.name + '！已經幫你穿上了，今天就特別強（⭐），明天起再算 ' + QF.GEAR.days + ' 天。'; QF.sfx('ok'); delete tryOn[it.cat]; }
@@ -11818,6 +11828,7 @@ window.QF = {};
       }
       arm = it.id; armAt = Date.now(); tryOn[it.cat] = it.id; render();
     }
+    function keepText(s) { return s.dear ? '剩下的' + s.dear.name + '要 ' + costOf(s.dear) + ' 顆水晶，再存 ' + (costOf(s.dear) - s.any) + ' 顆就可以換！' : '道具你都有了，水晶先留著，等新道具上架再用。'; }
     function render() {
       QF.iconWho = p.fighter;
       var s = QF.itemStatus(p), d = s.day, wear = p.wear || {}, min = Math.floor(d.ms / 60000), pct = Math.round(d.rate * 100);
@@ -11846,7 +11857,7 @@ window.QF = {};
           : '這幾類的道具你都有了，這一次機會先留著。' })) : null;
       var anyCard = s.any ? h('div.card.pickcard.anycard',
         h('b', { html: QF.anyIcon + '道具兌換水晶 ' + s.any + ' 顆' }),
-        h('span.gtext', { text: s.anyChoices.length ? '道具庫裡還沒有的，不管哪一類、哪一套，隨便挑一件：點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' : '道具你都有了，這顆水晶先留著，等新道具上架再用。' })) : null;
+        h('span.gtext', { text: s.anyChoices.length ? '道具庫裡還沒有的，不管哪一類、哪一套，隨便挑一件：點右邊亮起來的道具，再點一次就拿到（挑了就不能換）。' + (s.dear && s.any < costOf(s.dear) ? s.dear.name + '要 ' + costOf(s.dear) + ' 顆，想換它的話先存著。' : '') : keepText(s) })) : null;
       var way = QF.advWeek ? QF.advWeek(p) : { days: 0, rolled: '', night: 'lock', boss: '' }, x = s.extra, wmin = Math.floor(x.ms / 60000), wneed = QF.weekMin(), sh = QF.shardsOf(p);
       var card = h('div.card.todaygift',
         h('b', { text: '🎁 拿道具的四個方法（每週一重新開始）' }),
@@ -11858,7 +11869,7 @@ window.QF = {};
           goal('💎 小夢魘・水晶碎片：每天三小關都過關之後開啟，全英文，打贏拿 1 個', picsOf('shard', sh.have, QF.SHARDS), false, '碎片 ' + sh.have + '／' + QF.SHARDS + '，再 ' + (QF.SHARDS - sh.have) + ' 個合成一顆水晶（碎片不會歸零）'),
           goal('⏱ 每週練習滿 ' + wneed + ' 分鐘・水晶 1 顆' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), picsOf('clock', x.done ? 10 : x.ms / (wneed * 60000) * 10, 10), x.done,
             x.done ? '這一週的拿到了 ✔' : '這一週 ' + wmin + '／' + wneed + ' 分鐘')),
-        h('div.dim', { text: '道具兌換水晶可以挑一件還沒有的道具，沒用掉的會留著。「練習木劍」一開始就有；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久拿到。' }),
+        h('div.dim', { text: '一顆道具兌換水晶可以挑一件還沒有的道具（' + dearText() + '），沒用掉的會留著。「練習木劍」一開始就有；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久拿到。' }),
         QF.showAdventure ? h('button.btn.sm', { text: '🏰 去闖關', onclick: function () { QF.showAdventure(p.id); } }) : null);
       var pf = s.perfect, ev = QF.itemEarning() ? s.event : null, setName = ev ? nameOf(QF.SETS, ev.set) : '';
       var perfectRow = !pf || pf.got ? null : h('div.goals', goal('🎯 ' + pf.w.name + '：' + pf.span + '只要有一回合從開打到打倒對手都沒答錯（100%），就多挑一件' + pf.text, picsOf('star', 0, 1, 'big'), false, '還沒有。打贏的那一回合全部答對就算'));
@@ -11902,9 +11913,10 @@ window.QF = {};
         h('b', { text: '👀 試穿中：' + trying.map(function (it) { return it.name; }).join('、') }),
         h('span.gtext', { text: trying.some(function (it) { return it.id === arm; })
           ? '🎟 「' + QF.findItem(arm).name + '」可以挑：再點它一次就真的拿到（挑了就不能換）。只是看看的話，按下面的「脫掉試穿的」。'
-          : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + '拿到道具兌換水晶就可以把它帶回家！' : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
+          : '只是先看看樣子：' + (trying.some(function (it) { return mine.indexOf(it.id) < 0; }) ? '還沒拿到的道具不能穿去對戰，也沒有加成。' + (trying.some(function (it) { return costOf(it) > 1 && s.any < costOf(it); }) ? trying.filter(function (it) { return costOf(it) > 1; }).map(function (it) { return it.name + '要 ' + costOf(it) + ' 顆道具兌換水晶才能換，你現在有 ' + s.any + ' 顆。'; }).join('') : '拿到道具兌換水晶就可以把它帶回家！') : '這幾件你已經有了，現在只是試穿，回首頁不會帶著。按下面的「真的穿上」才會穿著去對戰。') }),
         tryMine.length ? h('button.btn.sm.cyan', { text: tryMine.length === trying.length ? '✅ 真的穿上這幾件' : '✅ 真的穿上已經有的 ' + tryMine.length + ' 件', onclick: function () { wearTried(tryMine); } }) : null,
         h('button.btn.sm', { text: '脫掉試穿的', onclick: function () { tryOn = {}; arm = null; render(); } })) : null;
+      var featCard = QF.CATS.map(function (c) { return look[c[0]]; }).filter(function (it) { return it && it.feat; }).map(function (it) { return h('div.card.gearcard.featcard', h('b', { text: '✨ ' + it.name + '的特色' }), h('span.gtext', { text: it.feat })); });
       var armedNow = trying.some(function (it) { return it.id === arm; });
       var tryBar = trying.length ? h('div.trybar',
         h('span', { text: '👀 試穿中：' + trying.map(function (it) { return it.name; }).join('、') + (armedNow ? '　（「' + QF.findItem(arm).name + '」再點一次就會真的拿走）' : '') }),
@@ -11920,7 +11932,7 @@ window.QF = {};
         return items.length ? h('button.btn.sm' + (all ? '.cyan' : ''), { text: (got && !free ? '👕 ' : '') + st2[1].replace('套裝', ''), title: (got ? (all ? '脫掉' : '穿上') : '試穿') + st2[1], onclick: function () { trySet(st2[0]); } }) : null;
       }));
       var shelves = QF.CATS.map(function (c) {
-        var list = live.filter(function (it) { return it.cat === c[0]; }), used = s.usedCats.indexOf(c[0]) >= 0;
+        var list = byCost(live.filter(function (it) { return it.cat === c[0]; })), used = s.usedCats.indexOf(c[0]) >= 0;
         return h('div.shelf', h('div.shelfname', { text: c[1] + '　' + list.filter(function (it) { return s.owned.indexOf(it.id) >= 0; }).length + '／' + list.length + (used ? '　（這一週挑過了）' : '') }),
           h('div.shelfrow', list.map(function (it) {
             var lent = loan.indexOf(it.id) >= 0, own = s.owned.indexOf(it.id) >= 0, have = lent || own, on = have && wear[it.cat] === it.id;
@@ -11933,6 +11945,7 @@ window.QF = {};
               h('div.itempic', { html: QF.itemIcon(it) }), h('span.itemname', { text: (have || open ? '' : '🔒 ') + (fresh ? '🆕 ' : '') + it.name }),
               pow ? h('span.itempow', { text: pow + (lastWk && it.cat === 'weapon' ? '+' + G.freshAtk : '') }) : null,
               lastWk ? h('span.itemstar', { text: '⭐' + upTo(s.star[it.id]) }) : null,
+              costOf(it) > 1 && !own ? h('span.itemcost', { html: QF.anyIcon + '×' + costOf(it), title: '要 ' + costOf(it) + ' 顆道具兌換水晶' }) : null,
               lvUp ? h('span.itemup', { text: '⬆' + lvUp, title: '擲骰子升了 ' + lvUp + ' 級' }) : null,
               lent ? h('span.itemloan', { text: '🏰 本週限定' }) : null,
               noArt(it) ? h('span.itemnoart', { text: '🎨 造型繪製中' }) : null,
@@ -11959,7 +11972,7 @@ window.QF = {};
         })),
         h('div.dim', { text: '在這裡裝備，開打之後就不能換。對戰時按一下憤怒表情下面的小圖才會開啟。沒發動就不會用掉；發動過的就算中途離開也算用掉，用完就會消失。連線對戰為了公平，不能帶。' }));
       var tip = '💎 小夢魘的水晶碎片 ' + sh.have + '／' + QF.SHARDS + '，再 ' + (QF.SHARDS - sh.have) + ' 個就能合成一顆「道具兌換水晶」。闖關每天的小夢魘（全英文）打贏拿 1 個。';
-      var have = '💎 你有 ' + s.any + ' 顆完整的「道具兌換水晶」！' + (s.anyChoices.length ? '一顆可以挑一件還沒有的道具：點右邊亮起來的道具，再點一次就拿到。' : '道具你都有了，先留著，等新道具上架再用。');
+      var have = '💎 你有 ' + s.any + ' 顆完整的「道具兌換水晶」！' + (s.anyChoices.length ? '一顆可以挑一件還沒有的道具（' + dearText() + '）：點右邊亮起來的道具，再點一次就拿到。' : keepText(s));
       function cryBtn(cls, say, n, text) { return h('button.' + cls, { type: 'button', title: say, onclick: function () { note = say; render(); } }, h('div.crypic', { html: QF.crystalSVG(n) }), h('span', { text: text })); }
       var crystals = h('div.wardcry', cryBtn('cryb', tip, sh.have, sh.have + '／' + QF.SHARDS), s.any ? cryBtn('cryb.full', have, QF.SHARDS, '×' + s.any) : null);
       QF.show(h('div.screen.wardrobe' + (tryBar ? '.hastry' : ''),
@@ -11976,6 +11989,7 @@ window.QF = {};
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center' }, h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }), wearingAny() ? h('button.btn.sm', { html: STRIP_ICON + '全部脫掉', title: '一鍵脫掉身上所有裝備（道具都還在）', onclick: stripAll }) : null),
             tryCard,
+            featCard,
             loanCard,
             noArtCard,
             freeCard,
@@ -13062,6 +13076,12 @@ window.QF = {};
     if (!an || !wear) return s;
     function put(g, tx, ty, gw, rot, cls) {
       var gh = gw / g.a, u = src(g, g), t = tx.toFixed(1) + ' ' + ty.toFixed(1);
+      if (g.snip && u) {
+        var bx = tx - g.ax * gw, by = ty - g.ay * gh, og = 'transform-box:view-box;transform-origin:' + (bx + g.snip[0] * gw).toFixed(1) + 'px ' + (by + g.snip[1] * gh).toFixed(1) + 'px';
+        return '<g transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') + '">' + ['b', 'a'].map(function (k) {
+          return '<g class="a-sn ' + k + '" style="' + og + '"><image href="' + src({ f: g.f + k }, g) + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/></g>';
+        }).join('') + '</g>';
+      }
       return u ? '<image' + (cls ? ' class="' + cls + '"' : '') + ' href="' + u + '" x="' + (tx - g.ax * gw).toFixed(1) + '" y="' + (ty - g.ay * gh).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) +
         '" transform="' + (p.flip ? 'translate(' + t + ') rotate(' + rot + ') scale(-1 1) translate(' + (-tx).toFixed(1) + ' ' + (-ty).toFixed(1) + ')' : 'rotate(' + rot + ' ' + t + ')') +
         '" preserveAspectRatio="xMidYMid meet"/>' : '';
@@ -13373,7 +13393,7 @@ window.QF = {};
   neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0.503, w: 0.70, top: 0.16 });
   W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0.320, len: 0.80, heavy: true, ax: 0.54, ay: 0.86, hold: [32, 90, 14], fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } }, 'punch');
   W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0.418, len: 0.72, ax: 0.13, ay: 0.84, hold: [26, 56, 2], fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
-  W('twinblade', '短雙刀', 'sword', 'metal', { a: 0.413, len: 0.62, ax: 0.50, ay: 0.83, fx: { c: '#cfe8ff', g: [0.50, 0.26, 0.24], s: [[0.10, 0.06, 0.045], [0.90, 0.06, 0.045], [0.50, 0.36, 0.035]] } });
+  W('twinblade', '大剪刀', 'sword', 'metal', { f: 'item-wp-twinblade2', a: 0.499, len: 0.66, ax: 0.17, ay: 0.86, snip: [0.50, 0.647], hold: [34, 88, 14], fx: { c: '#cfe8ff', g: [0.50, 0.20, 0.24], s: [[0.25, 0.03, 0.045], [0.75, 0.03, 0.045], [0.50, 0.40, 0.035]] } }, 'snip');
   W('toyhammer', '充氣玩具槌', 'hammer', 'squeak', { a: 0.558, len: 0.76, heavy: true, ax: 0.53, ay: 0.78, fx: { c: '#ffc1dc', k: '#ffe066', g: [0.50, 0.18, 0.24], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.22, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
   H('shark', '鯊魚齒盾', '#5a9fd6', { a: 1.000, sz: 0.38 });
   H('beetle', '獨角仙甲盾', '#6b3f1d', { a: 0.804, sz: 0.41, ay: 0.55 });
@@ -14738,9 +14758,36 @@ window.QF = {};
         if (btn) { keyFn = null; QF.hush(); }
       }
     }
+    function turnable(it) { return !!it && it.cat === 'weapon' && !!it.type && !it.turn && !!(QF.ART && QF.ART.gear && QF.ART.gear[it.id]); }
+    function turnLoad(it) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(true); }; im.onerror = function () { ok(false); }; im.src = QF.ART.gearUrl(it.id); if (QF.ART.gear[it.id].snip) ['a', 'b'].forEach(function (k) { new Image().src = QF.ART.gearUrl(it.id, k); }); }); }
+    function turnSet(i, it) { S[i].turn = it; S[i].turnPic = it ? turnLoad(it) : null; }
+    function turnPick(i) {
+      var s = S[i], w = QF.ATK_ON ? (wearNow(i) || {}).weapon : null, it = null, pool;
+      if (w && w.turn && Math.random() < w.turn) {
+        pool = QF.liveItems().filter(function (x) { return turnable(x) && x.id !== s.lastTurn; });
+        it = pool[Math.floor(Math.random() * pool.length)] || null;
+      }
+      turnSet(i, it);
+    }
+    function turnOf(id) { var it = typeof id === 'string' && id ? QF.findItem(id) : null; return turnable(it) ? it : null; }
+    function puff(i, big) {
+      var c = markAt(i, '.a-hn') || spot(i, 236, 148), T = 'translate(-50%,-50%) ', dir = i === 0 ? 1 : -1, w = F[i].querySelector('.fwrap').getBoundingClientRect().width * (big ? 0.95 : 0.7);
+      var el = afx('turnpuff', c.x + dir * w * 0.3, c.y - w * 0.12, '<svg viewBox="0 0 120 100"><g fill="#fff1b8" stroke="#b8862a" stroke-width="3"><circle cx="34" cy="60" r="22"/><circle cx="86" cy="60" r="22"/><circle cx="46" cy="36" r="22"/><circle cx="76" cy="34" r="22"/><circle cx="60" cy="68" r="24"/></g><g fill="#fffbe6"><circle cx="38" cy="58" r="17"/><circle cx="82" cy="58" r="17"/><circle cx="50" cy="38" r="18"/><circle cx="73" cy="37" r="17"/><circle cx="60" cy="58" r="20"/></g></svg>', 720);
+      el.style.width = w.toFixed(0) + 'px';
+      play(el, [{ transform: T + 'scale(.2)', opacity: 0.6 }, { transform: T + 'scale(1.05)', opacity: 1, offset: 0.26 }, { transform: T + 'scale(1.12)', opacity: 1, offset: 0.42 }, { transform: T + 'scale(1.5)', opacity: 0 }], { duration: big ? 620 : 460, easing: 'ease-out', fill: 'both' });
+      if (big) burst({ x: c.x, y: c.y - w * 0.16 }, '✦', '#ffd84a', 7, 100);
+    }
+    async function turnTo(i, it) {
+      QF.sfx('chime'); puff(i, true); floatNum(i, '變！' + it.name, 'tick.turn');
+      await wait(170);
+      S[i].turned = it; S[i].lastTurn = it.id; redress(i);
+      await wait(480);
+    }
+    function turnBack(i) { S[i].turned = null; if (!alive) return; puff(i, false); redress(i); }
     async function strike(ai, onImpact, hold, special, plain) {
       var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, me = S[ai], id = me.meta.id;
       var fancy = QF.ATK_ON && !plain;
+      var turn = me.turn, tpic = me.turnPic; me.turn = me.turnPic = null;
       me.armed = false; me.elem = '';
       if (fancy && special && id === 'wolf') return wolfHowl(ai, onImpact, hold);
       var km = fancy && me.king ? (QF.kingInfo(id) || {}).move : '';
@@ -14761,7 +14808,12 @@ window.QF = {};
       if (km === 'venom') return kingVenom(ai, onImpact, hold, special);
       if (km === 'drum' || km === 'maul') return kingBrute(ai, onImpact, hold, special, km === 'drum');
       var wp = fancy && !special ? (wearNow(ai) || {}).weapon : null;
-      if (wp && wp.type) { me.armed = true; me.elem = wp.elem || ELEM[wp.id] || (wp.type === 'bow' || wp.type === 'ball' ? '' : 'metal'); return armed(ai, wp.type, onImpact, hold); }
+      var turns = !!(wp && wp.turn && turn) && await Promise.race([tpic || turnLoad(turn), wait(900).then(function () { return false; })]);
+      if (turns) { await turnTo(ai, turn); wp = turn; }
+      if (wp && wp.type) { me.armed = true; me.elem = wp.elem || ELEM[wp.id] || (wp.type === 'bow' || wp.type === 'ball' ? '' : 'metal');
+        if (!turns) return armed(ai, wp.type, onImpact, hold);
+        try { return await armed(ai, wp.type, onImpact, hold); } finally { turnBack(ai); }
+      }
       var kind = fancy && (me.beast || special) ? STYLE[id] : null;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
       var dist = Math.max(0, Math.abs(rd.left - ra.left) - ra.width * 0.6) * dir;
@@ -14909,10 +14961,43 @@ window.QF = {};
       setState(ai, 'idle');
       await wait(140);
     }
+    async function snipHit(ai, onImpact, hold) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, to = center(di, 0.5);
+      setState(ai, 'atk');
+      var hn = markAt(ai, '.a-hn'), mz = markAt(ai, '.a-mz'), full = 0;
+      if (hn && mz) full = Math.max(0, (to.x - hn.x) * dir - 0.82 * Math.sqrt(Math.pow(mz.x - hn.x, 2) + Math.pow(mz.y - hn.y, 2)));
+      aimGun(ai, to, -full);
+      var half = [].slice.call(A.querySelectorAll('.a-atk .a-sn')), end = 'translateX(' + (full * dir).toFixed(0) + 'px)';
+      function turn(from, till, ms, ease) { half.forEach(function (h) { var k = h.classList.contains('a') ? 1 : -1; play(h, [{ transform: 'rotate(' + from * k + 'deg)' }, { transform: 'rotate(' + till * k + 'deg)' }], { duration: ms, easing: ease || 'ease-in', fill: 'forwards' }); }); }
+      turn(0, 14, 200, 'ease-out');
+      A.style.zIndex = '2';
+      QF.sfx('whoosh');
+      await anim(A, [{ transform: 'translateX(0)' }, { transform: end }], { duration: 230, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      await wait(90);
+      QF.sfx('snip');
+      turn(14, -12, 90);
+      await wait(80);
+      onImpact();
+      hitFx('w-snip', ai);
+      await wait(130);
+      if (alive) {
+        turn(-12, 10, 130, 'ease-out');
+        await wait(150);
+        QF.sfx('snip');
+        turn(10, -12, 90);
+      }
+      await wait(Math.max(160, (hold || 260) - 120));
+      setState(ai, 'idle');
+      await anim(A, [{ transform: end }, { transform: 'translateX(0)' }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+      half.forEach(unpose);
+      A.getAnimations().forEach(function (a) { a.cancel(); });
+      A.style.zIndex = '';
+    }
     async function armed(ai, type, onImpact, hold) {
       if (type === 'pole') return poleHit(ai, onImpact, hold);
       var arms = (wearNow(ai) || {}).weapon, fist = arms && arms.shot === 'punch' && QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl(arms.id) : '';
       if (fist) return punchHit(ai, fist, onImpact, hold);
+      if (arms && arms.shot === 'snip' && F[ai].querySelector('.a-sn')) return snipHit(ai, onImpact, hold);
       var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
       var dist = Math.max(0, Math.abs(rd.left - ra.left) - ra.width * 0.6) * dir;
@@ -15896,6 +15981,10 @@ window.QF = {};
       }
       if (kind === 'w-sword') afx('slash' + rev, c.x, c.y, fxPic('sword') || streak('#bfe6ff', '#fff', 35, 1.05), 560);
       else if (kind === 'w-sword2') afx('slash' + rev + (fxPic('sword') ? '.flipy' : ''), c.x, c.y + 10, fxPic('sword') || streak('#eaf6ff', '#fff', 35, 1.05, true), 560);
+      else if (kind === 'w-snip') {
+        afx('slash' + rev, c.x, c.y - 6, fxPic('sword') || streak('#bfe6ff', '#fff', 35, 1.05), 560);
+        afx('slash' + rev + (fxPic('sword') ? '.flipy' : ''), c.x, c.y + 10, fxPic('sword') || streak('#eaf6ff', '#fff', 35, 1.05, true), 560);
+      }
       else if (kind === 'w-blade') afx('slash' + rev, c.x, c.y, streak('#ffffff', '#ff6b6b', 86, 1.2), 560);
       else if (kind === 'w-axe' || kind === 'w-hammer') {
         afx('chop', c.x, c.y, '<svg viewBox="0 0 200 200"><path d="M100,0 L126,118 L100,200 L74,118 Z" fill="#fff" stroke="' + (kind === 'w-axe' ? '#ffb347' : '#ffd23f') + '" stroke-width="7" stroke-linejoin="round"/>' +
@@ -16086,10 +16175,11 @@ window.QF = {};
       var w = bot(i) ? foeWear : QF.wearOf && QF.wearOf(S[i].meta.id), out = {}, lost = S[i].lost || [];
       if (!w) return null;
       Object.keys(w).forEach(function (c) { if (!lost.some(function (l) { return l.it.cat === c; })) out[c] = w[c]; });
+      if (S[i].turned && out.weapon) out.weapon = S[i].turned;
       return out;
     }
     function bot(i) { return S[i].cpu && !S[i].remote; }
-    function dress(i, o) { if (S[i].lost || bot(i)) o.wear = wearNow(i); return o; }
+    function dress(i, o) { if (S[i].lost || S[i].turned || bot(i)) o.wear = wearNow(i); return o; }
     function advMul(i) { return Math.max(1, (adv.gear || 1) - (S[i].lost || []).filter(function (l) { return (adv.gearIds || []).indexOf(l.it.id) >= 0; }).length * (adv.gearStep || 0)); }
     function lostTag(i) {
       var l = S[i].lost, tg = arena.querySelector('.losttag.t' + i);
@@ -16100,6 +16190,7 @@ window.QF = {};
       tg.appendChild(h('span', { text: '💢 掉了 ' + l.length + ' 件：' }));
       l.forEach(function (x, n) { tg.appendChild(h('span', { text: x.it.name + ' ' + x.left + ' 回合' + (n < l.length - 1 ? '、' : '') })); });
     }
+    function redress(i) { var s = S[i]; F[i].querySelector('.fwrap').innerHTML = QF.fighterSVG(s.meta.id, dress(i, { human: !s.beast && !s.king, king: s.king })); }
     function regear(i) {
       var s = S[i], el = s.el;
       s.gear0 = s.gear0 || s.gear;
@@ -16109,7 +16200,7 @@ window.QF = {};
         el.gear.style.display = el.gear.textContent ? '' : 'none';
       }
       lostTag(i);
-      F[i].querySelector('.fwrap').innerHTML = QF.fighterSVG(s.meta.id, dress(i, { human: !s.beast && !s.king, king: s.king }));
+      redress(i);
       el.port.innerHTML = QF.fighterSVG(s.meta.id, dress(i, { portrait: true, human: !s.beast && !s.king, king: s.king }));
     }
     function smashHit(di, special) {
@@ -16260,7 +16351,7 @@ window.QF = {};
     }
     async function attackTurn(i) {
       var me = S[i], special = me.gauge >= 100;
-      setActive(i);
+      setActive(i); turnPick(i);
       if (special) setCharge(i, true);
       var res = await askTurn(me, special ? 'special' : 'attack'), q = res.q;
       settle(me, q, res);
@@ -16270,7 +16361,7 @@ window.QF = {};
         var crit = me.beast || morphNow;
         var kingNow = me.king || kingDue(me);
         var d = QF.calcDamage(res.late ? { score: 0, special: special, beast: crit, king: kingNow } : { usedRatio: res.usedRatio, level: q.level, special: special, beast: crit, king: kingNow });
-        netTurn(i, q, { ok: true, dmg: geared(i, d.damage, crit), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow, pick: res.pick });
+        netTurn(i, q, { ok: true, dmg: geared(i, d.damage, crit), crit: crit, special: special, base: d.base, skill: d.skill, king: kingNow, pick: res.pick, wp: me.turn ? me.turn.id : '' });
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
         res.ui.done(true, false, (res.learned ? '學會了！' : '') + '攻擊力 ' + d.base + (res.late ? '（時間到才答對）' : '') + (special ? ' × 必殺技 ' + d.skill + ' 倍' : '') + (crit ? '・爆擊' : '') + (kingNow ? '・王者 ×' + QF.KING_BONUS : '') + gearNote(i, crit));
         QF.sfx('ok'); updateHud();
@@ -16581,6 +16672,7 @@ window.QF = {};
         var dmg = Math.max(1, Math.min(999, Math.round(Number(ev.dmg) || 0)));
         netDecide(i, dmg);
         tally(me, true);
+        turnSet(i, turnOf(ev.wp));
         var morphNow = !me.beast && me.combo >= QF.MORPH_AT, crit = me.beast || morphNow;
         me.gauge = special ? 0 : Math.min(100, me.gauge + QF.GAUGE_HIT);
         verdict.className = 'verdict ok';
@@ -16623,7 +16715,7 @@ window.QF = {};
     }
     async function cpuTurn(i) {
       var me = S[i], kid = S[1 - i], C = QF.CPU_LV[cfg.cpu] || QF.CPU_LV.normal, lv = (adv && adv.lv) || { hit: C.hit, lo: QF.CPU_BASE.lo, hi: QF.CPU_BASE.hi };
-      setActive(i); setClock(1, '');
+      setActive(i); setClock(1, ''); turnPick(i);
       var ok = Math.random() < lv.hit;
       var q = QF.nextQuestion(kid.player, QF.newSession(), { show: true });
       var verdict = h('div.verdict');
