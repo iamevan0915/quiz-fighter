@@ -103,6 +103,8 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .wardcols { display: flex; flex-wrap: wrap; gap: 16px; width: 100%; max-width: 1000px; align-items: flex-start; justify-content: center; }
 .wardleft { position: relative; flex: 0 0 300px; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 3px solid var(--ol); border-radius: 20px; padding: 14px; }
 .wardprev { position: relative; isolation: isolate; height: clamp(180px, 34vh, 290px); aspect-ratio: 240 / 290; }
+.lineup-f .a-aim, .preview .a-aim { transform-box: view-box; transform-origin: var(--hx) var(--hy); transform: rotate(var(--hr)); }
+.wardprev.fwd .fwrap { transform: translateX(-31%) scale(calc(var(--sc, 1) * .7)); }
 .wardright { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .todaygift { width: 100%; gap: 8px; }
 .giftrow { display: flex; gap: 10px; align-items: center; }
@@ -433,6 +435,24 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.stab { animation: slashin .42s ease-out forwards; }
 .afx.stab.rev { animation-name: slashrev; }
 .afx.stab.rev svg { transform: scaleX(-1); }
+.afx.jet { height: 1px; transform-origin: 0 0; filter: drop-shadow(0 0 6px rgba(143, 216, 255, .75)); }
+.afx.jet svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.afx.jet .j0 { animation: jetswap .14s steps(1) infinite; }
+.afx.jet .j1 { animation: jetswap .14s steps(1) -.07s infinite; }
+@keyframes jetswap { 0% { opacity: 1; } 50% { opacity: 0; } }
+.afx.jet .fl { fill: none; stroke: #fff; stroke-linecap: round; stroke-dasharray: 34 58; opacity: .9; animation: jetflow .16s linear infinite; }
+.afx.jet .fl.b { stroke-dasharray: 20 72; animation-duration: .13s; }
+@keyframes jetflow { to { stroke-dashoffset: -92; } }
+.afx.jdrop { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, #aee4ff 30%, #3fa9f5 75%); box-shadow: 0 0 0 1.5px rgba(29, 79, 140, .75); }
+.afx.punch { width: 0; height: 0; filter: drop-shadow(0 4px 3px rgba(14, 12, 34, .35)); }
+.afx.punch b, .afx.punch u, .afx.punch i { position: absolute; display: block; }
+.afx.punch b { left: 0; top: 0; width: 0; height: 0; }
+.afx.punch svg { position: absolute; left: 33%; width: 40%; top: -6px; height: calc(100% + 12px); overflow: visible; }
+.afx.punch path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.afx.punch .o { stroke: #23262f; stroke-width: calc(var(--w, 1) * 12px); }
+.afx.punch .i { stroke-width: calc(var(--w, 1) * 7.5px); }
+.afx.punch .l { stroke-width: calc(var(--w, 1) * 2.2px); }
+.afx.punch .glove { left: 0; bottom: 100%; transform-origin: 50% 100%; margin-bottom: -4px; }
 .fighter.shot .w-arrow, .fighter.shot .g-thrown { visibility: hidden; }
 .night { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8, 10, 40, .95) 0%, rgba(24, 26, 80, .9) 60%, rgba(24, 26, 80, .6) 100%); animation: nightin .4s ease-out both; }
 .night.out { animation: nightout .45s ease-in forwards; }
@@ -1588,7 +1608,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.28(104)';
+  QF.VERSION = '2026.12.29(105)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -11343,10 +11363,12 @@ window.QF = {};
   QF.ticketIcon = gem(['#fff', '#ffdcec', '#ffa9cf', '#f77fb4', '#c93a80', '#ffb98f']);
   QF.ticketsOf = function (player) { var r = stats(player)[TK]; return r && !QF.freeItems(player) ? Math.max(0, r.r - r.w) : 0; };
   var ANYW = /^📅\d{4}-\d\d-\d\d\|🏰d7N$/, ANYT = /^📅(\d{4}-\d\d-\d\d)\|🏅T$/, ANYU = '🎁🎫';
+  QF.GONE_ITEMS = ['wp-book'];
+  function goneOf(player) { return QF.GONE_ITEMS.filter(function (id) { return has(player, '🎁' + id); }).length; }
   function anyKey(k) { var m; return ANYW.test(k) || !!(m = ANYT.exec(k)) && m[1] >= QF.ANY_FROM; }
   QF.anyOf = function (player) {
     if (!player || QF.freeItems(player)) return 0;
-    var st = stats(player), n = Object.keys(st).filter(function (k) { return anyKey(k) && st[k].r > 0; }).length + QF.shardsOf(player).full, u = st[ANYU];
+    var st = stats(player), n = Object.keys(st).filter(function (k) { return anyKey(k) && st[k].r > 0; }).length + QF.shardsOf(player).full + goneOf(player), u = st[ANYU];
     return Math.max(0, n - (u ? u.r : 0));
   };
   QF.anyChoices = function (player) { return QF.anyOf(player) ? unowned(player, liveItems()) : []; };
@@ -11950,7 +11972,7 @@ window.QF = {};
         h('div.wardcols',
           h('div.wardleft',
             crystals,
-            h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) }), sat ? QF.powerSat(sat, -(Date.now() % 2615) + 'ms') : null),
+            h('div.wardprev' + (look.weapon && QF.ART && QF.ART.gear && (QF.ART.gear[look.weapon.id] || {}).hold ? '.fwd' : ''), { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) }), sat ? QF.powerSat(sat, -(Date.now() % 2615) + 'ms') : null),
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center' }, h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }), wearingAny() ? h('button.btn.sm', { html: STRIP_ICON + '全部脫掉', title: '一鍵脫掉身上所有裝備（道具都還在）', onclick: stripAll }) : null),
             tryCard,
@@ -13083,10 +13105,14 @@ window.QF = {};
       var hx = x + an.hn[0] * w, hy = y + an.hn[1] * h, wl = wp.small ? wp.len * sh : Math.max(wp.len * sh, wp.heavy ? SPRITES.monkey.human.h : SPRITES.tiger.human.h);
       var lean = p.flip ? an.hn[2] > 0 : an.hn[2] < 0, ia = ANCH[set.idle.f],
         rot = !wp.aim ? an.hn[2] : 0.3 * (lean || !ia || !ia.hn ? an.hn[2] : (p.flip ? -1 : 1) * ia.hn[2]);
+      if (wp.hold) rot = (p.flip ? -1 : 1) * wp.hold[/-atk$/.test(p.f) ? 1 : /-hit$/.test(p.f) ? 2 : 0];
+      var aims = wp.hold && wp.hold[1] > 75;
+      if (aims) s += '<g class="a-aim" data-dir="' + (Math.abs(rot) - 90) + '" style="--hx:' + hx.toFixed(1) + 'px;--hy:' + hy.toFixed(1) + 'px;--hr:' + (p.flip ? 35 : -35) + 'deg">';
       s += put(wp, hx, hy, wl * wp.a, rot, wp.thrown ? 'g-thrown' : '');
       s += wfx(wp, hx, hy, wl * wp.a, rot);
-      if (an.hd && (wp.thrown || lean && !wp.aim)) s += patch(x + an.hd[0] * w, y + an.hd[1] * h, 0.66 * an.hd[2] * h);
-      if (an.pt && !wp.aim) an.pt.forEach(function (q) { s += patch(x + q[0] * w, y + q[1] * h, q[2] * h); });
+      if (aims) s += '</g>';
+      if (an.hd && (wp.thrown || lean && !wp.aim && !wp.hold)) s += patch(x + an.hd[0] * w, y + an.hd[1] * h, 0.66 * an.hd[2] * h);
+      if (an.pt && !wp.aim && !wp.hold) an.pt.forEach(function (q) { s += patch(x + q[0] * w, y + q[1] * h, q[2] * h); });
       var fr = (an.fr || 0) * (an.hd ? an.hd[2] : 0.3) * h;
       if (fr > 0) fist = patch(hx, hy, fr * 0.9);
     }
@@ -13140,7 +13166,7 @@ window.QF = {};
       var bx = x + an.bk[0] * w, by = y + an.bk[1] * h, bl = (wp.small ? wp.len : 0.94) * sh, br = an.bk[2];
       if (wp.small) { bx = x + (an.hd[0] - 0.40) * w; by = y + (an.hd[1] + 0.02) * h; br = 0; }
       else if (wp.aim) { bx -= 0.30 * w; by -= 0.14 * h; bl *= 0.86; br += 180; }
-      slung = put(wp, bx, by, bl * wp.a, br, wp.thrown ? 'g-thrown' : '') + wfx(wp, bx, by, bl * wp.a, br);
+      slung = put(wp, bx, by, bl * wp.a, br, wp.thrown ? 'g-thrown' : '') + wfx(wp, bx, by, bl * wp.a, br).replace('class="a-mz"', '');
     }
     if (back) return holy() + (deco && deco.cloud ? cloud(false) : deco && deco.back && an.hd ? decoAt(deco) : '') + (tail ? put(tail, x + an.tl[0] * w, y + an.tl[1] * h, tail.w * sh, an.tl[2], 'g-tail') : '') + slung + (lin && lin.hole && an.hd ? holeOf(lin, p, an, x, y, w, h, ' fill="' + lin.lining + '"') : '');
     if (deco && deco.cloud) s += cloud(true);
@@ -13148,9 +13174,13 @@ window.QF = {};
     if (shd && an.hn) {
       var sp = an.sd || [0.5 - (an.hn[0] - 0.5) * 0.72, an.hn[1] + 0.06, 0];
       if (!an.sd && an.hd) sp[1] = Math.max(sp[1], an.hd[1] + 0.5 * an.hd[2] + 0.30 * shd.sz * sh / h);
-      s += put(shd, x + sp[0] * w, y + sp[1] * h, shd.sz * sh * shd.a, sp[2] || 0);
+      if (shd.stand) s += standAt(sp); else s += put(shd, x + sp[0] * w, y + sp[1] * h, shd.sz * sh * shd.a, sp[2] || 0);
     }
     return s + fist;
+    function standAt(q) {
+      var hx = x + q[0] * w, hy = y + q[1] * h, gh = Math.min(0.56 * sh, Math.max(0.36 * sh, 270 - hy + 0.03 * sh)), r = Math.max(0.21 * (an.hd ? an.hd[2] * h : 60), 0.075 * sh);
+      return put({ f: shd.f, icon: shd.icon, a: shd.a, ax: 0.5, ay: 1 }, hx, 270, gh * shd.a, 0) + patch(hx, hy, r);
+    }
     function n1(v) { return v.toFixed(1); }
     function decoAt(g) {
       var r = an.hd[3] * Math.PI / 180, d = an.hd[2] * h;
@@ -13282,7 +13312,7 @@ window.QF = {};
   function petArt(c) { return function () { return C(64, 132, 15, c) + C(69, 128, 2.6, '#2b2230', true); }; }
   function add(id, cat, name, g, art, extra) {
     if (!g.a) return;
-    g.f = 'item-' + id; g.icon = true;
+    g.f = g.f || 'item-' + id; g.icon = true;
     G[id] = g;
     var it = { id: id, cat: cat, name: name, art: art }, k;
     for (k in extra) it[k] = extra[k];
@@ -13296,8 +13326,8 @@ window.QF = {};
   function pet(id, name, col, g) { g.perch = true; if (!g.w) g.w = 1.15; add('deco-' + id, 'deco', name, g, { neck: petArt(col) }); }
   W('bamboo', '竹葉劍', 'sword', 'leaf', { a: 0.427, len: 0.70, ax: 0.50, ay: 0.83, fx: { c: '#c4f08a', g: [0.50, 0.30, 0.22], s: [[0.50, 0.03, 0.045], [0.24, 0.30, 0.035], [0.78, 0.44, 0.03]] } });
   W('root', '樹根木杖', 'staff', 'amber', { a: 0.338, len: 0.78, ax: 0.51, ay: 0.79, fx: { c: '#ffb347', k: '#ffe9a8', g: [0.50, 0.18, 0.20], orbit: 0.16, s: [[0.50, 0.18, 0.04, 'star'], [0.50, 0.18, 0.03, 'star'], [0.50, 0.18, 0.035, 'star']] } });
-  W('watergun', '超級大水槍', 'staff', 'water', { a: 0.471, len: 0.64, ax: 0.42, ay: 0.80, fx: { c: '#7fd6ff', g: [0.32, 0.02, 0.14], s: [[0.32, -0.02, 0.022, 'ember'], [0.44, 0.02, 0.018, 'ember'], [0.20, 0.36, 0.035]] } }, 'water');
-  W('blowpipe', '羽毛吹箭筒', 'staff', 'wind', { a: 0.285, len: 0.80, ax: 0.20, ay: 0.82, fx: { c: '#ffe9a8', g: [0.20, 0.03, 0.12], s: [[0.20, 0.00, 0.04], [0.90, 0.30, 0.03], [0.70, 0.46, 0.03]] } }, 'dart');
+  W('watergun', '超級大水槍', 'staff', 'water', { a: 0.471, len: 0.64, ax: 0.58, ay: 0.94, hold: [82, 88, 45], fx: { c: '#7fd6ff', g: [0.32, 0.02, 0.14], s: [[0.32, -0.02, 0.022, 'ember'], [0.44, 0.02, 0.018, 'ember'], [0.20, 0.36, 0.035]] } }, 'water');
+  W('blowpipe', '綠竹桿', 'spear', 'leaf', { f: 'item-wp-blowpipe2', a: 0.199, len: 0.96, ax: 0.50, ay: 0.62, fx: { c: '#c4f08a', g: [0.50, 0.08, 0.12], s: [[0.50, 0.00, 0.03], [0.12, 0.06, 0.025], [0.90, 0.22, 0.025]] } });
   H('leaf', '大葉子盾', '#6fbf4a', { a: 0.967, sz: 0.37 });
   H('melon', '西瓜盾', '#ff6b6b', { a: 0.979, sz: 0.36 });
   H('wreath', '聖誕花圈盾', '#3f9a4a', { a: 0.928, sz: 0.39, ax: 0.5, ay: 0.46 });
@@ -13320,7 +13350,6 @@ window.QF = {};
   wing('gearring', '黃銅齒輪光環', '#d9a441', { a: 1.000, w: 4.4, down: -0.02, out: 0.12, ay: 0.5, lean: 0.6, fx: { c: '#ffb347', k: '#fff3b0', s: [[0.27, 0.07, 0.07, 'star'], [0.93, 0.27, 0.07, 'star'], [0.07, 0.27, 0.07, 'star'], [0.73, 0.07, 0.07, 'star']] } });
   W('sign', '木製路標牌', 'hammer', 'wood', { a: 0.507, len: 0.78, heavy: true, ax: 0.49, ay: 0.80, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.22], s: [[0.02, 0.24, 0.035, 'star'], [0.98, 0.08, 0.035, 'star'], [0.48, 0.00, 0.03, 'star']] } });
   W('flag', '星星旗槍', 'spear', 'star', { a: 0.427, len: 0.92, heavy: true, ax: 0.08, ay: 0.68, fx: { c: '#ffe066', g: [0.08, 0.06, 0.13], s: [[0.08, 0.01, 0.04], [0.48, 0.30, 0.035, 'star'], [0.92, 0.29, 0.03, 'star']] } });
-  W('book', '魔法書', 'staff', 'page', { a: 0.367, len: 0.72, ax: 0.49, ay: 0.80, fx: { c: '#b9a6ff', k: '#ffe066', g: [0.50, 0.18, 0.24], orbit: 0.22, s: [[0.50, 0.18, 0.04, 'star'], [0.50, 0.18, 0.03, 'star'], [0.50, 0.18, 0.035, 'star']] } });
   W('baton', '指揮棒', 'staff', 'music', { a: 0.200, len: 0.76, ax: 0.36, ay: 0.82, fx: { c: '#ffd23f', k: '#fff6c8', g: [0.50, 0.14, 0.18], orbit: 0.13, s: [[0.50, 0.14, 0.035], [0.50, 0.14, 0.03], [0.50, 0.14, 0.03]] } });
   H('firering', '火焰環盾', '#ff7a1a', { a: 0.919, sz: 0.40, ay: 0.54 });
   H('water', '水波盾', '#4fb8f0', { a: 1.000, sz: 0.37 });
@@ -13330,10 +13359,10 @@ window.QF = {};
   neck('whistle', '哨子', '#ffd23f', { a: 0.494, w: 0.66, top: 0.18 });
   neck('compass', '指南針', '#d9a441', { a: 0.506, w: 0.66, top: 0.18 });
   neck('watch', '懷錶', '#ffd23f', { a: 0.477, w: 0.62, top: 0.18 });
-  W('sling', '彈弓', 'staff', 'rock', { a: 0.560, len: 0.58, ax: 0.50, ay: 0.78, fx: { c: '#ffd9a0', g: [0.50, 0.16, 0.20], s: [[0.12, 0.04, 0.04], [0.88, 0.04, 0.04], [0.50, 0.44, 0.035]] } }, 'stone');
+  W('sling', '彈弓', 'staff', 'rock', { a: 0.560, len: 0.58, ax: 0.50, ay: 0.80, hold: [28, 46, 12], fx: { c: '#ffd9a0', g: [0.50, 0.16, 0.20], s: [[0.12, 0.04, 0.04], [0.88, 0.04, 0.04], [0.50, 0.44, 0.035]] } }, 'stone');
   W('boomerang', '迴力鏢', 'ball', 'wind', { a: 0.555, len: 0.50, small: true, aim: true, thrown: true, ax: 0.36, ay: 0.78, fx: { c: '#9fe0ff', g: [0.28, 0.36, 0.26], s: [[0.90, 0.05, 0.04], [0.06, 0.38, 0.035], [0.60, 0.22, 0.03]] } });
-  W('crossbow', '玩具十字弓', 'staff', 'wind', { a: 0.744, len: 0.62, ax: 0.50, ay: 0.84, fx: { c: '#ffe9a8', g: [0.50, 0.08, 0.16], s: [[0.50, 0.01, 0.04], [0.06, 0.34, 0.03], [0.94, 0.34, 0.03]] } }, 'arrow');
-  W('bubble', '泡泡槍', 'staff', 'bubble', { a: 0.495, len: 0.62, ax: 0.77, ay: 0.88, fx: { c: '#ffc1dc', k: '#bfefff', g: [0.28, 0.15, 0.20], s: [[0.44, 0.05, 0.026, 'ember'], [0.20, 0.13, 0.02, 'ember'], [0.42, 0.20, 0.03]] } }, 'bubble');
+  W('crossbow', '玩具十字弓', 'staff', 'wind', { a: 0.744, len: 0.62, ax: 0.50, ay: 0.80, hold: [78, 86, 45], fx: { c: '#ffe9a8', g: [0.50, 0.08, 0.16], s: [[0.50, 0.01, 0.04], [0.06, 0.34, 0.03], [0.94, 0.34, 0.03]] } }, 'foam');
+  W('bubble', '泡泡槍', 'staff', 'bubble', { a: 0.495, len: 0.62, ax: 0.60, ay: 0.91, hold: [80, 88, 45], fx: { c: '#ffc1dc', k: '#bfefff', g: [0.28, 0.15, 0.20], s: [[0.44, 0.05, 0.026, 'ember'], [0.20, 0.13, 0.02, 'ember'], [0.42, 0.20, 0.03]] } }, 'bubble');
   H('circle', '魔法陣盾', '#7fd6ff', { a: 0.992, sz: 0.37 });
   H('tiger', '虎紋盾', '#f7a035', { a: 1.000, sz: 0.37 });
   H('wolf', '狼頭盾', '#8a97a8', { a: 0.844, sz: 0.40, ay: 0.48, ax: 0.5 });
@@ -13342,8 +13371,8 @@ window.QF = {};
   neck('sheriff', '警長徽章', '#d9a441', { a: 0.500, w: 0.70, top: 0.16 });
   neck('heart', '愛心徽章', '#ff6b9d', { a: 0.503, w: 0.70, top: 0.16 });
   neck('boltbadge', '閃電徽章', '#7fd6ff', { a: 0.503, w: 0.70, top: 0.16 });
-  W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0.320, len: 0.80, heavy: true, ax: 0.54, ay: 0.82, fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
-  W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0.418, len: 0.72, ax: 0.13, ay: 0.76, fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
+  W('boxing', '彈簧拳擊槌', 'hammer', 'pow', { a: 0.320, len: 0.80, heavy: true, ax: 0.54, ay: 0.86, hold: [32, 90, 14], fx: { c: '#ff8a8a', g: [0.50, 0.18, 0.22], s: [[0.04, 0.10, 0.04, 'star'], [0.96, 0.20, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } }, 'punch');
+  W('nunchaku', '雙節棍', 'hammer', 'wood', { a: 0.418, len: 0.72, ax: 0.13, ay: 0.84, hold: [26, 56, 2], fx: { c: '#ffe08a', g: [0.50, 0.20, 0.18], s: [[0.20, 0.05, 0.04], [0.90, 0.24, 0.035], [0.50, 0.44, 0.03]] } });
   W('twinblade', '短雙刀', 'sword', 'metal', { a: 0.413, len: 0.62, ax: 0.50, ay: 0.83, fx: { c: '#cfe8ff', g: [0.50, 0.26, 0.24], s: [[0.10, 0.06, 0.045], [0.90, 0.06, 0.045], [0.50, 0.36, 0.035]] } });
   W('toyhammer', '充氣玩具槌', 'hammer', 'squeak', { a: 0.558, len: 0.76, heavy: true, ax: 0.53, ay: 0.78, fx: { c: '#ffc1dc', k: '#ffe066', g: [0.50, 0.18, 0.24], s: [[0.04, 0.08, 0.04, 'star'], [0.96, 0.22, 0.035, 'star'], [0.50, 0.00, 0.035, 'star']] } });
   H('shark', '鯊魚齒盾', '#5a9fd6', { a: 1.000, sz: 0.38 });
@@ -13359,11 +13388,11 @@ window.QF = {};
   W('golf', '高爾夫球桿', 'staff', 'sport', { a: 0.317, len: 0.88, heavy: true, ax: 0.15, ay: 0.85, fx: { c: '#c4f08a', g: [0.60, 0.06, 0.13], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.20, 0.025]] } }, 'golf');
   W('hockey', '曲棍球桿', 'staff', 'sport', { a: 0.342, len: 0.88, heavy: true, ax: 0.12, ay: 0.82, fx: { c: '#9fd0ff', g: [0.60, 0.07, 0.14], s: [[0.60, 0.01, 0.035], [0.95, 0.10, 0.03], [0.30, 0.22, 0.025]] } }, 'puck');
   H('frisbee', '飛盤盾', '#ff8f4a', { a: 1.000, sz: 0.36 });
-  H('skate', '滑板盾', '#7ddc7a', { a: 0.400, sz: 0.46 });
+  H('skate', '滑板盾', '#7ddc7a', { a: 0.400, sz: 0.46, stand: true });
   H('redpack', '紅包盾', '#e5484d', { a: 0.719, sz: 0.40 });
   H('mooncake', '月餅盾', '#e0a85a', { a: 1.000, sz: 0.36 });
   neck('firecracker', '新年鞭炮串', '#e5484d', { a: 0.377, w: 0.62, top: 0.10 });
-  cape('batcape', '萬聖蝙蝠披風', '#4a2a6a', { a: 0.762, w: 3.5, ax: 0.50, ay: 0.27 });
+  cape('batcape', '萬聖蝙蝠披風', '#4a2a6a', { f: 'item-deco-batcape2', a: 0.905, w: 3.4, ax: 0.50, ay: 0.15 });
   neck('lantern', '中秋燈籠', '#ff8f4a', { a: 0.381, w: 0.62, top: 0.10 });
   neck('ribbon', '生日彩帶', '#ff8fc0', { a: 0.503, w: 0.80, top: 0.06 });
 })(window.QF);
@@ -14821,17 +14850,84 @@ window.QF = {};
     var DART = '<svg viewBox="0 0 120 30"><path d="M14,15 L98,15" stroke="#2b2230" stroke-width="7" stroke-linecap="round"/><path d="M14,15 L98,15" stroke="#d2a468" stroke-width="3.5" stroke-linecap="round"/>' +
       '<path d="M94,5 L118,15 L94,25 Z" fill="#dfe6ee" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M2,15 L14,4 L28,15 L14,26 Z" fill="#e5484d" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/></svg>';
     var SWING = { sword: { up: -78, down: 46, ms: 150 }, blade: { up: -104, down: 40, ms: 120 }, axe: { up: -128, down: 58, ms: 130, wind: 150 }, hammer: { up: -128, down: 62, ms: 140, wind: 150 } };
+    function aimGun(ai, to, back) {
+      var g = F[ai].querySelector('.a-atk .a-aim'), hn = F[ai].querySelector('.a-atk .a-hn'), dir = ai === 0 ? 1 : -1;
+      if (!g || !hn) return;
+      g.removeAttribute('transform');
+      var m = markAt(ai, '.a-mz'), c = markAt(ai, '.a-hn'); if (!m || !c) return;
+      var now = +g.getAttribute('data-dir') + 2, r = now * Math.PI / 180;
+      var p = (m.y - c.y) * Math.cos(r) - (m.x - c.x) * dir * Math.sin(r), tx = Math.max(40, (to.x - c.x) * dir + (back || 0)), ty = to.y - c.y;
+      var want = Math.atan2(ty, tx) - Math.asin(Math.max(-0.8, Math.min(0.8, p / Math.sqrt(tx * tx + ty * ty))));
+      g.setAttribute('transform', 'rotate(' + Math.max(-30, Math.min(45, want * 180 / Math.PI - now)).toFixed(1) + ' ' + hn.getAttribute('cx') + ' ' + hn.getAttribute('cy') + ')');
+    }
+    var COIL = (function () {
+      var n = 7, back = '', front = '', k, i, a, d;
+      for (k = 0; k < n * 2; k++) {
+        d = '';
+        for (i = 0; i <= 12; i++) { a = Math.PI * (k + i / 12); d += (i ? 'L' : 'M') + (50 - 40 * Math.cos(a)).toFixed(1) + ',' + (100 * (k + i / 12) / (n * 2)).toFixed(2); }
+        if (k % 2) back += d; else front += d;
+      }
+      function wire(p, c1, c2) { return '<path class="o" d="' + p + '"/><path class="i" d="' + p + '" stroke="' + c1 + '"/>' + (c2 ? '<path class="l" d="' + p + '" stroke="' + c2 + '"/>' : ''); }
+      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' + wire(back, '#59606e', '') + wire(front, '#9aa3b2', '#e8edf5') + '</svg>';
+    })();
+    async function punchHit(ai, pic, onImpact, hold) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, to = center(di, 0.5);
+      setState(ai, 'atk');
+      aimGun(ai, to);
+      var g = A.querySelector('.a-atk .a-aim'), hn = markAt(ai, '.a-hn'), mz = markAt(ai, '.a-mz');
+      if (!hn || !mz) { onImpact(); hitFx('w-ball', ai); await wait(hold || 260); setState(ai, 'idle'); return; }
+      var vx = mz.x - hn.x, vy = mz.y - hn.y, H = Math.max(60, Math.sqrt(vx * vx + vy * vy) / 0.68), W = H * 0.32;
+      var deg = Math.atan2(to.x - hn.x, hn.y - to.y) * 180 / Math.PI, far = Math.sqrt(Math.pow(to.x - hn.x, 2) + Math.pow(to.y - hn.y, 2));
+      var rest = 0.235 * H, out = Math.max(0.42 * H, far - 0.62 * H);
+      function cut(cls, y0, y1) { return '<i class="' + cls + '" style="width:' + W.toFixed(1) + 'px;height:' + ((y1 - y0) * H).toFixed(1) + 'px;background:url(' + pic + ') 0 ' + (-y0 * H).toFixed(1) + 'px / ' + W.toFixed(1) + 'px ' + H.toFixed(1) + 'px no-repeat"></i>'; }
+      var el = afx('punch', hn.x, hn.y, '<b><u>' + COIL + cut('glove', 0, 0.43) + '</u>' + cut('grip', 0.645, 1) + '</b>', 3000), all = el.firstChild, arm = all.firstChild, glove = arm.querySelector('.glove');
+      el.style.setProperty('--w', (H / 260).toFixed(2));
+      all.style.transform = 'rotate(' + deg.toFixed(1) + 'deg) scaleX(' + dir + ')';
+      all.lastChild.style.cssText += ';left:' + (-0.54 * W).toFixed(1) + 'px;top:' + (-0.215 * H).toFixed(1) + 'px';
+      arm.style.cssText = 'left:' + (-0.54 * W).toFixed(1) + 'px;width:' + W.toFixed(1) + 'px;bottom:' + (0.205 * H).toFixed(1) + 'px;height:' + rest.toFixed(1) + 'px';
+      if (g) g.style.visibility = 'hidden';
+      function stretch(steps, ms, ease) { return anim(arm, steps.map(function (s) { return { offset: s[0], height: s[1].toFixed(1) + 'px' }; }), { duration: ms, easing: ease, fill: 'forwards' }); }
+      try {
+        play(A, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-14 * dir) + 'px)' }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+        await stretch([[0, rest], [1, 0.07 * H]], 240, 'ease-out');
+        await wait(70);
+        QF.sfx('twang');
+        play(A, [{ transform: 'translateX(' + (-14 * dir) + 'px)' }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+        play(glove, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+        await stretch([[0, 0.07 * H], [1, out]], 170, 'cubic-bezier(.4,0,.7,1)');
+        onImpact();
+        hitFx('w-ball', ai);
+        restart(arena, 'shake');
+        await stretch([[0, out], [0.25, out * 0.86], [0.5, out * 1.02], [0.75, out * 0.95], [1, out * 0.98]], Math.max(hold || 260, 300), 'linear');
+        play(glove, [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 230, easing: 'ease-in', fill: 'forwards' });
+        await stretch([[0, out * 0.98], [0.72, 0.12 * H], [0.87, rest * 1.3], [1, rest]], 300, 'ease-in');
+      } finally {
+        el.remove();
+        if (g) g.style.visibility = '';
+        A.getAnimations().forEach(function (a) { a.cancel(); });
+      }
+      setState(ai, 'idle');
+      await wait(140);
+    }
     async function armed(ai, type, onImpact, hold) {
       if (type === 'pole') return poleHit(ai, onImpact, hold);
+      var arms = (wearNow(ai) || {}).weapon, fist = arms && arms.shot === 'punch' && QF.ART && QF.ART.gearUrl ? QF.ART.gearUrl(arms.id) : '';
+      if (fist) return punchHit(ai, fist, onImpact, hold);
       var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1;
       var ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
       var dist = Math.max(0, Math.abs(rd.left - ra.left) - ra.width * 0.6) * dir;
       setState(ai, 'atk');
+      var aimed = !!A.querySelector('.a-atk .a-aim'), back = 16;
+      if (aimed) {
+        var mz0 = markAt(ai, '.a-mz'), room = (ai === 0 ? ra.left - arena.getBoundingClientRect().left : arena.getBoundingClientRect().right - ra.right) + ra.width * 0.12;
+        if (mz0) back = Math.max(16, Math.min(room, arena.clientWidth * 0.3 - (center(di, 0.5).x - mz0.x) * dir));
+        aimGun(ai, center(di, 0.5), back);
+      }
       var arm = A.querySelector('.f-punch');
       function swing(from, to, ms, ease) { pose(arm, '128px 160px', [[0, 'rotate(' + from + 'deg)'], [1, 'rotate(' + to + 'deg)']], ms, ease || 'ease-in'); }
       function finish() { unpose(arm); A.getAnimations().forEach(function (a) { a.cancel(); }); }
       if (type === 'bow' || type === 'staff' || type === 'ball') {
-        var bow = type === 'bow', ball = type === 'ball', pull = 'translateX(' + ((ball ? -26 : -16) * dir) + 'px)';
+        var bow = type === 'bow', ball = type === 'ball', pull = 'translateX(' + ((ball ? -26 : -back) * dir).toFixed(0) + 'px)';
         if (!bow) swing(ball ? -96 : -52, ball ? 34 : 0, 220, 'ease-out');
         await anim(A, [{ transform: 'translateX(0)' }, { transform: pull }], { duration: bow ? 260 : 220, easing: 'ease-out', fill: 'forwards' });
         var from = bow ? spot(ai, 228, 166) : !ball && markAt(ai, '.a-mz') || spot(ai, 262, 148), to = center(di, 0.5);
@@ -14840,12 +14936,14 @@ window.QF = {};
         var wpn = (wearNow(ai) || {}).weapon, sh = wpn && SHOTS[wpn.shot], fly = FLY;
         if (sh) { fly = sh.fly || FLY; if (sh.sfx) QF.sfx(sh.sfx); }
         if (ball) throwBall(ai, from, to, dir); else if (sh) sh.go(from, to, dir); else shot(bow, from, to, dir);
-        play(A, [{ transform: pull }, { transform: 'translateX(' + (7 * dir) + 'px)', offset: 0.4 }, { transform: 'translateX(0)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+        if (aimed) play(A, [{ transform: pull }, { transform: 'translateX(' + (-(back + 9) * dir).toFixed(0) + 'px)', offset: 0.35 }, { transform: pull }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+        else play(A, [{ transform: pull }, { transform: 'translateX(' + (7 * dir) + 'px)', offset: 0.4 }, { transform: 'translateX(0)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
         await wait(fly);
         onImpact();
         hitFx('w-' + type, ai);
-        await wait(ball ? Math.max(hold || 260, 560) : hold || 260);
+        await wait(ball ? Math.max(hold || 260, 560) : Math.max(hold || 260, sh && sh.stay || 0));
         setState(ai, 'idle');
+        if (aimed) await anim(A, [{ transform: pull }, { transform: 'translateX(0)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
         finish();
         await wait(140);
         return;
@@ -14920,8 +15018,8 @@ window.QF = {};
         { transform: at(dx * 0.5, dy - 150, 640, 1), opacity: 1, offset: hit + (1 - hit) * 0.55, easing: 'ease-in' }, { transform: at(0, 0, 860, 0.8), opacity: 1, offset: 0.97 }, { transform: at(0, 0, 860, 0.8), opacity: 0 }],
         { duration: FLY + 560, easing: 'linear', fill: 'both' });
     }
-    var DART2 = '<svg viewBox="0 0 120 30"><path d="M22,15 L92,15" stroke="#2b2230" stroke-width="7" stroke-linecap="round"/><path d="M22,15 L92,15" stroke="#e8c98a" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<circle cx="100" cy="15" r="9" fill="#ff8a8a" stroke="#2b2230" stroke-width="3"/><path d="M28,15 L4,3 L12,15 L4,27 Z" fill="#4fb8f0" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/></svg>';
+    var FOAM = '<svg viewBox="0 0 120 40"><path d="M12,5 H88 V35 H12 Q6,20 12,5 Z" fill="#3f8fe0" stroke="#2b2230" stroke-width="4" stroke-linejoin="round"/><path d="M18,11 H84" stroke="#a9d6ff" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M88,5 H96 Q116,8 116,20 Q116,32 96,35 H88 Z" fill="#ff9a4a" stroke="#2b2230" stroke-width="4" stroke-linejoin="round"/></svg>';
     function stream(n, cls) { return function (from, to) { for (var k = 0; k < n; k++) splashDrop(from, to, k, n, false, cls); }; }
     function pellet(cls, lift) {
       return function (from, to, dir) {
@@ -14930,9 +15028,44 @@ window.QF = {};
         play(el, [{ transform: at(0, 0, 0.7), opacity: 1 }, { transform: at(0.5, lift, 1), opacity: 1, offset: 0.45 }, { transform: at(1, 0, 1.2), opacity: 1, offset: 0.9 }, { transform: at(1, 0, 1.4), opacity: 0 }], { duration: FLY + 30, easing: 'linear', fill: 'both' });
       };
     }
+    var JET = { grow: 210, stay: 300, tail: 190 };
+    function waterJet(from, to, dir) {
+      var dx = to.x - from.x, dy = to.y - from.y, L = Math.max(60, Math.sqrt(dx * dx + dy * dy)), w = Math.max(16, Math.min(40, L * 0.062)), lift = L * 0.05, all = JET.grow + JET.stay + JET.tail;
+      var tilt = Math.atan2(dy, Math.abs(dx) || 1) * 180 / Math.PI, n = Math.max(10, Math.round(L / 16));
+      function band(frame, fat, off) {
+        var up = [], low = [], i, t, x, y, r;
+        for (i = 0; i <= n; i++) {
+          t = i / n; x = L * t; y = -4 * lift * t * (1 - t) + off * w * t;
+          r = w * fat * (0.30 + 0.34 * t);
+          up.push(x.toFixed(1) + ',' + (y - r - Math.sin(i * 1.15 + frame * 2.6) * w * 0.07 * (0.4 + t)).toFixed(1));
+          low.unshift(x.toFixed(1) + ',' + (y + r + Math.sin(i * 0.95 + 1 + frame * 2.9) * w * 0.07 * (0.4 + t)).toFixed(1));
+        }
+        return 'M' + up.join(' L') + ' L' + low.join(' L') + 'Z';
+      }
+      function flow(off) { var d = '', i, t; for (i = 0; i <= n; i++) { t = i / n; d += (i ? ' L' : 'M') + (L * t).toFixed(1) + ',' + (-4 * lift * t * (1 - t) + off * w * (0.4 + t)).toFixed(1); } return d; }
+      function pic(k) {
+        return '<g class="j' + k + '"><path d="' + band(k, 1, 0) + '" fill="#3fa9f5" stroke="#1d4f8c" stroke-width="' + (w * 0.13).toFixed(1) + '" stroke-linejoin="round"/><path d="' + band(k, 0.62, -0.08) + '" fill="#8fd8ff"/><path d="' + band(k, 0.2, -0.16) + '" fill="#e9f9ff"/></g>';
+      }
+      var el = afx('jet', from.x, from.y, '<svg width="' + L.toFixed(0) + '" height="1">' + pic(0) + pic(1) +
+        '<path class="fl" d="' + flow(0.16) + '" stroke-width="' + (w * 0.1).toFixed(1) + '"/><path class="fl b" d="' + flow(-0.24) + '" stroke-width="' + (w * 0.07).toFixed(1) + '"/></svg>', all + 80);
+      el.style.width = L.toFixed(0) + 'px';
+      el.style.transform = 'scaleX(' + dir + ') rotate(' + tilt.toFixed(1) + 'deg)';
+      function cut(l, r) { return 'inset(-90px ' + r + '% -90px ' + l + '%)'; }
+      play(el, [{ clipPath: cut(0, 100) }, { clipPath: cut(0, 0), offset: JET.grow / all, easing: 'linear' }, { clipPath: cut(0, 0), offset: (JET.grow + JET.stay) / all, easing: 'ease-in' }, { clipPath: cut(100, 0) }], { duration: all, easing: 'linear', fill: 'both' });
+      var k, m = 18;
+      for (k = 0; k < m; k++) (function (k) {
+        setTimeout(function () {
+          if (!alive) return;
+          var a = (-100 + Math.random() * 200) * Math.PI / 180, far = w * (1.6 + Math.random() * 2.6), px = -dir * Math.cos(a) * far, py = Math.sin(a) * far, s = (0.5 + Math.random() * 0.8).toFixed(2), T = 'translate(-50%,-50%) ';
+          var d = afx('jdrop', to.x - dir * w * 0.3, to.y, '', 520);
+          d.style.width = d.style.height = (w * 0.42).toFixed(1) + 'px';
+          play(d, [{ transform: T + 'scale(' + s + ')', opacity: 1 }, { transform: T + 'translate(' + (px * 0.7).toFixed(0) + 'px,' + (py - w * 0.8).toFixed(0) + 'px) scale(' + s + ')', opacity: 1, offset: 0.55 }, { transform: T + 'translate(' + px.toFixed(0) + 'px,' + (py + w * 0.9).toFixed(0) + 'px) scale(.3)', opacity: 0 }], { duration: 440, easing: 'ease-out', fill: 'both' });
+        }, JET.grow - 10 + k * (JET.stay + JET.tail * 0.7) / m);
+      })(k);
+    }
     var SHOTS = {
-      water: { fly: 540, sfx: 'whoosh', go: stream(10, '') }, bubble: { fly: 540, sfx: 'pop', go: stream(9, 'bubble') },
-      dart: { sfx: 'whoosh', go: function (from, to, dir) { shot(true, from, to, dir, DART2); } }, arrow: { sfx: 'twang', go: function (from, to, dir) { shot(true, from, to, dir); } },
+      water: { fly: JET.grow, stay: JET.stay + JET.tail + 40, sfx: 'whoosh', go: waterJet }, bubble: { fly: 540, sfx: 'pop', go: stream(9, 'bubble') },
+      foam: { sfx: 'twang', go: function (from, to, dir) { shot(true, from, to, dir, FOAM); } },
       stone: { sfx: 'twang', go: pellet('stone', 26) }, tennis: { sfx: 'pop', go: pellet('tennis', 34) }, pingpong: { sfx: 'pop', go: pellet('pingpong', 30) },
       golf: { sfx: 'pop', go: pellet('golf', 70) }, puck: { sfx: 'whoosh', go: pellet('puck', 0) }
     };
