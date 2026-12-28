@@ -101,16 +101,28 @@ select, input[type=text], input[type=number], input[type=password], textarea { f
 .wardrobe { justify-content: flex-start; }
 .whose { display: flex; gap: 8px; margin-left: auto; }
 .wardcols { display: flex; flex-wrap: wrap; gap: 16px; width: 100%; max-width: 1000px; align-items: flex-start; justify-content: center; }
-.wardleft { flex: 0 0 300px; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 3px solid var(--ol); border-radius: 20px; padding: 14px; }
+.wardleft { position: relative; flex: 0 0 300px; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 3px solid var(--ol); border-radius: 20px; padding: 14px; }
 .wardprev { position: relative; isolation: isolate; height: clamp(180px, 34vh, 290px); aspect-ratio: 240 / 290; }
 .wardright { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .todaygift { width: 100%; gap: 8px; }
 .giftrow { display: flex; gap: 10px; align-items: center; }
 .goals { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.goal { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 13px; font-weight: 800; }
-.goal .gbar { height: 10px; border-radius: 6px; background: #15132e; overflow: hidden; }
-.goal .gbar i { display: block; height: 100%; background: var(--cyan); border-radius: 6px; }
-.goal.ok .gbar i { background: var(--green); }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 13px; font-weight: 800; }
+.gpics { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; }
+.gpics svg { width: 26px; height: 26px; flex: none; }
+.gpics.big { gap: 6px; } .gpics.big svg { width: 38px; height: 38px; }
+.gpics.ten { display: grid; grid-template-columns: repeat(5, 32px); gap: 5px 8px; } .gpics.ten svg { width: 32px; height: 32px; }
+.gpics.many { display: grid; grid-template-columns: repeat(15, minmax(0, 26px)); gap: 4px; } .gpics.many svg { width: 100%; height: auto; }
+@media (max-width: 600px) { .gpics.many { grid-template-columns: repeat(10, minmax(0, 28px)); } }
+.gcry { position: relative; width: 45px; height: 60px; margin: 4px 0; }
+.gcry.lock .crysvg { filter: brightness(.38) saturate(.6); } .gcry.lock .csweep, .gcry.lock .ctw { display: none; }
+.gcry.lock::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
+.gcry.open .crysvg { animation: cglow 1.2s ease-in-out infinite alternate; }
+.gcry.done::after { content: '✔'; position: absolute; right: -8px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #0c2b18; border: 2px solid var(--ol); font-size: 13px; font-weight: 900; }
+.wardcry { position: absolute; top: 12px; right: 12px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cryb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 900; font-size: 16px; cursor: pointer; }
+.cryb .crypic { width: 63px; height: 84px; } .cryb span { text-shadow: 0 1px 3px #15132e, 0 0 3px #15132e; white-space: nowrap; }
+.cryb.full { flex-direction: row; gap: 5px; font-size: 20px; color: #ffe27a; } .cryb.full .crypic { width: 30px; height: 40px; }
 .goal .gtext { color: var(--dim); }
 .goal.ok .gtext { color: var(--green); }
 .shelf { background: var(--panel); border: 3px solid var(--ol); border-radius: 16px; padding: 8px 10px; }
@@ -1370,13 +1382,22 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
 .arena.nmini .nmfog { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, rgba(60, 20, 120, .16) 25%, rgba(44, 12, 100, .42) 70%, rgba(16, 4, 44, .72) 100%); animation: nmfog 2.4s ease-in-out infinite alternate; }
 .arena.nmini .dsmoke { z-index: auto; }
 .crysvg { display: block; width: 100%; height: 100%; overflow: visible; }
-.crysvg .cslot { fill: rgba(140, 120, 220, .16); stroke: rgba(190, 175, 255, .55); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.crysvg .cpc { stroke: #241552; stroke-width: 2.2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
-.crysvg .cshine { fill: none; stroke: #241552; stroke-width: 4; stroke-linejoin: round; opacity: .35; }
-.crysvg .cglint { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0; }
+.crysvg .cslot { fill: rgba(120, 100, 215, .2); stroke: rgba(196, 184, 255, .5); stroke-width: 1.4; stroke-linejoin: round; }
+.crysvg .cpc { transform-box: fill-box; transform-origin: center; }
+.crysvg .cpc polygon { stroke: rgba(255, 255, 255, .55); stroke-width: .8; stroke-linejoin: round; }
+.crysvg .cpc .cline { fill: none; stroke: #2a1766; stroke-width: 2; }
+.crysvg .cshine { fill: none; stroke: #2a1766; stroke-width: 4; stroke-linejoin: round; opacity: .4; }
+.crysvg .cglint, .crysvg .csweep, .crysvg .ctw { opacity: 0; }
+.crysvg .cglint { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; }
+.crysvg .csweep { fill: rgba(255, 255, 255, .62); }
+.crysvg .ctw { fill: #fff; transform-box: fill-box; transform-origin: center; }
 .crysvg.whole { filter: drop-shadow(0 0 7px rgba(150, 120, 255, .95)); }
-.crysvg.whole .cpc { stroke: rgba(255, 255, 255, .45); stroke-width: 1; }
-.crysvg.whole .cshine { opacity: 1; } .crysvg.whole .cglint { opacity: .85; }
+.crysvg.whole .cpc .cline { stroke: rgba(255, 255, 255, .5); stroke-width: 1; }
+.crysvg.whole .cshine { opacity: 1; stroke-width: 3.4; } .crysvg.whole .cglint { opacity: .9; }
+.crysvg.whole .csweep { opacity: 1; animation: csweep 4.2s ease-in-out infinite; }
+.crysvg.whole .ctw { animation: ctw 2.6s ease-in-out infinite; } .crysvg.whole .ctw.b { animation-delay: .9s; } .crysvg.whole .ctw.c { animation-delay: 1.7s; }
+@keyframes csweep { 0%, 45% { transform: translateX(0); } 80%, 100% { transform: translateX(215px); } }
+@keyframes ctw { 0%, 100% { opacity: .15; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 .crymini { width: 30px; height: 40px; flex: none; }
 .shardbox { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .minigot { background: #e9e0ff; }
@@ -1566,7 +1587,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.28(102)';
+  QF.VERSION = '2026.12.28(103)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -11213,16 +11234,33 @@ window.QF = {};
     var st = player ? stats(player) : {}, n = Object.keys(st).filter(function (k) { return SHARDK.test(k) && st[k].r > 0; }).length;
     return { n: n, have: n % QF.SHARDS, full: Math.floor(n / QF.SHARDS) };
   };
-  var CRY = [['40,104 60,154 80,104', '#6a3df0'], ['14,106 60,154 40,104', '#7f55ff'], ['106,106 60,154 80,104', '#5a2fd6'], ['40,50 80,104 40,104', '#8a6dff'], ['14,46 40,50 40,104 14,106', '#9f8cff'],
-    ['106,46 80,50 80,104 106,106', '#6c58ee'], ['40,50 80,50 80,104', '#9db0ff'], ['60,6 14,46 40,50', '#bfe6ff'], ['60,6 106,46 80,50', '#8fcfff'], ['60,6 40,50 80,50', '#e4faff']];
-  QF.crystalSVG = function (n, fly) {
-    var body = '', f = fly == null ? -1 : fly;
+  var CRY = [
+    ['18,106 36,94 60,118 60,156', '18,106 36,94 39,131|d', '36,94 60,118 39,131|g', '60,118 60,156 39,131|h'],
+    ['102,106 84,94 60,118 60,156', '102,106 84,94 81,131|f', '84,94 60,118 81,131|e', '60,118 60,156 81,131|g'],
+    ['12,58 38,50 36,94 18,106', '12,58 38,50 15,82|b', '38,50 36,94 15,82|c', '36,94 18,106 15,82|d'],
+    ['108,58 82,50 84,94 102,106', '108,58 82,50 105,82|d', '82,50 84,94 105,82|e', '84,94 102,106 105,82|f'],
+    ['36,94 60,118 84,94 60,74', '36,94 60,118 60,74|c', '84,94 60,118 60,74|d'],
+    ['38,50 60,74 36,94', '38,50 60,74 36,94|b'],
+    ['82,50 60,74 84,94', '82,50 60,74 84,94|c'],
+    ['60,30 82,50 60,74 38,50', '60,30 38,50 60,74|a', '60,30 82,50 60,74|b'],
+    ['60,5 28,32 12,58 38,50 60,30', '60,5 28,32 60,30|b', '28,32 38,50 60,30|a', '28,32 12,58 38,50|c'],
+    ['60,5 92,32 108,58 82,50 60,30', '60,5 92,32 60,30|c', '92,32 82,50 60,30|d', '92,32 108,58 82,50|e']];
+  var CRYPAL = {
+    blue: { a: ['#ffffff', '#c4ecff'], b: ['#e2f7ff', '#8fc6ff'], c: ['#bcd8ff', '#7d88ff'], d: ['#aca6ff', '#6750ec'], e: ['#8567f6', '#452bc4'], f: ['#5d3cd8', '#2f1590'], g: ['#e6bbff', '#955af2'], h: ['#ffc9f3', '#b567ff'] },
+    pink: { a: ['#ffffff', '#ffdcec'], b: ['#fff0f7', '#ffb0d2'], c: ['#ffd0e5', '#ff86ba'], d: ['#ffa9cf', '#ee5b9d'], e: ['#f77fb4', '#c93a80'], f: ['#dd5595', '#96205c'], g: ['#ffd9b8', '#ff8f9e'], h: ['#fff0c4', '#ffac8c'] } };
+  var CRYOUT = 'M60,5 L92,32 L108,58 L102,106 L60,156 L18,106 L12,58 L28,32 Z', cryNo = 0;
+  function twinkle(x, y, r, c) { return '<path class="ctw' + c + '" d="M' + x + ',' + (y - r) + ' Q' + x + ',' + y + ' ' + (x + r) + ',' + y + ' Q' + x + ',' + y + ' ' + x + ',' + (y + r) + ' Q' + x + ',' + y + ' ' + (x - r) + ',' + y + ' Q' + x + ',' + y + ' ' + x + ',' + (y - r) + ' Z"/>'; }
+  QF.crystalSVG = function (n, fly, pal) {
+    var f = fly == null ? -1 : fly, id = 'cry' + (++cryNo), G = CRYPAL[pal] || CRYPAL.blue, body = '';
+    var defs = Object.keys(G).map(function (k) { return '<linearGradient id="' + id + k + '" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="' + G[k][0] + '"/><stop offset="1" stop-color="' + G[k][1] + '"/></linearGradient>'; }).join('');
+    CRY.forEach(function (c) { body += '<polygon class="cslot" points="' + c[0] + '"/>'; });
     CRY.forEach(function (c, i) {
-      body += '<polygon class="cslot" points="' + c[0] + '"/>';
+      if (i >= n && i !== f) return;
+      body += '<g class="cpc' + (i === f ? ' fly' : '') + '">' + c.slice(1).map(function (x) { x = x.split('|'); return '<polygon points="' + x[0] + '" fill="url(#' + id + x[1] + ')"/>'; }).join('') + '<polygon class="cline" points="' + c[0] + '"/></g>';
     });
-    CRY.forEach(function (c, i) { if (i < n || i === f) body += '<polygon class="cpc' + (i === f ? ' fly' : '') + '" points="' + c[0] + '" fill="' + c[1] + '"/>'; });
-    return '<svg class="crysvg' + (n >= QF.SHARDS && f < 0 ? ' whole' : '') + '" viewBox="0 0 120 160" aria-hidden="true">' + body +
-      '<path class="cshine" d="M60,6 L106,46 L106,106 L60,154 L14,106 L14,46 Z"/><path class="cglint" d="M27,56 L27,96 M34,58 L34,78"/></svg>';
+    return '<svg class="crysvg' + (n >= QF.SHARDS && f < 0 ? ' whole' : '') + '" viewBox="0 0 120 160" aria-hidden="true"><defs>' + defs + '<clipPath id="' + id + 'x"><path d="' + CRYOUT + '"/></clipPath></defs>' + body +
+      '<path class="cshine" d="' + CRYOUT + '"/><g clip-path="url(#' + id + 'x)"><path class="csweep" d="M-34,0 L-10,0 L-52,160 L-76,160 Z"/></g>' +
+      '<path class="cglint" d="M24,58 L27,90 M33,32 L52,16"/>' + twinkle(46, 58, 11, '') + twinkle(101, 26, 9, ' b') + twinkle(20, 128, 7, ' c') + '</svg>';
   };
   QF.crystalJoin = function (before, note) {
     var full = before + 1 >= QF.SHARDS, pic = h('div.crybig', { html: '<i class="crays"></i>' + QF.crystalSVG(before, before) + '<i class="cflash"></i>' });
@@ -11240,9 +11278,33 @@ window.QF = {};
     }, 1500);
     return box;
   };
-  function gem(a, b, c) { return '<svg viewBox="0 0 20 26" width="18" height="23" style="vertical-align:-5px;margin-right:5px" aria-hidden="true"><path d="M10,1.5 L18,8 V17.5 L10,24.5 L2,17.5 V8 Z" fill="' + a + '" stroke="#15132e" stroke-width="2" stroke-linejoin="round"/><path d="M10,2.6 L6.4,9 V17 L10,23.2 L3,17.2 V8.4 Z" fill="' + b + '"/><path d="M10,2.6 L6.4,9 H13.6 Z" fill="' + c + '"/><path d="M13.6,9 V17 L10,23.2" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/></svg>'; }
-  QF.shardIcon = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4,3 L16,6 L11,18 Z" fill="#8a6dff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M4,3 L16,6 L8.6,9.6 Z" fill="#c9f0ff"/></svg>';
-  QF.ticketIcon = gem('#ff8fc0', '#ffb3d6', '#fff');
+  function gem(c) {
+    return '<svg viewBox="0 0 20 26" width="18" height="23" style="vertical-align:-5px;margin-right:5px" aria-hidden="true"><path d="M10,1.4 L15.6,6 L18.4,10.4 L17.2,17.6 L10,25 L2.8,17.6 L1.6,10.4 L4.4,6 Z" fill="' + c[4] + '" stroke="#15132e" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M10,2.4 L5,6.4 L2.6,10.4 L6.4,9 L10,5.8 Z" fill="' + c[1] + '"/><path d="M10,2.4 L15,6.4 L17.4,10.4 L13.6,9 L10,5.8 Z" fill="' + c[3] + '"/><path d="M2.6,10.4 L6.4,9 V16 L3.7,17.3 Z" fill="' + c[2] + '"/><path d="M3.7,17.3 L6.4,16 L10,19.4 V23.8 Z" fill="' + c[5] + '"/>' +
+      '<path d="M10,5.8 L13.6,9 V16 L10,19.4 L6.4,16 V9 Z" fill="' + c[2] + '"/><path d="M10,5.8 L6.4,9 V16 L10,12.6 Z" fill="' + c[0] + '"/><path d="M10,5.8 L13.6,9 L10,12.6 Z" fill="' + c[1] + '"/></svg>';
+  }
+  QF.shardIcon = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4,3 L16,6 L11,18 Z" fill="#6a4be8" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M4,3 L16,6 L9.4,9.4 Z" fill="#dff6ff"/><path d="M4,3 L9.4,9.4 L11,18 Z" fill="#a59cff"/></svg>';
+  var OFF = '#2b2556', OFFL = '#5a4fa0';
+  var PIC = {
+    clock: function (f) {
+      var a = f * Math.PI * 2, x = (12 + 9 * Math.sin(a)).toFixed(2), y = (12 - 9 * Math.cos(a)).toFixed(2);
+      return '<circle cx="12" cy="12" r="10.4" fill="' + OFF + '" stroke="' + (f > 0 ? '#eafcff' : OFFL) + '" stroke-width="2"/>' + (f >= 1 ? '<circle cx="12" cy="12" r="9" fill="#3fd0f5"/>' : f > 0 ? '<path d="M12,12 V3 A9,9 0 ' + (f > 0.5 ? 1 : 0) + ' 1 ' + x + ',' + y + ' Z" fill="#3fd0f5"/>' : '') +
+        '<path d="M12,6.4 V12 L15.6,14" fill="none" stroke="' + (f > 0 ? '#fff' : OFFL) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    },
+    medal: function (f, i, n) {
+      return '<circle cx="12" cy="12" r="10.4" fill="' + (f ? '#ffc62e' : OFF) + '" stroke="' + (f ? '#8a5200' : OFFL) + '" stroke-width="2"/>' + (f ? '<circle cx="12" cy="12" r="7.6" fill="#ffe27a"/><path d="M7.8,12.4 L10.9,15.4 L16.4,9" fill="none" stroke="#8a5200" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<text x="12" y="16.4" text-anchor="middle" font-size="12" font-weight="900" fill="#a79bea">' + (i + 1) + '</text>');
+    },
+    star: function (f) { return '<path d="M12,1.8 L15,8.5 L22.2,9.3 L16.9,14.2 L18.4,21.4 L12,17.8 L5.6,21.4 L7.1,14.2 L1.8,9.3 L9,8.5 Z" fill="' + (f ? '#ffd23f' : OFF) + '" stroke="' + (f ? '#9a5f00' : OFFL) + '" stroke-width="1.6" stroke-linejoin="round"/>' + (f ? '<path d="M12,4.4 L10,9.6 L5,10.2 L9,12.4 Z" fill="#fff3b8"/>' : ''); },
+    flame: function (f) { return '<path d="M12.4,1.6 C13.4,7 19.6,9 19.6,15 A7.6,7.6 0 0 1 4.4,15 C4.4,11.6 6.8,10 7.6,7.2 C9.2,8.4 9.8,9.8 10.2,11 C11.6,8.2 11.4,4.8 12.4,1.6 Z" fill="' + (f ? '#ff6a2b' : OFF) + '" stroke="' + (f ? '#8c1d00' : OFFL) + '" stroke-width="1.6" stroke-linejoin="round"/>' + (f ? '<path d="M12.2,10.6 C13,13.6 16,14.4 16,17.4 A4,4 0 0 1 8,17.4 C8,15 11,13.6 12.2,10.6 Z" fill="#ffd23f"/>' : ''); },
+    shard: function (f) { return '<path d="M5,2.6 L19.4,7.4 L13,21.6 Z" fill="' + (f ? '#6a4be8' : OFF) + '" stroke="' + (f ? '#fff' : OFFL) + '" stroke-width="1.6" stroke-linejoin="round"/>' + (f ? '<path d="M5,2.6 L19.4,7.4 L11.4,11 Z" fill="#dff6ff"/><path d="M5,2.6 L11.4,11 L13,21.6 Z" fill="#a59cff"/>' : ''); }
+  };
+  function picsOf(kind, val, total, cls) {
+    var out = '', i, f;
+    for (i = 0; i < total; i++) { f = Math.max(0, Math.min(1, val - i)); if (kind !== 'clock') f = f >= 1 ? 1 : 0; out += '<svg viewBox="0 0 24 24" aria-hidden="true">' + PIC[kind](f, i, total) + '</svg>'; }
+    return h('div.gpics' + (cls ? '.' + cls : total === 10 ? '.ten' : ''), { html: out });
+  }
+  QF.ticketIcon = gem(['#fff', '#ffdcec', '#ffa9cf', '#f77fb4', '#c93a80', '#ffb98f']);
   QF.ticketsOf = function (player) { var r = stats(player)[TK]; return r && !QF.freeItems(player) ? Math.max(0, r.r - r.w) : 0; };
   var ANYW = /^📅\d{4}-\d\d-\d\d\|🏰d7N$/, ANYT = /^📅(\d{4}-\d\d-\d\d)\|🏅T$/, ANYU = '🎁🎫';
   function anyKey(k) { var m; return ANYW.test(k) || !!(m = ANYT.exec(k)) && m[1] >= QF.ANY_FROM; }
@@ -11252,7 +11314,7 @@ window.QF = {};
     return Math.max(0, n - (u ? u.r : 0));
   };
   QF.anyChoices = function (player) { return QF.anyOf(player) ? unowned(player, liveItems()) : []; };
-  QF.anyIcon = gem('#7c5cff', '#a99bff', '#d6f6ff');
+  QF.anyIcon = gem(['#fff', '#d2f1ff', '#9db4ff', '#7d6af5', '#4a2fc9', '#d59bff']);
   QF.picksFor = function (player) {
     if (QF.freeItems(player)) return 0;
     var n = QF.ticketsOf(player), info = dayInfo(player, todayDate()), ev = eventOn(info.date);
@@ -11607,7 +11669,7 @@ window.QF = {};
   };
   QF.powerRule = function () {
     var E = QF.POWER_EARN;
-    return '正確率 100% 累積 ' + E.total + ' 次，或連續 ' + E.streak + ' 次 100%，就隨機送一個特殊道具，拿到之後重新累積。每次打完、結算畫面的正確率是 100% 就算一次，闖關的每一小關也算（至少要答 ' + E.least + ' 題）。';
+    return '正確率 100% 累積 ' + E.total + ' 次，或連續 ' + E.streak + ' 次 100%，就隨機送一個特殊道具，拿到之後重新累積。每次打完、結算畫面的正確率是 100% 就算一次：挑戰電腦、雙人對戰、連線對戰、闖關的每一小關都算。至少要答 ' + E.least + ' 題，而且要出自己的進度；選別的年級題目的「陪玩」不算。';
   };
   QF.powerNode = function (g) {
     if (!g) return null;
@@ -11701,19 +11763,17 @@ window.QF = {};
     function render() {
       QF.iconWho = p.fighter;
       var s = QF.itemStatus(p), d = s.day, wear = p.wear || {}, min = Math.floor(d.ms / 60000), pct = Math.round(d.rate * 100);
-      function bar(label, w, ok, text) {
-        return h('div.goal' + (ok ? '.ok' : ''), h('span.glabel', { text: label }), h('div.gbar', h('i', { style: 'width:' + Math.max(0, Math.min(100, w)) + '%' })), h('span.gtext', { text: text }));
-      }
+      function goal(label, pics, ok, text) { return h('div.goal' + (ok ? '.ok' : ''), h('span.glabel', { text: label }), pics, h('span.gtext', { text: text })); }
       var goals = h('div.goals',
-        bar('⏱ 今天的練習時間' + (d.fast ? '（正確率高於 ' + QF.pct(QF.ITEM_FAST.rate) + '，只要 ' + d.needMin + ' 分鐘）' : ''), d.ms / (d.needMin * 600), d.okTime,
+        goal('⏱ 今天的練習時間' + (d.fast ? '（正確率高於 ' + QF.pct(QF.ITEM_FAST.rate) + '，只要 ' + d.needMin + ' 分鐘）' : ''), picsOf('clock', d.ms / (d.needMin * 60000) * 10, 10), d.okTime,
           Math.min(min, d.needMin) + '／' + d.needMin + ' 分鐘' + (d.okTime ? ' ✔' : d.fast ? '' : '（最高 ' + QF.ITEM_GOOD + ' 場平均高於 ' + QF.pct(QF.ITEM_FAST.rate) + ' 只要 ' + (QF.ITEM_MIN - QF.ITEM_FAST.cut) + ' 分鐘）')),
-        bar('🎯 今天最高 ' + QF.ITEM_GOOD + ' 場完整對戰的平均正確率（要 ' + pct + '% 以上）', d.top2 != null ? d.top2 * 100 : d.rates.length / QF.ITEM_GOOD * 50, d.okRate,
+        goal('🎯 今天最高 ' + QF.ITEM_GOOD + ' 場完整對戰的平均正確率（要 ' + pct + '% 以上）', picsOf('medal', Math.min(d.rates.length, QF.ITEM_GOOD), QF.ITEM_GOOD, 'big'), d.okRate,
           d.top2 != null ? QF.pct(d.top2) + (d.okRate ? ' ✔' : '（再打一場更好的就會拉上來）') : '已打完 ' + d.rates.length + '／' + QF.ITEM_GOOD + ' 場'));
       var makeRows = s.makeups.map(function (k) {
         var m = k.m;
         if (k.self) return null;
         if (!k.today) return k.got ? null : h('div.dim', { text: '🎄 今天沒達標也沒關係：明天（' + md(m.on) + '）正確率最高的 ' + m.top + ' 場完整對戰平均 ' + QF.pct(m.rate) + ' 以上，就可以補領今天的獎勵。' });
-        return h('div.goals', bar('🎄 補領 ' + md(m.day) + ' 的獎勵：今天正確率最高的 ' + m.top + ' 場完整對戰平均 ' + QF.pct(m.rate) + ' 以上', k.got ? 100 : k.avg != null ? k.avg * 100 : k.n / m.top * 50, k.got || k.ok,
+        return h('div.goals', goal('🎄 補領 ' + md(m.day) + ' 的獎勵：今天正確率最高的 ' + m.top + ' 場完整對戰平均 ' + QF.pct(m.rate) + ' 以上', picsOf('medal', k.got ? m.top : Math.min(k.n, m.top), m.top, 'big'), k.got || k.ok,
           k.got ? '補領到了 ✔' : k.avg != null ? QF.pct(k.avg) + (k.ok ? ' ✔' : '（再打一場更好的就會拉上來）') : '已打完 ' + k.n + '／' + m.top + ' 場'));
       }).filter(Boolean);
       var limit = s.eventWeek ? '這一週是' + s.eventWeek.name.replace('連假', '') + '週，只能挑' + nameOf(QF.SETS, s.eventWeek.set) + '。' : '';
@@ -11733,17 +11793,17 @@ window.QF = {};
       var card = h('div.card.todaygift',
         h('b', { text: '🎁 拿道具的四個方法（每週一重新開始）' }),
         h('div.goals',
-          bar('🎲 骰子・隨機一件：七天都過關、打敗本週魔王，擲一次骰子', way.rolled ? 100 : way.days / 7 * 100, !!way.rolled,
+          goal('🎲 骰子・隨機一件：七天都過關、打敗本週魔王，擲一次骰子', picsOf('medal', way.rolled ? 7 : way.days, 7), !!way.rolled,
             way.rolled ? '這一週骰過了 ✔ ' + way.rolled : way.days >= 7 ? '七天都過關了！快去闖關地圖擲骰子' : '已經過關 ' + way.days + '／7 天'),
-          bar('😈 夢魘級・水晶 1 顆：打敗本週魔王之後開啟，再打贏一次', way.night === 'done' ? 100 : way.night === 'open' ? 50 : 0, way.night === 'done',
+          goal('😈 夢魘級・水晶 1 顆：打敗本週魔王之後開啟，再打贏一次', h('div.gcry.' + way.night, { html: QF.crystalSVG(QF.SHARDS) }), way.night === 'done',
             way.night === 'done' ? '這一週的拿到了 ✔' : way.night === 'open' ? '開啟了！打贏就拿到' : '🔒 先打敗本週魔王「' + way.boss + '」'),
-          bar('💎 小夢魘・水晶碎片：每天三小關都過關之後開啟，全英文，打贏拿 1 個', sh.have / QF.SHARDS * 100, false, '碎片 ' + sh.have + '／' + QF.SHARDS + '，再 ' + (QF.SHARDS - sh.have) + ' 個合成一顆水晶（碎片不會歸零）'),
-          bar('⏱ 每週練習滿 ' + wneed + ' 分鐘・水晶 1 顆' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), x.done ? 100 : x.ms / (wneed * 600), x.done,
+          goal('💎 小夢魘・水晶碎片：每天三小關都過關之後開啟，全英文，打贏拿 1 個', picsOf('shard', sh.have, QF.SHARDS), false, '碎片 ' + sh.have + '／' + QF.SHARDS + '，再 ' + (QF.SHARDS - sh.have) + ' 個合成一顆水晶（碎片不會歸零）'),
+          goal('⏱ 每週練習滿 ' + wneed + ' 分鐘・水晶 1 顆' + (wneed !== QF.WEEK_MIN ? '（這一週時段較短，平常是 ' + QF.WEEK_MIN + ' 分鐘）' : ''), picsOf('clock', x.done ? 10 : x.ms / (wneed * 60000) * 10, 10), x.done,
             x.done ? '這一週的拿到了 ✔' : '這一週 ' + wmin + '／' + wneed + ' 分鐘')),
         h('div.dim', { text: '道具兌換水晶可以挑一件還沒有的道具，沒用掉的會留著。「練習木劍」一開始就有；「圓木盾」打贏過一次第 6 天和一次第 7 天的魔王就永久拿到。' }),
         QF.showAdventure ? h('button.btn.sm', { text: '🏰 去闖關', onclick: function () { QF.showAdventure(p.id); } }) : null);
       var pf = s.perfect, ev = QF.itemEarning() ? s.event : null, setName = ev ? nameOf(QF.SETS, ev.set) : '';
-      var perfectRow = !pf || pf.got ? null : h('div.goals', bar('🎯 ' + pf.w.name + '：' + pf.span + '只要有一回合從開打到打倒對手都沒答錯（100%），就多挑一件' + pf.text, 0, false, '還沒有。打贏的那一回合全部答對就算'));
+      var perfectRow = !pf || pf.got ? null : h('div.goals', goal('🎯 ' + pf.w.name + '：' + pf.span + '只要有一回合從開打到打倒對手都沒答錯（100%），就多挑一件' + pf.text, picsOf('star', 0, 1, 'big'), false, '還沒有。打贏的那一回合全部答對就算'));
       if (!QF.itemEarning()) makeRows = [];
       var eventCard = !ev && !perfectRow && !makeRows.length ? null : h('div.card.todaygift',
         h('b', { text: ev ? ev.icon + ' ' + ev.name + '活動（到 ' + md(ev.to) + '）：今天達標，挑一件' + setName : '🎯 限時活動' }),
@@ -11824,9 +11884,9 @@ window.QF = {};
       var sat = QF.findPower(demo) || (QF.powerLeft(p, p.power) > 0 ? QF.findPower(p.power) : null);
       var pg = QF.powerGoal(p), PE = QF.POWER_EARN;
       var powerShelf = !QF.POWERS.length ? null : h('div.shelf.pwshelf', h('div.shelfname', { text: '⚡ 特殊功能道具　一次只能帶一個上場' }),
-        h('div.goals', bar('💯 正確率 100% 累積 ' + PE.total + ' 次・隨機一個', pg.total / PE.total * 100, false, Math.min(pg.total, PE.total) + '／' + PE.total + ' 次'),
-          bar('🔥 連續 ' + PE.streak + ' 次 100%・隨機一個', pg.streak / PE.streak * 100, false, pg.streak + '／' + PE.streak + ' 次')),
-        h('div.dim', { text: '每次打完、結算畫面的正確率是 100% 就算一次，闖關的每一小關也算（至少要答 ' + PE.least + ' 題）。拿到之後重新累積。' }),
+        h('div.goals', goal('💯 正確率 100% 累積 ' + PE.total + ' 次・隨機一個', picsOf('star', pg.total, PE.total, 'many'), false, Math.min(pg.total, PE.total) + '／' + PE.total + ' 次'),
+          goal('🔥 連續 ' + PE.streak + ' 次 100%・隨機一個', picsOf('flame', pg.streak, PE.streak, 'big'), false, pg.streak + '／' + PE.streak + ' 次')),
+        h('div.dim', { text: '每次打完、結算畫面的正確率是 100% 就算一次：挑戰電腦、雙人對戰、連線對戰、闖關的每一小關都算（至少要答 ' + PE.least + ' 題，陪玩不算）。拿到之後重新累積。' }),
         h('div.pwrow', QF.POWERS.map(function (it) {
           var left = QF.powerLeft(p, it.id), on = left > 0 && p.power === it.id;
           return h('button.pwbtn.' + it.rare + (on ? '.on' : '') + (left ? '' : '.nohave'), { title: left ? (on ? '收起來' : '裝備') + it.name : '還沒有' + it.name, onclick: function () {
@@ -11840,6 +11900,10 @@ window.QF = {};
               h('span.pwstate', { text: free ? (on ? '✔ 裝備中' : '點一下裝備') + '・測試角色用不完' : left ? (on ? '✔ 裝備中' : '點一下裝備') + '・剩 ' + left + ' 次' : '還沒有' })));
         })),
         h('div.dim', { text: '在這裡裝備，開打之後就不能換。對戰時按一下憤怒表情下面的小圖才會開啟。沒發動就不會用掉；發動過的就算中途離開也算用掉，用完就會消失。連線對戰為了公平，不能帶。' }));
+      var tip = '💎 小夢魘的水晶碎片 ' + sh.have + '／' + QF.SHARDS + '，再 ' + (QF.SHARDS - sh.have) + ' 個就能合成一顆「道具兌換水晶」。闖關每天的小夢魘（全英文）打贏拿 1 個。';
+      var have = '💎 你有 ' + s.any + ' 顆完整的「道具兌換水晶」！' + (s.anyChoices.length ? '一顆可以挑一件還沒有的道具：點右邊亮起來的道具，再點一次就拿到。' : '道具你都有了，先留著，等新道具上架再用。');
+      function cryBtn(cls, say, n, text) { return h('button.' + cls, { type: 'button', title: say, onclick: function () { note = say; render(); } }, h('div.crypic', { html: QF.crystalSVG(n) }), h('span', { text: text })); }
+      var crystals = h('div.wardcry', cryBtn('cryb', tip, sh.have, sh.have + '／' + QF.SHARDS), s.any ? cryBtn('cryb.full', have, QF.SHARDS, '×' + s.any) : null);
       QF.show(h('div.screen.wardrobe' + (tryBar ? '.hastry' : ''),
         h('div.topbar', h('button.btn', { text: '← 返回', onclick: function () { QF.showTitle(); } }), h('h2', { text: '🎒 道具庫' }),
           kids.length > 1 ? h('div.whose', kids.map(function (k) {
@@ -11849,6 +11913,7 @@ window.QF = {};
         QF.cloudWarn ? QF.cloudWarn() : null,
         h('div.wardcols',
           h('div.wardleft',
+            crystals,
             h('div.wardprev', { style: '--sc:' + QF.FIGHTERS[p.fighter].scale }, h('div.fwrap', { html: QF.fighterSVG(p.fighter, { human: human, wear: Object.keys(look).length ? look : null }) }), sat ? QF.powerSat(sat, -(Date.now() % 2615) + 'ms') : null),
             h('div.fname', { text: QF.fighterName(p.fighter) }),
             h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center' }, h('button.btn.sm', { text: human ? '看動物型態' : '看本人型態', onclick: function () { human = !human; render(); } }), wearingAny() ? h('button.btn.sm', { html: STRIP_ICON + '全部脫掉', title: '一鍵脫掉身上所有裝備（道具都還在）', onclick: stripAll }) : null),
@@ -14510,7 +14575,7 @@ window.QF = {};
         body = [h('div.wpword.phdemo', isAbc ? h('span.wptext.phabc', P.big + ' ', h('span.b', { text: P.low })) : h('span.wppic', { text: P.pic }), isAbc ? h('span.pharrow', { text: '➜', 'aria-hidden': 'true' }) : null, h('span.wptext.phw', phLetters(P.word, isAbc ? [P.low === 'x' ? P.word.length - 1 : 0] : P.at)), h('span.wphint', { text: (isAbc ? P.pic + ' ' : '') + P.zh })),
           P.tip ? h('div.slip', { text: '💡 ' + P.tip }) : null,
           h('div.phcmp', q.phMine ? h('button.btn', { text: '🗣 我念的', onclick: function () { QF.playUrl(q.phMine); } }) : null, h('button.btn', { text: '🔊 標準的', onclick: function () { QF.speakThen(isAbc ? '/' + P.low + '/' : P.word, null, true); } }))];
-        if (isAbc) { demo = true; showDemo = [['/' + P.low + '/', 0, 0], ['/' + P.low + '/', 0, 0], [P.word, 1, 0], [P.word, 1, QF.SLOW]]; } else plan = [[0, P.word], [1900, P.word]];
+        if (isAbc) { demo = true; showDemo = [['/' + P.low + '/', 0, 0], ['/' + P.low + '/', 0, 0], [P.word, 1, 0], [P.word, 1, 0]]; } else plan = [[0, P.word], [1900, P.word]];
         head = isAbc ? (ok ? '✔ 答對了！' : '') + '👂 聽示範：' + P.low + ' 的聲音就在 ' + P.word + (P.low === 'x' ? ' 的最後面' : ' 的開頭') : ok ? '✔ 答對了！再聽一次，跟著念' : res.notyet ? '📖 沒關係，先學起來：聽電腦念，跟著念一次' : '🔊 聽聽看正確的聲音，跟著念一次';
       } else if (q.read) {
         body = [h('div.wpword', q.pic ? h('span.wppic', { text: q.pic }) : null, h('span.wptext', { style: 'font-size:min(clamp(44px, 9vw, 96px), ' + (105 / Math.max(6, q.word.length)).toFixed(1) + 'vw)', text: q.word }), q.hint ? h('span.wphint', { text: q.hint }) : null)];
@@ -14591,7 +14656,7 @@ window.QF = {};
       try {
         for (;;) {
           el = performance.now() - t0;
-          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.ph || q.listen || q.read || q.echo || q.full || q.tell) QF.speakThen(plan[step][1], null, true, (q.listen || q.read || q.echo || q.full || q.tell || q.ph && q.ph.kind === 'word') && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }
+          for (; step < plan.length && el >= plan[step][0]; step++) { if (voice || q.ph || q.listen || q.read || q.echo || q.full || q.tell) QF.speakThen(plan[step][1], null, true, (q.listen || q.read || q.echo || q.full || q.tell) && step ? QF.SLOW : 0); else QF.speak(plan[step][1]); }
           if (ok) {
             if (el >= minMs && !demo) break;
             bar.style.width = Math.max(0, 100 - el / minMs * 100).toFixed(1) + '%';
