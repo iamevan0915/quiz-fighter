@@ -1478,6 +1478,12 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
 .wordpop .peekq, .wordpop .peekbar { display: none; }
 .wordpop .peekm { opacity: 1; }
 @media (max-width: 560px) and (min-height: 700px) { .panel:has(.qart.wide) .choices.arts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 6px; } }      /* 手機直拿：上面已經有一張大圖，四張圖卡就排成一排，角色才不會被擠不見 */
+/* 第 99 版：「21 顆」和「第 21 顆」哪一張圈對了（num30-play.js）——選項是一整排一整排的圖，兩張各佔一半才看得清楚；手機直拿上下排 */
+.choices.arts.two:has(.widecard) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: min(820px, 100%); }
+.choices.arts.two:has(.widecard) .choice:last-child { grid-column: auto; }
+.optart:has(.widecard) { width: min(370px, 100%); }
+.wpans .optart:has(.widecard) { width: min(400px, 78vw); } @media (max-height: 480px) { .wpans .optart:has(.widecard) { width: 230px; } }
+@media (max-width: 560px) and (min-height: 700px) { .choices.arts.two:has(.widecard) { grid-template-columns: minmax(0, 1fr); width: min(330px, 100%); gap: 10px; } .choices.arts:has(.widecard) .choice { padding: 5px 8px; } }
 
 </style>
 </head>
@@ -1682,7 +1688,7 @@ window.QF = {};
   // 四位數以上的整數加千分位逗號：890000 → 890,000。
   // 不動的：小數點後面的數字、年份與日期（2026 年、2026/12/25）、本來就有逗號的。只改「畫面上怎麼顯示」，答案比對和語音都還是用原本的數字。
   // 首頁顯示的版本：日期（括號裡是 Google 部署的第幾版）。每次更新到網址之前，這裡要跟著改。
-  QF.VERSION = '2026.12.28(98)';
+  QF.VERSION = '2026.12.28(99)';
 
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
@@ -7888,6 +7894,191 @@ window.QF = {};
       { owner: 'tiger', set: set('g1a-look', '一上數學：看圖動腦（骰子、翹翹板、排隊、圖案算式）', 'math', ['dice1', 'heavy1', 'queue1', 'symb1'], { speak: true, timeLimit: 60 }) },
       { owner: 'tiger', set: set('g1a-solid', '一上數學：數積木、像球像罐子像盒子', 'math', ['blocks1', 'solid1'], { speak: true }) },
       { owner: 'deer', set: set('g4a-puzzle', '四年級動動腦：圖案算式、看線索排順序', 'math', ['symb4', 'logic4'], { timeLimit: 90 }) }
+    ];
+  });
+})(window.QF);
+
+</script>
+<script>
+/* 知識對決 — num30-play.js：一年級「30 以內的數」照學校考卷的題型出題（第 99 版）
+   家長 2026-12-28 給了學校評量卷（一上數學，範圍：8、30 以內的數）：「道一的學校考卷，創造學習題庫」
+   原本的 g1a-num30 只有接著數、比大小、幾個十幾個一；考卷上考的這些沒有練到，這裡補上：
+     cnt30  數一數有幾個（11～30，十個十個數）、拿走 1 個／放進 1 個
+     nth30  第幾個：看旁邊的號碼找第 ○ 個、排第幾個、前面有幾個
+     gap30  照順序填空格（往上數、倒著數，空格在中間）
+     more30 ○ 比 △ 多還是少（考卷五-5 錯的：先說誰就看誰）
+     card30 「21 顆」和「第 21 顆」（考卷二-5 錯的。家長 2026-12-28：「他對題目理解錯了，從上排左到右數，然後圈了第21個」——
+            不是數錯，是把「幾顆」當成「第幾顆」。有「第」只圈一顆，沒有「第」要全部圈起來）
+     ring30 圈出剛好的數量（圈太多、圈太少、還要再圈幾顆）
+     mon30  小怪獸吃數字：比 ○ 大、比 ○ 小、在兩個數中間的全部選出來（考卷七-3 錯的）
+   前三種放一組，和考卷上錯的有關的那四種另外放一組（熟悉度先設「新學」，出得多一點；練熟了會自己變少）。
+   圖都是自己畫的，只用 mirror.js 白名單裡的標籤，連線對戰時對手那一台才看得到。 */
+(function (QF) {
+  'use strict';
+  var P = QF.pick, R = QF.rand, INK = '#15132e', OPS = QF.mathOps;
+  function mix(a) { return QF.shuffle(a.slice()); }
+  function emo(e, x, y, size) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="middle">' + e + '</text>'; }
+  function word(t, x, y, size, fill) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="800" text-anchor="middle" fill="' + (fill || INK) + '">' + t + '</text>'; }
+  function frame(w, h, s) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="14" fill="#fffdf5" stroke="' + INK + '" stroke-width="4"/>' + s + '</svg>'; }
+  function pic(e) { return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' + emo(e, 60, 90, 84) + '</svg>'; }
+  function num(prompt, ans, suffix, how, more) { var q = { prompt: prompt, answer: String(ans), how: how, artWide: 'big' }; if (suffix) q.suffix = suffix; Object.keys(more).forEach(function (k) { q[k] = more[k]; }); return q; }
+  function tens(n) { var t = Math.floor(n / 10), o = n % 10; return t + ' 個十' + (o ? '和 ' + o + ' 個一' : '') + '，是 ' + n; }
+
+  // [圖, 名字, 量詞]
+  var THING = [['🍬', '糖果', '顆'], ['🍎', '蘋果', '顆'], ['🍓', '草莓', '顆'], ['🐟', '小魚', '隻'], ['🌸', '小花', '朵'], ['🎈', '氣球', '個'], ['⭐', '星星', '顆'], ['🚗', '車子', '台'], ['⚽', '足球', '顆'], ['🍪', '餅乾', '片']];
+  var CELL = 38;
+  function grid(e, rows) {      // rows＝每一排幾個，靠左排整齊
+    var s = '';
+    rows.forEach(function (n, r) { for (var i = 0; i < n; i++) s += emo(e, 14 + CELL * (i + 0.5), 42 + r * CELL, 30); });
+    return s;
+  }
+  function card(rows, s) { return frame(28 + CELL * 10, 24 + CELL * rows.length, s); }
+
+  // ---------- 數一數（11～30） ----------
+  function fullRows(n) { var a = []; while (n > 0) { a.push(Math.min(10, n)); n -= 10; } return a; }
+  function looseRows(n) {      // 每一排不一樣多（6～9 個），不能只數第一排
+    var k = Math.ceil(n / 8), a, i, sum;
+    do { a = []; sum = 0; for (i = 0; i < k - 1; i++) { a.push(R(5, 9)); sum += a[i]; } a.push(n - sum); } while (a[k - 1] < 3 || a[k - 1] > 9);
+    return a;
+  }
+  OPS.cnt30 = function () {
+    var t = P(THING), n = R(11, 30), f = R(0, 3), rows = Math.random() < 0.5 ? fullRows(n) : looseRows(n), art = card(rows, grid(t[0], rows)), up, ask;
+    if (f < 2 || f === 2 && n === 30) return num('數一數，' + t[1] + '有', n, t[2], '10 ' + t[2] + '、10 ' + t[2] + '圈起來：' + tens(n), { art: art, label: '數一數：' + n + ' 個', say: '數一數，' + t[1] + '有幾' + t[2] + '？' });
+    up = f === 2; ask = up ? '再放進 1 ' + t[2] + '，有' : '拿走 1 ' + t[2] + '，還有';
+    return num(ask, up ? n + 1 : n - 1, t[2], '圖上有 ' + n + ' ' + t[2] + '，' + (up ? '多 1 是 ' + (n + 1) : '少 1 是 ' + (n - 1)), { art: art, label: '數一數：' + n + ' 個，' + (up ? '再放進 1 個有 ' + (n + 1) : '拿走 1 個剩 ' + (n - 1)) + ' 個', say: '數一數圖上的' + t[1] + '。' + ask + '幾' + t[2] + '？' });
+  };
+
+  // ---------- 第幾個 ----------
+  var PET = [['🐶', '小狗'], ['🐱', '小貓'], ['🐰', '兔子'], ['🐻', '小熊'], ['🐷', '小豬'], ['🐵', '猴子'], ['🐸', '青蛙'], ['🐼', '熊貓'], ['🐤', '小雞'], ['🦊', '狐狸'], ['🐨', '無尾熊'], ['🐧', '企鵝']];
+  function line(list, first, tags) {      // 一排動物，下面的箭頭寫第幾個；tags＝要寫號碼的位置，寫 null 的地方畫「？」
+    var s = '', w = 28 + list.length * 46;
+    list.forEach(function (p, i) {
+      var x = 14 + 46 * (i + 0.5); s += emo(p[0], x, 50, 36);
+      if (!(i in tags)) return;
+      s += '<path d="M' + x + ' 62 L' + (x - 7) + ' 73 L' + (x + 7) + ' 73 Z" fill="#d6336c"/>' + word(tags[i] == null ? '？' : '第' + (first + i), x, 93, 18, '#d6336c');
+    });
+    return frame(w, 106, s);
+  }
+  OPS.nth30 = function () {
+    var f = R(0, 3), n, list, first, a, b, k, tags = {}, o, arts = {}, w, q, s;
+    if (f === 3) {      // 排第 19 個，前面有幾個（自己不算）
+      w = P(PET); n = R(11, 30); s = '';
+      ['1', '2', '3', '⋯', '？'].forEach(function (t, i) { s += '<circle cx="' + (38 + i * 52) + '" cy="54" r="21" fill="#e6f4ff" stroke="' + INK + '" stroke-width="3"/>' + word(t, 38 + i * 52, 62, 22); });
+      s += emo(w[0], 312, 58, 46) + word('第 ' + n, 312, 90, 20, '#d6336c') + word('前面', 38, 24, 16, '#6b6785');
+      q = w[1] + '排在第 ' + n + ' 個，前面有幾隻動物？';
+      return num(q, n - 1, '隻', '前面不可以算' + w[1] + '自己，比 ' + n + ' 少 1，是 ' + (n - 1), { art: frame(360, 104, s), label: '排第 ' + n + '，前面有 ' + (n - 1) + ' 隻', say: q });
+    }
+    list = mix(PET).slice(0, 8); first = R(8, 23);
+    if (f === 0) {      // 只寫第一個是第幾，問某一個排第幾
+      k = R(3, 7); tags[0] = 1; tags[k] = null; n = first + k; q = list[k][1] + '排在第幾個？';
+      return num(q, n, '', '從第 ' + first + ' 個開始，一個一個往下數，數到' + list[k][1] + '是第 ' + n + ' 個', { art: line(list, first, tags), label: '看號碼數第幾個：第 ' + n + ' 個', say: '第一個是第' + first + '個。' + q });
+    }
+    a = R(0, 2); b = R(6, 7); do { k = R(0, 7); } while (k === a || k === b); tags[a] = 1; tags[b] = 1; n = first + k;
+    o = [k]; mix([k - 1, k + 1, k - 2, k + 2, k + 3, k - 3]).forEach(function (i) { if (o.length < 4 && i >= 0 && i < 8) o.push(i); });
+    o = mix(o).map(function (i) { arts[list[i][1]] = pic(list[i][0]); return list[i][1]; });
+    q = '第 ' + n + ' 個是誰？'; b = Math.abs(k - a) <= Math.abs(k - b) ? a : b;
+    return { type: 'choice', art: line(list, first, tags), artWide: 'big', prompt: q, answer: list[k][1], options: o, optionArt: arts, label: '看號碼找出第 ' + n + ' 個', how: '從第 ' + (first + b) + ' 個' + (k > b ? '往右' : '往左') + '數 ' + Math.abs(k - b) + ' 個，' + (k > b ? '一次多 1' : '一次少 1') + '，第 ' + n + ' 個是' + list[k][1], say: q };
+  };
+
+  // ---------- 照順序填空格 ----------
+  OPS.gap30 = function () {
+    var m = 6, up = Math.random() < 0.5, lo = P([R(1, 25), R(15, 19), R(22, 25)]), l = [], i, k = R(0, m - 1), k2, s = '', col = P(['#ffd8a8', '#b2f2bb', '#a5d8ff', '#fcc2d7']);
+    for (i = 0; i < m; i++) l.push(up ? lo + i : lo + m - 1 - i);
+    k2 = (k + P([2, 3, 4])) % m;      // 另外再空一格（不問），才不會只看隔壁就好
+    l.forEach(function (n, i) {
+      var x = 40 + i * 62; if (i) s += '<line x1="' + (x - 40) + '" y1="46" x2="' + (x - 22) + '" y2="46" stroke="' + INK + '" stroke-width="4"/>';
+      s += '<circle cx="' + x + '" cy="46" r="26" fill="' + (i === k ? '#ffe066' : col) + '" stroke="' + INK + '" stroke-width="3"/>' + (i === k ? word('？', x, 56, 28, '#c92a2a') : i === k2 ? '' : word(n, x, 55, 25));
+    });
+    return num('照順序填，？是', l[k], '', (up ? '越來越大，一次多 1：' : '越來越小，一次少 1：') + l.join('、'), { art: frame(390, 92, s), label: (up ? '往上數' : '倒著數') + '填空格：' + l.map(function (n, i) { return i === k ? '（' + n + '）' : n; }).join('、'), say: '照數字的順序，問號是多少？' });
+  };
+
+  // ---------- 誰比誰多 ----------
+  var PAIR = [[['🌽', '玉米'], ['🥕', '紅蘿蔔']], [['👕', '衣服'], ['👖', '褲子']], [['🍦', '冰淇淋'], ['🍩', '甜甜圈']], [['🐶', '小狗'], ['🐱', '小貓']], [['⚽', '足球'], ['🎈', '氣球']], [['🍎', '蘋果'], ['🍌', '香蕉']], [['🥄', '湯匙'], ['🍴', '叉子']]];
+  function heap(e, n, x0, w) {      // 一堆：五個一排
+    var s = ''; for (var i = 0; i < n; i++) s += emo(e, x0 + (i % 5) * w, 34 + Math.floor(i / 5) * w, 26); return s;
+  }
+  OPS.more30 = function () {
+    var p = mix(P(PAIR)), x = p[0], y = p[1], f = R(0, 2), top = f === 1 ? 20 : 30, a, b, s, rows, ask, ans, big, hi, art, why;
+    do { a = R(f === 1 ? 8 : 9, top); b = a + P([-1, 1]) * R(1, 7); } while (b < 8 || b > top);
+    if (f === 1) {      // 兩堆都要自己數
+      rows = Math.ceil(Math.max(a, b) / 5); s = heap(x[0], a, 28, 34) + heap(y[0], b, 226, 34) + '<line x1="196" y1="14" x2="196" y2="' + (rows * 34 + 6) + '" stroke="' + INK + '" stroke-width="3" stroke-dasharray="7 7"/>';
+      art = frame(392, rows * 34 + 20, s);
+    } else art = frame(360, 104, [[x, a, 14], [y, b, 188]].map(function (t) { return '<rect x="' + t[2] + '" y="14" width="158" height="76" rx="12" fill="#e6f4ff" stroke="' + INK + '" stroke-width="3"/>' + emo(t[0][0], t[2] + 42, 68, 46) + word(t[1] + ' 個', t[2] + 108, 62, 27); }).join(''));
+    hi = a > b ? x : y; why = x[1] + ' ' + a + ' 個，' + y[1] + ' ' + b + ' 個。';
+    if (f === 2) {
+      big = Math.random() < 0.5; ans = big === (a > b) ? x[1] : y[1]; ask = '哪一種比較' + (big ? '多' : '少') + '？'; s = {}; s[x[1]] = pic(x[0]); s[y[1]] = pic(y[0]);
+      return { type: 'choice', art: art, artWide: 'big', prompt: ask, answer: ans, options: [x[1], y[1]], optionArt: s, label: a + ' 個和 ' + b + ' 個，選出比較' + (big ? '多' : '少') + '的', how: why + Math.max(a, b) + ' 比 ' + Math.min(a, b) + ' 大，所以' + hi[1] + '比較多', say: ask };
+    }
+    ask = x[1] + '比' + y[1] + '多，還是少？'; ans = a > b ? '多' : '少';
+    return { type: 'choice', art: art, artWide: 'big', prompt: ask, answer: ans, options: ['多', '少'], label: (f === 1 ? '數一數再比：' : '看數字比：') + a + ' 個比 ' + b + ' 個' + ans, how: why + '先說' + x[1] + '，就看' + x[1] + '：' + a + ' 比 ' + b + (a > b ? ' 大，所以是「多」' : ' 小，所以是「少」'), say: ask };
+  };
+
+  // ---------- 圈出剛好的數量 ----------
+  function ring(rows, k) {      // 把前 k 個圈起來（一排一排圈，最後一排可能只圈一部分）
+    var left = k, y = 14, r = [], l = [];
+    rows.forEach(function (n) { var c = Math.min(n, left), x; if (!c) return; left -= c; x = 14 + c * CELL; r.push(x + ',' + y, x + ',' + (y + CELL)); y += CELL; });
+    l = ['12,' + y, '12,14'];
+    return '<polygon points="' + r.concat(l).join(' ') + '" fill="#ffec99" stroke="#e8590c" stroke-width="4" stroke-linejoin="round"/>';
+  }
+  function ringHow(rows, k) {      // 圈起來的：10 ＋ 9 ＋ 2 ＝ 21
+    var left = k, p = []; rows.forEach(function (n) { var c = Math.min(n, left); if (c) p.push(c); left -= c; });
+    return p.length > 1 ? p.join(' ＋ ') + ' ＝ ' + k : String(k);
+  }
+  OPS.ring30 = function () {
+    var t = P(THING), rows = [P([10, 10, 9]), P([10, 9, 9, 8]), R(7, 10)], all = rows[0] + rows[1] + rows[2], n = R(12, Math.min(26, all - 3)), f = R(0, 2), d, k, q, ans, how;
+    k = f === 0 ? n + P([-2, -1, 0, 0, 1, 2]) : f === 1 ? n - R(1, 4) : n;
+    var art = card(rows, ring(rows, k) + grid(t[0], rows)); how = '一排一排加，圈起來的有 ' + ringHow(rows, k) + ' ' + t[2];
+    if (f === 2) return num('圈起來的' + t[1] + '有', k, t[2], how + '（每一排不一定是 10 ' + t[2] + '）', { art: art, label: '圈起來的有 ' + k + ' 個', say: '圈起來的' + t[1] + '有幾' + t[2] + '？' });
+    if (f === 1) { d = n - k; q = '要圈出 ' + n + ' ' + t[2] + '，還要再圈'; return num(q, d, t[2], how + '，再數 ' + d + ' ' + t[2] + '就是 ' + n, { art: art, label: '圈了 ' + k + ' 個，要圈出 ' + n + ' 個，再圈 ' + d + ' 個', say: '要圈出' + n + t[2] + t[1] + '，還要再圈幾' + t[2] + '？' }); }
+    ans = k === n ? '剛剛好' : k > n ? '圈太多' : '圈太少'; q = '要圈出 ' + n + ' ' + t[2] + '，圈對了嗎？';
+    return { type: 'choice', art: art, artWide: 'big', prompt: q, answer: ans, options: ['圈太少', '剛剛好', '圈太多'], label: '要圈出 ' + n + ' 個，圈了 ' + k + ' 個：' + ans, how: how + (k === n ? '，剛剛好' : '，要 ' + n + ' ' + t[2] + '，' + ans + '了'), say: '要圈出' + n + t[2] + t[1] + '，圈對了嗎？圈太少，剛剛好，還是圈太多？' };
+  };
+
+  // ---------- 「21 顆」還是「第 21 顆」 ----------
+  function only(rows, k) {      // 只圈第 k 個（一排一排從左邊數）
+    var r = 0; while (k > rows[r]) k -= rows[r++];
+    return '<circle cx="' + (14 + CELL * (k - 0.5)) + '" cy="' + (32 + r * CELL) + '" r="20" fill="#ffec99" stroke="#e8590c" stroke-width="5"/>';
+  }
+  OPS.card30 = function () {
+    var t = P(THING), rows = [10, P([10, 9]), R(5, 8)], n = R(12, rows[0] + rows[1] + rows[2] - 2), nth = Math.random() < 0.5, all = n + ' ' + t[2], one = '第 ' + n + ' ' + t[2], ans = nth ? one : all, g = grid(t[0], rows), arts = {}, how, q;
+    how = '有「第」：第 ' + n + ' ' + t[2] + '，只圈那 1 ' + t[2] + '。沒有「第」：' + all + '，要把 ' + all + '全部圈起來';
+    if (Math.random() < 0.4) {
+      q = '這樣是圈出「' + all + '」，還是圈出「' + one + '」？';
+      return { type: 'choice', art: card(rows, (nth ? only : ring)(rows, n) + g), artWide: 'big', prompt: '這樣是圈出什麼？', answer: ans, options: [all, one], label: '看圖分辨「幾個」和「第幾個」：' + (nth ? '第 ' : '') + n + ' 個', how: how, say: q };
+    }
+    function big(s) { return card(rows, s + g).replace('<svg ', '<svg class="widecard" '); }      // 整排的圖要大一點才看得出圈在哪裡（css：.widecard）
+    arts[all] = big(ring(rows, n)); arts[one] = big(only(rows, n));
+    q = '圈出' + ans.replace(/ /g, '') + t[1] + '，哪一張圈對了？';
+    return { type: 'choice', prompt: '圈出「' + ans + '」' + t[1] + '，哪一張圈對了？', answer: ans, options: mix([all, one]), optionArt: arts, label: '「幾個」和「第幾個」：圈出' + (nth ? '第 ' : ' ') + n + ' 個', how: how, say: q, ansSay: nth ? '只圈第' + n + t[2] : '全部圈起來，圈' + n + t[2] };
+  };
+
+  // ---------- 小怪獸吃數字 ----------
+  function key(list) { return list.slice().sort().join('、'); }      // 和 pick-play.js 的 key 同一個寫法
+  OPS.mon30 = function () {
+    var f = P([0, 0, 1, 2]), m = P(['👾', '👹', '🐲', '🦖']), a, b, ok, yes, no, k, l, g = 0, talk, ask, how, all;
+    do {
+      a = f === 0 ? R(12, 26) : R(8, 19); b = a + R(5, 11);
+      ok = f === 0 ? function (x) { return x > a; } : f === 1 ? function (x) { return x < a; } : function (x) { return x > a && x < b; };
+      l = []; for (k = 1; k <= 30; k++) if (f === 2 || k >= a - 12 && k <= a + 12) l.push(k);
+      k = R(2, 3); yes = mix(l.filter(ok)).slice(0, k);
+      no = mix(l.filter(function (x) { return !ok(x) && x !== a && !(f === 2 && x === b); })).slice(0, 5 - yes.length);
+      no.push(Math.random() < 0.4 ? a : mix(l.filter(function (x) { return !ok(x) && x !== a && no.indexOf(x) < 0 && !(f === 2 && x === b); }))[0]);      // 有時候放那個數自己：一樣大，不算
+    } while ((b > 30 && f === 2 || yes.length < 2 || no.some(function (x) { return x == null; }) || yes.length + no.length !== 6 || f === 2 && !(no.some(function (x) { return x <= a; }) && no.some(function (x) { return x >= b; }))) && ++g < 500);
+    talk = f === 0 ? '比 ' + a + ' 大' : f === 1 ? '比 ' + a + ' 小' : '比 ' + a + ' 大，又比 ' + b + ' 小';
+    all = yes.concat(no, f === 2 ? [a, b] : [a]).filter(function (x, i, z) { return z.indexOf(x) === i; }).sort(function (x, y) { return x - y; }).map(function (x) { return x === a || f === 2 && x === b ? '【' + x + '】' : x; }).join('、');
+    how = '從小排到大：' + all + '。' + (f === 0 ? a + ' 後面的才比 ' + a + ' 大' : f === 1 ? a + ' 前面的才比 ' + a + ' 小' : a + ' 和 ' + b + ' 中間的才對') + '，一樣大的不算';
+    ask = '哪些數會被吃掉？'; yes = yes.map(String); no = no.map(String);
+    return { type: 'multi', pre: m + '「我要吃' + talk + '的數！」', prompt: ask, wants: yes, picks: mix(yes.concat(no)), answer: key(yes), count: yes.length, label: talk + '的數：' + key(yes), how: how, say: '小怪獸說：我要吃' + talk.replace(/ /g, '') + '的數。哪些數會被吃掉？一共有' + (yes.length === 2 ? '兩' : '三') + '個。', ansSay: yes.join('，') };
+  };
+
+  // ---------- 題組登記 ----------
+  // 家長 2026-12-28：「剛剛考卷創造題庫後，直接加入今天的題目」：自己家的版本到 1/11 以前多出（大約每三題一題，QF.HOT），之後自己回到一般的比重。別的家庭照一般比重
+  var HOT = window.QF_HOME ? 0 : new Date(2027, 0, 11).getTime();
+  function set(id, name, level, ops) { var s = { id: id, name: name, subject: 'math', kind: 'gen', level: level, timeLimit: 70, speak: true, gen: { ops: ops, max: 30, tmin: 2, tmax: 9 }, items: [] }; if (HOT) s.hot = HOT; return s; }
+  (QF.morePacks = QF.morePacks || []).push(function () {
+    return [
+      { owner: 'tiger', set: set('g1a-num30t', '翰林數學一上 8：30 以內的數（數一數、第幾個、填空格）', 'practice', ['cnt30', 'nth30', 'gap30']) },
+      { owner: 'tiger', set: set('g1a-num30w', '翰林數學一上 8：考卷加強（幾個和第幾個、誰比誰多、小怪獸吃數字）', 'new', ['card30', 'ring30', 'more30', 'mon30']) }
     ];
   });
 })(window.QF);
@@ -19161,6 +19352,7 @@ window.QF = {};
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
     ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'], ['kodd', '分分看（哪一個不是同一類）'], ['kfill', '放滿盒子（5 和 10）'], ['knth', '第幾個'],
     ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kmem', '記憶遊戲（大班）'], ['mem1', '記憶遊戲：記圖片（一年級）'], ['memn1', '記憶遊戲：記數字（一年級）'], ['mem4', '記憶遊戲：記圖片（四年級）'], ['memn4', '記憶遊戲：記數字（四年級）'], ['memw4', '記憶遊戲：購物清單'], ['join1', '拼國字、拆國字'], ['join4', '同一個偏旁，加哪個部首'], ['ordword1', '把字母排成單字（一年級）'], ['ordword4', '把字母排成單字（四年級）'], ['guess1', '猜數字（20 以內）'], ['guess4', '看線索猜數字（四年級）'], ['enpic1', '讀英文句子選圖'], ['menu1', '看菜單（10 元以內）'], ['menu4', '看菜單（一共幾元、找回幾元）'], ['sched1', '看課表（一年級）'], ['sched4', '看課表（四年級）'], ['wea1', '看天氣圖'], ['temp4', '看氣溫表'], ['bus4', '看公車時刻表'], ['notice4', '讀通知單'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'], ['dec5', '多位小數（位值、比大小、幾個 0.001）'], ['decadd5', '多位小數加減'], ['factor5', '因數與公因數'], ['multi5', '倍數與公倍數'], ['gcd5', '公因數、公倍數的應用題'], ['eqfrac5', '擴分和約分'], ['common5', '通分比大小'], ['divfrac5', '分數、除法和小數互換'], ['poly5', '多邊形（看圖）'], ['sector5', '扇形和圓心角（看圖）'], ['fradd5', '異分母分數加減'], ['sym5', '線對稱圖形、對稱軸有幾條'], ['symgrid5', '方格紙上的線對稱'], ['ops5', '三步驟四則運算'], ['avg5', '平均'], ['area5', '平行四邊形、三角形、梯形的面積'], ['areax5', '複合圖形的面積'], ['solid5', '柱體、錐體和球'], ['story5', '五年級生活應用題'], ['ordfrac5', '排順序：分數比大小（五年級）'], ['orddec5', '排順序：多位小數比大小'], ['ordsoc5', '排先後：臺灣的歷史'], ['ordzh5', '排順序：五年級國語句子'], ['orden5', '排順序：五年級英文句子'], ['mat5frac', '配對：約分後相等的分數'], ['mat5dec', '配對：分數和小數'], ['mat5area', '配對：圖形和面積公式'], ['mat5solid', '配對：立體形體的特徵'], ['mat5opp', '配對：五年級相反詞'], ['mat5en', '配對：五年級英文單字和意思'], ['mat5sci', '配對：五年級自然'], ['mat5soc', '配對：五年級社會'], ['sel5factor', '全部選出來：因數'], ['sel5multi', '全部選出來：倍數'], ['sel5frac', '全部選出來：相等的分數'], ['sel5tri', '全部選出來：能圍成三角形的邊長'], ['sel5sym', '全部選出來：線對稱圖形'], ['sel5zh', '全部選出來：修辭、部首、語詞'], ['sel5en', '全部選出來：五年級英文單字分類'], ['sel5sci', '全部選出來：五年級自然'], ['sel5soc', '全部選出來：五年級社會'], ['shadow5', '看圖：太陽的位置和影子'], ['spring5', '看圖：彈簧伸長了多少'], ['speed5', '看圖：比快慢'], ['day5', '英文：星期幾'], ['fruit5', '英文：數水果、需要幾個'], ['table5', '英文：看課表'],
+    ['cnt30', '數一數（11～30）'], ['nth30', '第幾個（30 以內）'], ['gap30', '照順序填空格（30 以內）'], ['more30', '誰比誰多、誰比誰少'], ['card30', '「21 個」和「第 21 個」'], ['ring30', '圈出剛好的數量'], ['mon30', '小怪獸吃數字（比 ○ 大、比 ○ 小）'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
 
