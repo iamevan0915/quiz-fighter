@@ -480,6 +480,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .tag.retry { background: #ffb347; color: #3a2000; }
 .tag.weak { background: #ffb347; color: #3a1c00; }
 .tag.review { background: #8ee0ff; color: #06283a; }
+.tag.fresh { background: #b9f28a; color: #17330a; }
 .trybar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
   max-width: min(94vw, 760px); padding: 10px 14px; border-radius: 18px; background: #2c2a5e; border: 3px solid #ff8fb1; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
 .trybar span { font-weight: 800; font-size: 15px; line-height: 1.3; }
@@ -1587,7 +1588,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.28(103)';
+  QF.VERSION = '2026.12.28(104)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -3163,8 +3164,16 @@ window.QF = {};
   var VER = +(/\((\d+)\)/.exec(QF.VERSION) || [0, 0])[1];
   function topVer(s) { return (s.seeded || []).reduce(function (m, x) { var r = /^v(\d+)$/.exec(x); return r ? Math.max(m, +r[1]) : m; }, 0); }
   QF.oldPage = function () { return topVer(QF.state) > VER; };
+  QF.RETIRED = ['g4a-join', 'h4a-join'];
+  QF.dropRetired = function (s) {
+    function ok(id) { return QF.RETIRED.indexOf(id) < 0; }
+    if (s.sets.every(function (x) { return ok(x.id); }) && s.players.every(function (p) { return (p.sets || []).every(ok); })) return;
+    s.sets = s.sets.filter(function (x) { return ok(x.id); });
+    s.players.forEach(function (p) { p.sets = (p.sets || []).filter(ok); });
+  };
   QF.seedPacks = function (s) {
     s.seeded = s.seeded || [];
+    QF.dropRetired(s);
     var top = topVer(s);
     if (top < VER) { s.seeded = s.seeded.filter(function (x) { return !/^v\d+$/.test(x); }); s.seeded.push('v' + VER); }
     QF.packs().forEach(function (p) {
@@ -4096,7 +4105,7 @@ window.QF = {};
     var pool = openItems(set, st), words = [], ago = agoOf(player), free = pool.filter(function (x) { return !banned(set, x); });
     if (free.length >= 2) pool = free;
     while (words.length < 2 && pool.length) {
-      var it = weighted(pool, function (x) { var r = st[voiceKey(set, x)]; return (!r ? 2.5 : r.r >= 3 && !r.w ? 0.4 : 1 + 3 * r.w / (r.r + r.w)) * coolOf(ago, itemTags(set, x), 1); });
+      var it = weighted(pool, function (x) { var r = st[voiceKey(set, x)]; return (!r ? 2.5 : r.r >= 3 && !r.w ? 0.4 : 1 + 3 * r.w / (r.r + r.w)) * coolOf(ago, itemTags(set, x), 1) * restOf(itemTags(set, x)); });
       pool.splice(pool.indexOf(it), 1);
       var vw = { word: it.answer, hint: it.hint || '', pic: QF.wordPic(it.answer), key: voiceKey(set, it), stage: READ_SET.test(set.id) ? QF.wordStage(player, it.answer) : 1 };
       vw.look = lookOf(vw.stage, vw.pic);
@@ -4381,7 +4390,7 @@ window.QF = {};
     if (!recent) { try { recent = JSON.parse(localStorage.getItem(RKEY)) || {}; } catch (e) { recent = {}; } }
     return Array.isArray(recent[player.id]) ? recent[player.id] : (recent[player.id] = []);
   }
-  QF.clearRecent = function (player) { recentOf(player).length = 0; };
+  QF.clearRecent = function (player) { recentOf(player).length = 0; todayOf(player); delete today.p[player.id]; };
   function wordTag(subject, part, answer) {
     if (subject !== 'en') return [];
     if (/^[a-z][a-z ]*$/i.test(part)) return ['en:' + part.toLowerCase()];
@@ -4421,6 +4430,50 @@ window.QF = {};
   function coolOf(ago, tags, box) {
     var d = Math.min.apply(null, tags.map(function (t) { return ago[t] || 999; })), gap = QF.BOX.gap[box == null ? 2 : box];
     return d >= gap ? 1 : d <= QF.BOX.near ? 0.01 : Math.max(0.02, Math.pow((d - QF.BOX.near) / (gap - QF.BOX.near), 1.5));
+  }
+  QF.JAM = { day: 3, retry: 5, last: 10, hard: 4, rate: 0.3, fresh: 12, set: 4, first: /^(g1a-en-(words|hear)|hess-)/, rush: /^(g1a-en-(words|hear)|hess-.*-words)$/, rushRate: 0.6 };
+  var DKEY = RKEY.replace('qf-recent', 'qf-today'), today = null, TODAY = null;
+  function todayOf(player) {
+    var d = QF.dayKey();
+    if (!today) { try { today = JSON.parse(localStorage.getItem(DKEY)); } catch (e) {   } }
+    if (!today || today.d !== d || !today.p) today = { d: d, p: {} };
+    return today.p[player.id] || (today.p[player.id] = { n: {}, s: {}, h: {}, f: {} });
+  }
+  function timesOf(t, tags) { return Math.max.apply(null, [0].concat(tags.map(function (k) { return t.n[k] || 0; }))); }
+  function restOf(tags) { var n = TODAY ? timesOf(TODAY, tags) : 0; return n < QF.JAM.day ? 1 : n < QF.JAM.retry ? 0.15 : 0.03; }
+  function rested(tags) { return !!TODAY && timesOf(TODAY, tags) >= QF.JAM.day; }
+  function turnOf(set) { return TODAY ? 1 / (1 + Math.max(0, (TODAY.s[set.id] || 0) - QF.JAM.set) / QF.JAM.set) : 1; }
+  function opTurn(set, op) { return TODAY ? 1 / (1 + Math.max(0, (TODAY.n[set.id + '|∑#' + op] || 0) - 2) / 3) : 1; }
+  function crowded(g) { return !!TODAY && (TODAY.h[g] || []).filter(Boolean).length >= QF.JAM.hard; }
+  function noteToday(player, q) {
+    var t = todayOf(player), g = mixOf(q), h = t.h[g] || (t.h[g] = []);
+    questionTags(q).concat(q.op ? q.setId + '|∑#' + q.op : []).forEach(function (k) { t.n[k] = (t.n[k] || 0) + 1; });
+    t.s[q.setId] = (t.s[q.setId] || 0) + 1;
+    h.push(q.retry || q.weak || q.review ? 1 : 0); if (h.length > QF.JAM.last) h.shift();
+    if (q.fresh && !q.retry) t.f[g] = (t.f[g] || 0) + 1;
+    try { localStorage.setItem(DKEY, JSON.stringify(today)); } catch (e) {   }
+    return q;
+  }
+  function metWord(st, w) { return ['g1a-en-words', 'g1a-en-hear', 'g1a-en-sound'].some(function (s) { return ['', '🎤', '📖'].some(function (m) { return !!st[s + '|' + m + w]; }); }); }
+  function freshPick(player, group, st, marks, ago, gone) {
+    var g = mixOf(group[0]), pool = [], c, q = null, it;
+    if (!TODAY || (TODAY.f[g] || 0) >= QF.JAM.fresh) return null;
+    group.forEach(function (s) {
+      if (s.echo || s.ph) return;
+      var list = s.kind === 'gen' ? (marks ? openOps(s, st) : knownOps(s)).filter(function (op) { return !st[s.id + '|∑#' + op] && !(gone && gone.ops[s.id + '|' + op]) && !TODAY.n[s.id + '|∑#' + op]; })
+        : (marks ? openItems(s, st) : s.items || []).filter(function (x) { return !st[itemKey(s, x)] && !st[subKey(itemKey(s, x), '📈')] && !itemGone(s, x, gone) && !banned(s, x) && timesOf(TODAY, itemTags(s, x)) < 2 && coolOf(ago, itemTags(s, x), 0) > 0.5; });
+      if (list.length) pool.push({ set: s, list: list });
+    });
+    if (!pool.length || Math.random() >= (pool.some(function (x) { return QF.JAM.rush.test(x.set.id); }) ? QF.JAM.rushRate : QF.JAM.rate)) return null;
+    c = weighted(pool, function (x) { return Math.sqrt(x.list.length) * (FREQ[x.set.level] || 1) * turnOf(x.set) * (QF.JAM.first.test(x.set.id) ? 5 : 1); });
+    it = c.set.kind === 'gen' ? QF.pick(c.list) : weighted(c.list, function (x) { return itemTags(c.set, x).some(function (k) { return k.indexOf('en:') === 0 && metWord(st, k.slice(3)); }) ? 0.25 : 1; });
+    if (c.set.kind === 'gen') q = build(c.set, null, 0, [it]);
+    else {
+      if (READ_SET.test(c.set.id) && !c.set.listen && QF.canHear() && Math.random() < 0.5) q = buildRead(player, c.set, it);
+      q = q || build(c.set, it, 0);
+    }
+    q.fresh = true;
+    return q;
   }
   function skillsOf(st, by) {
     var out = [];
@@ -4468,6 +4521,7 @@ window.QF = {};
     if (itemGone(set, it, gone)) return 0;
     var key = itemKey(set, it), lim = limitMs(player, set), b = boxOf(st, key, lim), r = st[key], n = r ? r.r + r.w : 0, cool = coolOf(ago, itemTags(set, it), b);
     if (show) return (b == null || b < 2 ? 0.4 : 1) * cool;
+    cool *= restOf(itemTags(set, it));
     var slow = n && b < 3 ? Math.max(0, Math.min(1, (r.ms / n / lim - 0.4) / 0.6)) : 0;
     return (b == null ? QF.BOX.fresh : QF.BOX.w[b]) * (1 + 0.5 * slow) * focusBoost(set, it, st) * cool;
   }
@@ -4517,19 +4571,22 @@ window.QF = {};
     sets.forEach(function (s) {
       var lim = QF.setLimit(s) * QF.timeScaleOf(player, s);
       var setWeak = QF.verdictOf(QF.mastery(by[s.id], lim))[0] === 'weak';
-      if (s.kind === 'gen') { if (setWeak && (!marks || openOps(s, st).length)) pool.push({ set: s, w: 2 }); return; }
+      if (s.kind === 'gen') { if (setWeak && (!marks || openOps(s, st).length)) pool.push({ set: s, w: 2 * turnOf(s) }); return; }
       (marks ? openItems(s, st) : s.items || []).forEach(function (it) {
         var r = st[itemKey(s, it)], n = r ? r.r + r.w : 0;
         var miss = n ? r.w / n : 0, slow = n >= 2 && r.ms / n / (lim * 1000) > 0.7, focus = focusBoost(s, it, st) > 1;
-        if (!focus && boxOf(st, itemKey(s, it), lim * 1000) >= 3) return;
-        if (miss >= 0.34 || slow || focus) pool.push({ set: s, item: it, w: (1 + 3 * miss + (slow ? 1 : 0) + (focus ? 2 : 0)) * (n >= 8 ? 2 : 1) });
+        var box = boxOf(st, itemKey(s, it), lim * 1000);
+        if (rested(itemTags(s, it))) return;
+        if (!focus && box >= 3) return;
+        if (miss >= 0.34 || slow || focus) pool.push({ set: s, item: it, w: (1 + 3 * miss + (slow ? 1 : 0) + (focus ? 2 : 0)) * (n >= 8 ? 2 : 1) * (box === 2 ? 0.5 : 1) });
       });
     });
     return pool;
   }
   function weakPick(player, sets, st, by, marks, ses, gone) {
     var done = ses.weakDone || (ses.weakDone = {}), q, ago = agoOf(player), subs = {};
-    var pool = weakPool(player, sets, st, by, marks).filter(function (x) { return !x.item || (!done[itemKey(x.set, x.item)] && !itemGone(x.set, x.item, gone) && coolOf(ago, itemTags(x.set, x.item), 0) > 0.15); });
+    var pool = weakPool(player, sets, st, by, marks).filter(function (x) { return !x.item || (!done[itemKey(x.set, x.item)] && !itemGone(x.set, x.item, gone) && coolOf(ago, itemTags(x.set, x.item), 0) > 0.15); })
+      .filter(function (x) { return !crowded(mixOf(x.set)); });
     if (!pool.length) return null;
     pool.forEach(function (x) { subs[mixOf(x.set)] = 1; });
     var mix = sets.every(isKG) ? QF.KG_MIX : QF.SUBJECT_MIX, pick1 = weighted(Object.keys(subs), function (g) { return mix[g]; });
@@ -4567,8 +4624,8 @@ window.QF = {};
   function reviewPick(player, sets, st, marks, ses) {
     var pool = reviewPool(sets, st, marks);
     if (pool.length >= QF.REVIEW.min) ses.revOn = true;
-    if (!ses.revOn || !pool.length || Math.random() >= QF.REVIEW.rate) return null;
-    var ago = agoOf(player), win = pool.filter(function (x) { return !banned(x.set, x.item); }).slice(0, QF.REVIEW.max).filter(function (x) { x.tags = itemTags(x.set, x.item); return coolOf(ago, x.tags, 0) > 0.15; });
+    if (!ses.revOn || !pool.length || crowded('en') || Math.random() >= QF.REVIEW.rate) return null;
+    var ago = agoOf(player), win = pool.filter(function (x) { return !banned(x.set, x.item) && !rested(itemTags(x.set, x.item)); }).slice(0, QF.REVIEW.max).filter(function (x) { x.tags = itemTags(x.set, x.item); return coolOf(ago, x.tags, 0) > 0.15; });
     if (!win.length) return null;
     var c = weighted(win, function (x) { var b = boxOf(st, x.key, limitMs(player, x.set)); return (b == null || b < 1 ? 4 : b < 2 ? 2 : 1) * coolOf(ago, x.tags, 1); });
     var q = build(c.set, c.item, seenOf(st[c.key]));
@@ -4593,13 +4650,14 @@ window.QF = {};
   };
   QF.nextQuestion = function (player, ses, opt) {
     var n = ses.n, q, t;
-    BAN = opt && opt.avoid || null;
+    BAN = opt && opt.avoid || null; TODAY = opt && opt.show ? null : todayOf(player);
     try {
       for (t = 0; t < 25; t++) {
         ses.n = n; q = pickNext(player, ses, opt);
         if (!BAN || q.retry || !QF.qMarks(q).some(function (m) { return BAN[m]; })) break;
       }
-    } finally { BAN = null; }
+    } finally { BAN = null; TODAY = null; }
+    if (!(opt && opt.show)) noteToday(player, q);
     return remember(player, q);
   };
   QF.ECHO_LEARN = 8;
@@ -4645,6 +4703,8 @@ window.QF = {};
       var wq = weakPick(player, marks ? open : sets, st, by, marks, ses, gone);
       if (wq) { ses.last = wq.key; return wq; }
     }
+    var fq = !show && !hot && !phon && adapt ? freshPick(player, group, st, marks, ago, gone) : null;
+    if (fq) { ses.last = fq.key; return fq; }
     var rq = !show && !hot && !phon && mixOf(group[0]) === 'en' ? reviewPick(player, marks ? open : sets, st, marks, ses) : null;
     if (rq) { ses.last = rq.key; return rq; }
     var vs = voice && !hot && !phon && mixOf(group[0]) === 'en' ? QF.voiceSets(player) : [];
@@ -4663,14 +4723,14 @@ window.QF = {};
       if (old2.length) back = QF.pick(old2);
     }
     var set = back ? back.set : weighted(group, function (s) {
-      return (FREQ[s.level] || 1) * (adapt || show ? setNeed(player, s, st, ago, by, marks, show, gone) : 1) * (show ? 1 : focusSet(s, st));
+      return (FREQ[s.level] || 1) * (adapt || show ? setNeed(player, s, st, ago, by, marks, show, gone) : 1) * (show ? 1 : focusSet(s, st)) * turnOf(s);
     });
     var q;
     if (set.kind === 'gen') {
       var ops = marks ? openOps(set, st) : null;
       if (!ops || !ops.length) ops = knownOps(set);
       if (ops.length > 1 && !show) {
-        ops = [weighted(ops, function (op) { var o = st[set.id + '|∑#' + op], n = o ? o.r + o.w : 0, m = n >= 4 ? o.r / n : null; return gone && gone.ops[set.id + '|' + op] ? 0 : QF.weightOf(m) * genCut(n, m); })];
+        ops = [weighted(ops, function (op) { var o = st[set.id + '|∑#' + op], n = o ? o.r + o.w : 0, m = n >= 4 ? o.r / n : null; return gone && gone.ops[set.id + '|' + op] ? 0 : QF.weightOf(m) * genCut(n, m) * opTurn(set, op); })];
       }
       for (var t = 0; t < 10; t++) { q = build(set, null, 0, ops); if (!(ago[q.key] <= 40) && !(t < 7 && gone && tooEasy(set, q, gone))) break; }
     } else {
@@ -4712,7 +4772,7 @@ window.QF = {};
       if (!ok || slow) { if (left < QF.REVIEW.need) QF.addStat(player, rk, 0, QF.REVIEW.need - left, 0, '🔄 輪流複習：' + label); }
       else if (left > 0) QF.addStat(player, rk, 1, 0, 0, '🔄 輪流複習：' + label);
     }
-    if (!ok && (q.tries || 0) < 2) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + (q.tries > 1 ? 6 : 4) }); }
+    if (!ok && (q.tries || 0) < 2 && timesOf(todayOf(player), questionTags(q)) < QF.JAM.retry) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + (q.tries > 1 ? 6 : 4) }); }
     if (stSet) { var now = QF.stepOf(stSet, QF.state.stats[player.id] || {}); if (now > was && QF.toast) QF.toast('🪜 ' + (stSet.ph ? '自然發音' : '英文句型') + '升級！打開第 ' + now + ' 階：' + stSet.steps[now - 1]); }
     QF.save();
   };
@@ -5794,7 +5854,7 @@ window.QF = {};
   ].map(function (line) { return line.split('|').map(function (t) { return { c: t[0], r: t[1], s: t.slice(2) }; }); });
   OPS.zhsame = function () {
     var f = P(FAMILY), a = P(f), full = a.s.replace(/＿/g, a.c);
-    return { type: 'choice', prompt: '「' + a.s + '」的空格要填哪一個字？', answer: a.c, options: QF.shuffle([a.c].concat(some(f, 3, a).map(function (x) { return x.c; }))), label: full, how: '「' + full + '」。' + (RAD[a.r] ? '「' + a.c + '」是' + RAD[a.r] : '這幾個字有一部分長得一樣，要看清楚不一樣的地方') };
+    return { type: 'choice', prompt: '選出對的字：' + a.s, answer: a.c, options: QF.shuffle([a.c].concat(some(f, 3, a).map(function (x) { return x.c; }))), label: full, how: '「' + full + '」。' + (RAD[a.r] ? '「' + a.c + '」是' + RAD[a.r] : '這幾個字有一部分長得一樣，要看清楚不一樣的地方') };
   };
   var TW = { '臺北市': '士林官邸 中正紀念堂 貓空纜車', '新北市': '野柳女王頭 九份老街 平溪天燈 淡水老街 十分瀑布', '桃園市': '石門水庫 大溪老街', '新竹縣': '內灣老街 司馬庫斯神木', '苗栗縣': '大湖草莓園 龍騰斷橋', '臺中市': '高美濕地 彩虹眷村 武陵農場',
     '彰化縣': '鹿港老街 八卦山大佛 扇形車庫', '南投縣': '日月潭 清境農場 集集車站', '雲林縣': '北港朝天宮 古坑咖啡園', '嘉義縣': '阿里山森林鐵路 奮起湖老街', '臺南市': '赤崁樓 安平古堡 鹽水蜂炮 七股鹽山', '高雄市': '蓮池潭龍虎塔 旗津海岸 愛河 佛光山', '屏東縣': '鵝鑾鼻燈塔 墾丁海灘 小琉球 東港黑鮪魚',
@@ -7360,29 +7420,6 @@ window.QF = {};
     }
     return { type: 'choice', prompt: '「' + x.z + '」可以拆成哪兩個部分？', answer: o[0], options: mix(o), label: '拆國字：' + x.z + '＝' + x.a + '＋' + x.b, how: how, say: '這個字，可以拆成哪兩個部分？' };
   };
-  var JOIN4 = [['包', '扌抱 媽媽＿著小寶寶', '足跑 他＿得比我快', '食飽 吃得好＿', '氵泡 吹肥皂＿＿', '火炮 遠方傳來＿聲'],
-    ['青', '氵清 溪水很＿澈', '日晴 雨後天＿了', '忄情 心＿很好', '言請 ＿坐下來', '目睛 眼＿很亮', '虫蜻 ＿蜓飛過水面'],
-    ['主', '亻住 他＿在三樓', '氵注 上課要專＿', '木柱 四根石＿子', '馬駐 部隊＿守在邊境'],
-    ['分', '米粉 白白的麵＿', '糸紛 議論＿＿', '口吩 老師＿咐我們', '扌扮 打＿成小丑'],
-    ['每', '氵海 坐船出＿', '木梅 冬天開的＿花', '忄悔 做錯事很後＿'],
-    ['少', '火炒 媽媽在＿菜', '口吵 不要大聲＿鬧', '扌抄 把句子＿一遍', '禾秒 一分鐘有六十＿', '氵沙 海邊的＿灘', '女妙 這個主意真＿'],
-    ['白', '扌拍 用力＿手', '忄怕 我不＿黑', '氵泊 平靜的湖＿', '木柏 高大的松＿'],
-    ['各', '木格 作文簿的＿子', '足路 過馬＿要小心', '糸絡 我們常常聯＿', '火烙 剛煎好的＿餅', '馬駱 沙漠裡的＿駝'],
-    ['果', '木棵 一＿大樹', '言課 我們去上＿', '頁顆 一＿糖果'],
-    ['巴', '口吧 我們走＿', '父爸 ＿爸在看報紙', '扌把 一＿雨傘', '爪爬 小寶寶在地上＿'],
-    ['丁', '金釘 用鐵鎚敲＿子', '扌打 我們去＿球', '目盯 一直＿著螢幕看', '頁頂 爬到山＿', '言訂 打電話＿位子'],
-    ['古', '女姑 爸爸的姊姊是＿姑', '艹苦 這碗藥很＿', '攵故 奶奶說＿事', '木枯 沒澆水的花＿了', '亻估 先＿算要花多少錢'],
-    ['采', '彡彩 天上的＿虹', '艹菜 青＿很新鮮', '足踩 別＿到水窪', '目睬 他不理＿別人'],
-    ['反', '食飯 吃一碗＿', '木板 老師在黑＿上寫字', '片版 這本書出＿了', '辶返 往＿兩地'],
-    ['兆', '足跳 青蛙＿進池塘', '扌挑 ＿一件喜歡的衣服', '木桃 又甜又多汁的＿子', '辶逃 小偷＿走了'],
-    ['喿', '氵澡 晚上要洗＿', '火燥 秋天很乾＿', '扌操 早上做體＿', '口噪 工地的＿音很大']];
-  var RAD = { '扌': '手', '氵': '水', '忄': '心', '亻': '人', '艹': '草', '辶': '走路', '攵': '動作', '糸': '絲線', '頁': '頭', '彡': '花紋、色彩', '禾': '稻禾、穀物', '爪': '手腳的爪子' };
-  OPS.join4 = function () {
-    var f = P(JOIN4), all = f.slice(1).map(function (s) { var w = s.split(' '), c = Array.from(w[0]); return { r: c[0], z: c[1], s: w[1] }; }), x = P(all), o = [x.r], n = 0, y;
-    all.filter(function (k) { return k !== x; }).forEach(function (k) { if (o.length < 4) o.push(k.r); });
-    while (o.length < 4 && ++n < 60) { y = P(['口', '日', '火', '氵', '言', '足', '木', '虫']); if (o.indexOf(y) < 0) o.push(y); }
-    return { type: 'choice', prompt: '「' + x.s + '」的空格：「' + f[0] + '」要加哪一個部首？', answer: x.r, options: mix(o), label: '加部首：' + x.r + '＋' + f[0] + '＝' + x.z, how: x.r + '＋' + f[0] + '＝' + x.z + '：' + x.s.replace(/＿/g, x.z) + (RAD[x.r] ? '（「' + x.r + '」和' + RAD[x.r] + '有關）' : '') };
-  };
   var W1 = ('cat 貓,dog 狗,pig 豬,ant 螞蟻,bee 蜜蜂,egg 蛋,fish 魚,duck 鴨子,frog 青蛙,goat 山羊,lion 獅子,bear 熊,hen 母雞,fox 狐狸,book 書,pen 筆,bag 包包,bus 公車,car 汽車,cup 杯子,hat 帽子,key 鑰匙,milk 牛奶,cake 蛋糕,kite 風箏,map 地圖,' +
     'moon 月亮,nose 鼻子,star 星星,sun 太陽,tree 樹,boat 船,ball 球,box 箱子,bird 小鳥,door 門,bed 床,sock 襪子,king 國王,jet 噴射機,leg 腿,lemon 檸檬,apple 蘋果,ruler 尺,juice 果汁,horse 馬,snow 雪').split(',').map(function (s) { return s.split(' '); });
   var W4 = ('library 圖書館,hospital 醫院,museum 博物館,park 公園,farm 農場,beach 海灘,bakery 麵包店,kitchen 廚房,bathroom 浴室,bedroom 臥室,yard 院子,chicken 雞,elephant 大象,umbrella 雨傘,notebook 筆記本,eraser 橡皮擦,flower 花,spider 蜘蛛,temple 寺廟,' +
@@ -7465,7 +7502,6 @@ window.QF = {};
       { owner: 'tiger', set: set('g1a-guess', '一上數學：猜數字（20 以內）', 'math', ['guess1'], { speak: true }) },
       { owner: 'tiger', keep: true, set: quiz('g1a-riddle', '猜謎語：身邊的東西和小動物（一年級）', 'life', RIDDLE1, { speak: true }) },
       { owner: 'deer', set: set('g4a-mem', '記憶遊戲：圖片、數字、購物清單（四年級）', 'life', ['mem4', 'memn4', 'memw4'], { timeLimit: 60 }) },
-      { owner: 'deer', set: set('g4a-join', '拼國字：同一個偏旁，加哪個部首（四年級）', 'zh', ['join4']) },
       { owner: 'deer', set: set('g4a-letters', '把字母排成單字（四年級）', 'en', ['ordword4'], { timeLimit: 60 }) },
       { owner: 'deer', set: set('g4a-guess', '四年級動動腦：看線索猜數字', 'math', ['guess4'], { timeLimit: 90 }) },
       { owner: 'deer', keep: true, set: quiz('g4a-riddle', '猜謎語：字謎和猜東西（四年級）', 'zh', RIDDLE4) }
@@ -10518,7 +10554,7 @@ window.QF = {};
       pack('zh-u1', '翰林國語四上：選國字（家鄉、書信、照片）', 'zh', 'choice', 20, T.hanzi(zh1)), pack('zh-u2', '翰林國語四上：選國字（飛行、月光、太空）', 'zh', 'choice', 20, T.hanzi(zh2)), pack('zh-u3', '翰林國語四上：選國字（品德故事）', 'zh', 'choice', 20, T.hanzi(zh3)), pack('zh-u4', '翰林國語四上：選國字（海洋、音樂）', 'zh', 'choice', 20, T.hanzi(zh4)),
       quiz('zh-words', '翰林國語四上：語詞意思、相似詞、相反詞、量詞', 'zh', 30, words), quiz('zh-fill', '翰林國語四上：選詞填空', 'zh', 30, fill), quiz('zh-idiom', '翰林國語四上：四字語詞（大、如、不分、無…）', 'zh', 30, idiom),
       quiz('zh-lang', '翰林國語四上：修辭、改寫句子、同音字', 'zh', 30, lang), quiz('zh-form', '翰林國語四上：書信、啟事、六何法', 'zh', 30, form), quiz('zh-read', '翰林國語四上：短文閱讀（家鄉、品德、海洋）', 'zh', 60, read),
-      same('g4a-zh-poly', 'zh-poly'), same('g4a-zh-punct', 'zh-punct'), same('g4a-zh-link', 'zh-link'), same('g4a-zh-read', 'zh-read1'), same('g4a-read2', 'zh-read2'), same('g4a-zh-same', 'zh-same'), same('g4a-idiom', 'idiom'), same('g4a-ord-zh', 'ord-zh'), same('g4a-mat-zh', 'mat-zh'), same('g4a-sel-zh', 'sel-zh'), same('g4a-join', 'join'), same('g4a-riddle', 'riddle'),
+      same('g4a-zh-poly', 'zh-poly'), same('g4a-zh-punct', 'zh-punct'), same('g4a-zh-link', 'zh-link'), same('g4a-zh-read', 'zh-read1'), same('g4a-read2', 'zh-read2'), same('g4a-zh-same', 'zh-same'), same('g4a-idiom', 'idiom'), same('g4a-ord-zh', 'ord-zh'), same('g4a-mat-zh', 'mat-zh'), same('g4a-sel-zh', 'sel-zh'), same('g4a-riddle', 'riddle'),
       same('g4a-m01', 'm01', '康軒數學四上 1：一億以內的數'), same('g4a-m02', 'm02', '康軒數學四上 2：整數的乘法'), gen('m03', '康軒數學四上 3：角度（算角度、看量角器）', 'math', ['angle', 'prot'], 45), same('g4a-m06', 'm04', '康軒數學四上 4：整數的除法'), same('g4a-m05', 'm05', '康軒數學四上 5：公里'),
       same('g4a-tri', 'tri', '康軒數學四上 6：看圖認三角形、找全等'), same('g4a-m07', 'm06', '康軒數學四上 6：三角形'), same('g4a-m09', 'm07', '康軒數學四上 7：小數'), same('g4a-m08', 'm08', '康軒數學四上 8：整數四則計算'), gen('m09', '康軒數學四上 9：分數（假分數、帶分數、同分母加減）', 'math', ['frac', 'fradd'], 60), same('g4a-nline', 'nline', '康軒數學四上 7、9：看數線讀分數和小數'), same('g4a-m10', 'm10', '康軒數學四上 10：統計圖'),
       same('g4a-story', 'story'), same('g4a-vert', 'vert'), same('g4a-ord-num', 'ord-num'), same('g4a-mat-num', 'mat-num'), same('g4a-sel-num', 'sel-num'), same('g4a-puzzle', 'puzzle'), same('g4a-guess', 'guess'), same('g4a-mem', 'mem'), same('g4a-menu', 'menu'), same('g4a-table', 'table'),
@@ -13895,7 +13931,7 @@ window.QF = {};
         h('span.tag.' + (kind === 'defend' ? 'def' : kind === 'special' ? 'sp' : 'atk'), {
           text: kind === 'defend' ? '🛡 ' + s.name + ' 的防禦題：答對就擋下對手的攻擊' : kind === 'special' ? '✦ 必殺技機會：答對就發動「' + moveOf(s, true) + '」' : '⚔ ' + s.name + ' 的攻擊題' }),
         h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.ph ? '🎤 自然發音' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
-        q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : null,
+        q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : q.fresh && !q.retry ? h('span.tag.fresh', { text: '🌱 新題目' }) : null,
         h('span.tag.lv-' + q.level, { text: QF.LEVELS[q.level] || '' }),
         q.retry ? h('span.tag.retry', { text: '↺ 剛剛錯過，再挑戰一次' }) : null,
         btn, note);
@@ -17103,7 +17139,7 @@ window.QF = {};
   var DEFAULTS = { spell: ['en', 20], choice: ['zh', 15], input: ['math', 25], gen: ['math', 15], listen: ['en', 25] };
   var OPS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['bond', '分與合（10 以內）'], ['seq', '接著數、倒著數'], ['count', '數一數（10 以內）'], ['nth', '第幾個'], ['clock', '看時鐘（整點、半點）'],
     ['zero', '0 的加法和減法'], ['cmp', '比大小'], ['tens', '幾個十、幾個一'], ['shape', '認識形狀'], ['len', '比長短'], ['lr', '認識左右邊'], ['knum', '認識數字（聽數字、數一數）'], ['kshape', '找形狀'], ['kzy', '注音符號（找一樣的、第一個聲音）'], ['kabc', '英文字母（大小寫、聽字母）'], ['kcolor', '英文顏色（選色塊）'], ['kcolorzh', '認識顏色（聽中文選顏色）'], ['kcount', '數一數（10 以內）'], ['kcount2', '兩種圖只數一種'], ['kmore', '比多少（哪一張最多、最少）'], ['knext', '接下來是幾'], ['kadd', '10 以內加法（看圖）'], ['ksub', '10 以內減法（看圖）'], ['kpat', '找規律'], ['kshadow', '找影子'], ['kbig', '比大小（圖）'], ['kodd', '分分看（哪一個不是同一類）'], ['kfill', '放滿盒子（5 和 10）'], ['knth', '第幾個'],
-    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kmem', '記憶遊戲（大班）'], ['mem1', '記憶遊戲：記圖片（一年級）'], ['memn1', '記憶遊戲：記數字（一年級）'], ['mem4', '記憶遊戲：記圖片（四年級）'], ['memn4', '記憶遊戲：記數字（四年級）'], ['memw4', '記憶遊戲：購物清單'], ['join1', '拼國字、拆國字'], ['join4', '同一個偏旁，加哪個部首'], ['ordword1', '把字母排成單字（一年級）'], ['ordword4', '把字母排成單字（四年級）'], ['guess1', '猜數字（20 以內）'], ['guess4', '看線索猜數字（四年級）'], ['enpic1', '讀英文句子選圖'], ['menu1', '看菜單（10 元以內）'], ['menu4', '看菜單（一共幾元、找回幾元）'], ['sched1', '看課表（一年級）'], ['sched4', '看課表（四年級）'], ['wea1', '看天氣圖'], ['temp4', '看氣溫表'], ['bus4', '看公車時刻表'], ['notice4', '讀通知單'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'], ['dec5', '多位小數（位值、比大小、幾個 0.001）'], ['decadd5', '多位小數加減'], ['factor5', '因數與公因數'], ['multi5', '倍數與公倍數'], ['gcd5', '公因數、公倍數的應用題'], ['eqfrac5', '擴分和約分'], ['common5', '通分比大小'], ['divfrac5', '分數、除法和小數互換'], ['poly5', '多邊形（看圖）'], ['sector5', '扇形和圓心角（看圖）'], ['fradd5', '異分母分數加減'], ['sym5', '線對稱圖形、對稱軸有幾條'], ['symgrid5', '方格紙上的線對稱'], ['ops5', '三步驟四則運算'], ['avg5', '平均'], ['area5', '平行四邊形、三角形、梯形的面積'], ['areax5', '複合圖形的面積'], ['solid5', '柱體、錐體和球'], ['story5', '五年級生活應用題'], ['ordfrac5', '排順序：分數比大小（五年級）'], ['orddec5', '排順序：多位小數比大小'], ['ordsoc5', '排先後：臺灣的歷史'], ['ordzh5', '排順序：五年級國語句子'], ['orden5', '排順序：五年級英文句子'], ['mat5frac', '配對：約分後相等的分數'], ['mat5dec', '配對：分數和小數'], ['mat5area', '配對：圖形和面積公式'], ['mat5solid', '配對：立體形體的特徵'], ['mat5opp', '配對：五年級相反詞'], ['mat5en', '配對：五年級英文單字和意思'], ['mat5sci', '配對：五年級自然'], ['mat5soc', '配對：五年級社會'], ['sel5factor', '全部選出來：因數'], ['sel5multi', '全部選出來：倍數'], ['sel5frac', '全部選出來：相等的分數'], ['sel5tri', '全部選出來：能圍成三角形的邊長'], ['sel5sym', '全部選出來：線對稱圖形'], ['sel5zh', '全部選出來：修辭、部首、語詞'], ['sel5en', '全部選出來：五年級英文單字分類'], ['sel5sci', '全部選出來：五年級自然'], ['sel5soc', '全部選出來：五年級社會'], ['shadow5', '看圖：太陽的位置和影子'], ['spring5', '看圖：彈簧伸長了多少'], ['speed5', '看圖：比快慢'], ['day5', '英文：星期幾'], ['fruit5', '英文：數水果、需要幾個'], ['table5', '英文：看課表'],
+    ['vadd', '直式加法'], ['vsub', '直式減法'], ['vmul', '直式乘法'], ['vdiv', '直式除法'], ['mul2', '多位數乘法'], ['div2', '多位數除法（整除）'], ['rem', '有餘數的除法'], ['mix', '兩步驟併式（含括號）'], ['angle', '角度'], ['tri', '看圖認三角形、找全等'], ['prot', '看量角器讀角度'], ['nline', '看數線讀分數和小數'], ['story1', '看故事算加減'], ['zypic', '看注音選圖'], ['zyfix', '看圖選對的注音'], ['enorder', '英文句子的順序'], ['abcgo', '字母順序和大小寫（a～o）'], ['mapdir', '看地圖找方向'], ['mapwalk', '看地圖照方向走'], ['maplen', '看地圖算距離'], ['idfill', '成語填字'], ['idbad', '成語改錯字'], ['idmean', '看意思選成語'], ['zhliang', '看圖選量詞'], ['zhfan', '相反詞'], ['encat', '英文單字分類'], ['ennum', '英文數字 1～20'], ['moon', '看月亮的形狀'], ['round4', '概數'], ['round4w', '概數的應用'], ['quad4', '認四邊形'], ['pline', '平行與垂直'], ['fradd', '分數加減與整數倍'], ['cube4', '數積木算體積'], ['decmul', '小數乘法'], ['area4', '周長與面積'], ['eqfrac', '等值分數、分數與小數'], ['pat4', '找規律'], ['len1b', '數方格量長度'], ['hund1', '百數表'], ['jump1', '2、5、10 個一數'], ['coin1', '數錢幣'], ['coinpay', '付剛剛好的錢'], ['cal1', '看月曆'], ['add2d', '兩位數加減（不進位）'], ['pict1', '看圖表'], ['zhorder', '句子排順序'], ['kpos', '上面下面裡面旁邊'], ['kcat', '分類'], ['kface', '認表情'], ['ksame', '找一模一樣的'], ['enthese', 'It\'s／They\'re'], ['enclock', '看時鐘說英文時間'], ['ennum60', '英文數字 20～60'], ['enwhere', 'in／on／under／by'], ['ening', '動詞加 -ing'], ['zhsame', '長得很像的字'], ['twplace', '臺灣縣市和景點'], ['eqpic', '看圖選算式'], ['diffpic', '多幾個、少幾個（看圖）'], ['encount', '數一數選英文數字'], ['day1', '昨天、明天是星期幾'], ['kpair', '誰和誰一組'], ['khalf', '找另一半'], ['kmiss', '少了哪一個'], ['kwalk', '照著箭頭走'], ['ksee', '翹翹板：哪一個重'], ['ktall', '最高、最矮、水最多'], ['kdice', '骰子幾點'], ['kfloor', '住在幾樓'], ['dice1', '兩個骰子合起來'], ['heavy1', '兩個翹翹板比輕重'], ['queue1', '排隊一共幾個'], ['symb1', '圖案算式（一年級）'], ['blocks1', '數積木'], ['solid1', '像球、像罐子、像盒子'], ['symb4', '圖案算式（四年級）'], ['logic4', '看線索排順序'], ['kmem', '記憶遊戲（大班）'], ['mem1', '記憶遊戲：記圖片（一年級）'], ['memn1', '記憶遊戲：記數字（一年級）'], ['mem4', '記憶遊戲：記圖片（四年級）'], ['memn4', '記憶遊戲：記數字（四年級）'], ['memw4', '記憶遊戲：購物清單'], ['join1', '拼國字、拆國字'], ['ordword1', '把字母排成單字（一年級）'], ['ordword4', '把字母排成單字（四年級）'], ['guess1', '猜數字（20 以內）'], ['guess4', '看線索猜數字（四年級）'], ['enpic1', '讀英文句子選圖'], ['menu1', '看菜單（10 元以內）'], ['menu4', '看菜單（一共幾元、找回幾元）'], ['sched1', '看課表（一年級）'], ['sched4', '看課表（四年級）'], ['wea1', '看天氣圖'], ['temp4', '看氣溫表'], ['bus4', '看公車時刻表'], ['notice4', '讀通知單'], ['kstep', '哪一個最先、最後'], ['ordzh1', '點一點：語詞排成句子（一年級）'], ['orden1', '點一點：英文單字排成句子（一年級）'], ['ordabc', '點一點：字母順序'], ['ordnum1', '點一點：數字排大小（30 以內）'], ['ordzh4', '點一點：語詞排成句子（四年級）'], ['orden4', '點一點：英文單字排成句子（四年級）'], ['ordbig4', '點一點：大數排大小'], ['ordfrac4', '點一點：分數排大小'], ['orddec4', '點一點：小數排大小'], ['ordk', '點一點：排順序（數字、數量、先後）'], ['sel4part', '全部選出來：部首'], ['sel4poly', '全部選出來：多音字'], ['sel4word', '全部選出來：語詞、量詞、譬喻、擬人'], ['sel4idiom', '全部選出來：意思相近的成語'], ['sel4en', '全部選出來：英文單字和句型'], ['sel4soc', '全部選出來：社會（縣市、節日、地圖）'], ['sel4sci', '全部選出來：自然（水生生物、光、聲音、變化）'], ['sel4prod', '全部選出來：答案一樣的乘法'], ['sel4rem', '全部選出來：沒有餘數的除法'], ['sel4frac', '全部選出來：真分數、假分數、帶分數、比大小'], ['sel4dec', '全部選出來：小數比大小'], ['sel4angle', '全部選出來：銳角、鈍角、角度合起來'], ['sel4place', '全部選出來：某一位的數字'], ['sel4km', '全部選出來：公里比長短'], ['sel1zh', '全部選出來：聲調、注音、國字分類'], ['sel1life', '全部選出來：生活常識'], ['sel1en', '全部選出來：英文單字分類'], ['sel1enabc', '全部選出來：同一個字母開頭的英文'], ['sel1sum', '全部選出來：答案一樣的算式'], ['sel1pair', '全部選出來：合起來是 10 的兩個數'], ['sel1big', '全部選出來：30 以內比大小'], ['sel1shape', '全部選出來：同一種形狀'], ['selk', '全部點出來：圖卡（分類、顏色、數量、形狀）'], ['matword1', '配對：英文單字和圖片'], ['matabc', '配對：大寫和小寫字母'], ['matopp1', '配對：相反的字'], ['matadd', '配對：算式和答案'], ['mat4opp', '配對：相反詞'], ['mat4idiom', '配對：成語和意思'], ['mat4en', '配對：英文單字和意思'], ['mat4frac', '配對：假分數和帶分數'], ['mat4mul', '配對：末位有 0 的乘法'], ['mat4km', '配對：公里和公尺'], ['mat4tw', '配對：景點和縣市'], ['matnum1', '配對：英文數字'], ['matcolor1', '配對：英文顏色'], ['matlife1', '配對：生活常識（工作、過節、用途）'], ['mat4zh', '配對：修辭、標點、近義詞、量詞、連接詞'], ['mat4enopp', '配對：英文相反詞'], ['mat4sci', '配對：自然（水生生物、月相、聲光）'], ['mat4soc', '配對：社會（地圖、節慶、地形）'], ['matk', '配對：圖卡（數量、影子、顏色、形狀、好朋友）'], ['story4', '生活應用題（整數、兩步驟）'], ['story4d', '生活應用題（長度、小數）'], ['frac', '假分數與帶分數'], ['dec5', '多位小數（位值、比大小、幾個 0.001）'], ['decadd5', '多位小數加減'], ['factor5', '因數與公因數'], ['multi5', '倍數與公倍數'], ['gcd5', '公因數、公倍數的應用題'], ['eqfrac5', '擴分和約分'], ['common5', '通分比大小'], ['divfrac5', '分數、除法和小數互換'], ['poly5', '多邊形（看圖）'], ['sector5', '扇形和圓心角（看圖）'], ['fradd5', '異分母分數加減'], ['sym5', '線對稱圖形、對稱軸有幾條'], ['symgrid5', '方格紙上的線對稱'], ['ops5', '三步驟四則運算'], ['avg5', '平均'], ['area5', '平行四邊形、三角形、梯形的面積'], ['areax5', '複合圖形的面積'], ['solid5', '柱體、錐體和球'], ['story5', '五年級生活應用題'], ['ordfrac5', '排順序：分數比大小（五年級）'], ['orddec5', '排順序：多位小數比大小'], ['ordsoc5', '排先後：臺灣的歷史'], ['ordzh5', '排順序：五年級國語句子'], ['orden5', '排順序：五年級英文句子'], ['mat5frac', '配對：約分後相等的分數'], ['mat5dec', '配對：分數和小數'], ['mat5area', '配對：圖形和面積公式'], ['mat5solid', '配對：立體形體的特徵'], ['mat5opp', '配對：五年級相反詞'], ['mat5en', '配對：五年級英文單字和意思'], ['mat5sci', '配對：五年級自然'], ['mat5soc', '配對：五年級社會'], ['sel5factor', '全部選出來：因數'], ['sel5multi', '全部選出來：倍數'], ['sel5frac', '全部選出來：相等的分數'], ['sel5tri', '全部選出來：能圍成三角形的邊長'], ['sel5sym', '全部選出來：線對稱圖形'], ['sel5zh', '全部選出來：修辭、部首、語詞'], ['sel5en', '全部選出來：五年級英文單字分類'], ['sel5sci', '全部選出來：五年級自然'], ['sel5soc', '全部選出來：五年級社會'], ['shadow5', '看圖：太陽的位置和影子'], ['spring5', '看圖：彈簧伸長了多少'], ['speed5', '看圖：比快慢'], ['day5', '英文：星期幾'], ['fruit5', '英文：數水果、需要幾個'], ['table5', '英文：看課表'],
     ['cnt30', '數一數（11～30）'], ['nth30', '第幾個（30 以內）'], ['gap30', '照順序填空格（30 以內）'], ['more30', '誰比誰多、誰比誰少'], ['card30', '「21 個」和「第 21 個」'], ['ring30', '圈出剛好的數量'], ['mon30', '小怪獸吃數字（比 ○ 大、比 ○ 小）'],
     ['dec', '小數加減'], ['place', '一億以內的數'], ['km', '公里和公尺'], ['time4', '時間換算、24 時制'], ['bar', '看長條圖'], ['line', '看折線圖']];
   QF.opName = function (op) { var o = OPS.filter(function (x) { return x[0] === op; })[0]; return o ? o[1] : op; };
@@ -17328,7 +17364,7 @@ window.QF = {};
   function tabStats(body) {
     var st = QF.state, adapt = st.options.adapt !== false;
     body.appendChild(h('div.dim', { text: '判定方式：以正確率為主，答得慢再打折。🔴 弱點、🟡 再練習、🟢 熟練；作答不到 4 次的先不判定。' +
-      (adapt ? '「出題比重」是系統依判定自動調整的：不熟的最多出到 2 倍；連續答對而且答得快的會一次一次減少，答對但很慢的不算熟、不會減少（可以在「' + (window.QF_HOME ? '規則' : '玩家與規則') + '」關掉）。剛出過的題目不管熟不熟，都會隔一段時間再出。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
+      (adapt ? '「出題比重」是系統依判定自動調整的：不熟的最多出到 2 倍；連續答對而且答得快的會一次一次減少，答對但很慢的不算熟、不會減少（可以在「' + (window.QF_HOME ? '規則' : '玩家與規則') + '」關掉）。剛出過的題目不管熟不熟，都會隔一段時間再出。同一題一天大約出 3 次就先休息、明天再回來，把位置讓給還沒出過的新題目（題目上方會標「🌱 新題目」），每一科都一樣。' : '目前「依弱點自動配題」是關閉的，出題只看題組的熟悉度設定。') }));
     st.players.forEach(function (p) {
       var rep = analyze(p), by = rep.by, list = rep.list, items = rep.items, notyet = rep.notyet;
       var rows = list.map(function (x) {
@@ -18569,6 +18605,7 @@ window.QF = {};
   QF.seedPacks = function (s) {
     var ver = +(/\((\d+)\)/.exec(QF.VERSION) || [0, 0])[1], top = 0;
     s.seeded = Array.isArray(s.seeded) ? s.seeded : [];
+    QF.dropRetired(s);
     s.seeded.forEach(function (x) { var r = /^v(\d+)$/.exec(x); if (r) top = Math.max(top, +r[1]); });
     if (top < ver) { s.seeded = s.seeded.filter(function (x) { return !/^v\d+$/.test(x); }); s.seeded.push('v' + ver); }
     packs().forEach(function (k) {
