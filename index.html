@@ -2065,6 +2065,12 @@ window.QF = {};
   // 自己連續答錯幾題之後，對手打過來時會多一題「防禦題」（多一次練習的機會）
   QF.DEFEND_AT = 2;
 
+  // 傷害基礎值（三種熟悉度的題組「拖到最後一刻才答對」時的攻擊力）誰可以調：
+  // 家長 2026-12-28：「傷害基礎值只有我的帳號能動，其他家庭卡屏蔽」。只有自己家的版本（Google 版、連到家裡雲端的公開網站、本機版）看得到、改得動；
+  // 家庭帳號版、訪客版、還沒連到雲端的公開網站一律用標準值，存檔或匯入的備份裡寫了別的數字也不算。
+  QF.SLOW_STD = { 'new': 12, practice: 9, mastered: 6 };
+  QF.canTune = function () { return !window.QF_HOME && !window.QF_GUEST && !(window.QF_SITE && !window.QF_SITE.linked); };
+
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
 
   /**
@@ -2076,7 +2082,7 @@ window.QF = {};
   QF.speedScore = function (usedRatio, level) {
     // slow = 這個熟悉度的題組「拖到最後一刻才答對」時的攻擊力。新學的內容設高一點，慢慢想也不會掉太多；
     // 家長可在「家長設定 → 對戰規則」調整
-    var slow = (QF.state.options.slow || {})[level];
+    var slow = (QF.canTune() ? QF.state.options.slow || {} : QF.SLOW_STD)[level];
     if (typeof slow !== 'number') slow = 9;
     var floor = clamp((slow - QF.DMG_MIN) / (QF.DMG_MAX - QF.DMG_MIN));
     // 過了寬限期之後，分數從 1 直線降到 floor
@@ -19263,8 +19269,8 @@ window.QF = {};
       h('div.sub2', { text: '挑戰電腦時，電腦每一擊的傷害以「溫柔」為基準（大約 8～12 滴），其他級別再乘倍率；答錯那一擊就落空。' + Object.keys(QF.CPU_LV).map(function (k) { var c = QF.CPU_LV[k]; return c.name + ' ×' + c.pow + '（答對率 ' + Math.round(c.hit * 100) + '%）'; }).join('、') + '。「夢魘級」還會隨機帶武器、盾牌、裝飾品。孩子自己的攻擊力不變。' }),
       h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各一半。' }),
       h('div.sub2', { text: '時間到了題目不會收走：孩子還是可以繼續作答，只是答對的攻擊力降到最低的 ' + QF.DMG_MIN + ' 滴（必殺技也只乘最低的 ' + QF.SKILL_MIN + ' 倍）。學習紀錄的作答時間最多記到時限為止，超過時限還沒作答的那一段也不算進練習時間（把畫面放著不會累積分鐘數）。口說題時間到之後還可以再按住念一次，那一次沒念對才算答錯。' }),
-      h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。在時間內拖到最後一刻才答對時的攻擊力：' }),
-      h('div.frow', ['new', 'practice', 'mastered'].map(function (lv) {
+      h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。' + (QF.canTune() ? '在時間內拖到最後一刻才答對時的攻擊力：' : '') }),
+      !QF.canTune() ? null : h('div.frow', ['new', 'practice', 'mastered'].map(function (lv) {      // 只有自己家能調（damage.js 的 QF.canTune）
         return lab('「' + QF.LEVELS[lv] + '」的題組', sel(SLOW, o.slow[lv], function (v) { o.slow[lv] = parseInt(v, 10); QF.save(); }));
       })),
       h('div.sub2', { text: '其他規則：自己連續答對 3 題會變身成動物型態（每一擊都是爆擊，傷害 ×' + QF.BEAST_BONUS + '），答錯一題就變回本人型態——只要一直答對，換回合也維持動物型態；玩家變成王者型態（第三型態）之後，每一擊再 ×' + QF.KING_BONUS + '（電腦沒有這個加成）；自己連續答錯 2 題，對手打過來時會多一題「防禦題」，答對就能擋下來。' }),
