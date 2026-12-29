@@ -323,7 +323,7 @@ table.weekdays tr.isnow td { font-weight: 900; color: var(--yellow); }
 .afx.mmark { width: 300px; height: 300px; margin: -150px 0 0 -150px; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .7)); }
 .afx.mmark svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .afx.mmark.rays { animation: mrays .95s ease-out forwards; }
-.afx.mmark.arc { animation: mwipe .95s ease-out forwards; }
+.afx.mmark.arc, .afx.mmark.crescent { animation: mwipe .95s ease-out forwards; }
 .afx.mmark.claw { animation: mwipe .6s ease-out forwards; }
 .afx.mmark.stripe, .afx.mmark.wave { transform-origin: 50% 100%; animation: mrise .9s ease-out forwards; }
 .afx.mmark.pillar { width: 170px; height: 360px; margin: -360px 0 0 -85px; border-radius: 85px 85px 24px 24px; background: linear-gradient(to top, var(--pc, #fff) 0%, rgba(255, 255, 255, .8) 45%, rgba(255, 255, 255, 0) 100%); filter: blur(3px); transform-origin: 50% 100%; animation: mrise .9s ease-out forwards; }
@@ -1473,7 +1473,7 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '100', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '102', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1612,7 +1612,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.29(107)';
+  QF.VERSION = '2026.12.30(108)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -1969,10 +1969,11 @@ window.QF = {};
     weasel:   { id: 'weasel',   name: '黃鼠狼溜溜', suffix: '鼬', animal: '黃鼠狼', move: '疾風爪',     tag: '一溜煙就不見，答案卻留下來了。', color: '#f2d16b', scale: 0.95 },
     snake:    { id: 'snake',    name: '小蛇彎彎',   suffix: '蛇', animal: '蛇',     move: '閃電一咬',   tag: '彎來彎去，總會繞到答案那裡。',   color: '#8fe0a0', scale: 0.95 },
     gorilla:  { id: 'gorilla',  name: '猩猩大力',   suffix: '猩', animal: '猩猩',   move: '捶胸重拳',   tag: '力氣很大，想答案的時候卻很溫柔。', color: '#8fa3c4', scale: 1.1, smash: true },
-    bear:     { id: 'bear',     name: '棕熊嘟嘟',   suffix: '熊', animal: '熊',     move: '大熊巴掌',   tag: '吃飽了才有力氣算數學。',         color: '#d59a5b', scale: 1.1, smash: true }
+    bear:     { id: 'bear',     name: '棕熊嘟嘟',   suffix: '熊', animal: '熊',     move: '大熊巴掌',   tag: '吃飽了才有力氣算數學。',         color: '#d59a5b', scale: 1.1, smash: true },
+    rabbit:   { id: 'rabbit',   name: '兔子跳跳',   suffix: '兔', animal: '兔子',   move: '蹦跳兔拳',   tag: '輕輕一跳，就跳到答案旁邊。', color: '#ffc9d6', scale: 0.96 }
   };
   QF.FIGHTER_IDS = ['monkey', 'tiger', 'deer', 'cat', 'capybara'];
-  QF.EXTRA_IDS = ['wolf', 'giraffe', 'elephant', 'lion', 'mouse', 'mantis', 'pig', 'bat', 'weasel', 'snake', 'gorilla', 'bear'];
+  QF.EXTRA_IDS = ['wolf', 'giraffe', 'elephant', 'lion', 'mouse', 'mantis', 'pig', 'bat', 'weasel', 'snake', 'gorilla', 'bear', 'rabbit'];
   QF.SKIN_IDS = QF.FIGHTER_IDS.concat(QF.EXTRA_IDS);
   QF.LOCKED_IDS = ['trex', 'croc', 'shark', 'unicorn'];
   QF.isLocked = function (id) { return QF.LOCKED_IDS.indexOf(id) >= 0; };
@@ -2353,6 +2354,25 @@ window.QF = {};
       body: function () { return P(TORSO, dark) + P('M82,140 Q104,156 126,140 L122,150 Q104,162 86,150 Z', '#e5484d'); }
     };
   }
+  function rabbit() {
+    var fur = '#fffaf2', pink = '#ffb9c4', top = '#6fb7e6', orange = '#ff8a3d';
+    return {
+      fur: fur, paw: '#ffffff', sleeve: fur, cap: top, leg: '#3f5f9a', legW: 16, shoe: '#f4efe6',
+      iris: '#5a3a22', eye: 'round', mouth: 'M98,124 Q104,130 110,124', mshift: [0, 6],
+      head: ROUND_HEAD,
+      tail: function () { return C(62, 206, 13, '#ffffff'); },
+      ears: function () {
+        return P('M84,52 C74,16 50,-8 36,-4 C30,18 48,50 68,64 Z', fur) + N('M78,48 C70,24 54,6 44,6 C42,22 54,44 68,55 Z', pink) +
+          P('M66,66 C44,42 16,34 6,44 C8,64 36,80 58,82 Z', fur) + N('M58,66 C42,52 24,46 15,50 C20,62 40,72 54,75 Z', pink);
+      },
+      marks: function () { return E(104, 116, 28, 18, '#ffffff', true); },
+      nose: function () { return P('M98,103 L110,103 L104,110 Z', '#ff9aa8'); },
+      body: function () {
+        return P(TORSO, top) + P('M82,140 Q104,156 126,140 L122,150 Q104,162 86,150 Z', orange) + P('M100,154 L90,172 L106,162 Z', orange) +
+          P('M112,170 L104,196 L98,192 L104,168 Z', orange);
+      }
+    };
+  }
   function weasel() {
     var fur = '#e8b84a', cream = '#fff3d6';
     return {
@@ -2518,7 +2538,7 @@ window.QF = {};
   }
   SPEC.giraffe = giraffe(true); SPEC.elephant = elephant(false); SPEC.lion = lion(false);
   SPEC.mouse = mouse(); SPEC.mantis = mantis(); SPEC.trex = trex();
-  SPEC.capybara = capybara(); SPEC.monkey = monkey(); SPEC.bat = bat(); SPEC.weasel = weasel(); SPEC.snake = snake(); SPEC.gorilla = gorilla(); SPEC.bear = bear(); SPEC.pig = pig(); SPEC.croc = croc(); SPEC.shark = shark(); SPEC.unicorn = unicorn();
+  SPEC.capybara = capybara(); SPEC.monkey = monkey(); SPEC.bat = bat(); SPEC.weasel = weasel(); SPEC.snake = snake(); SPEC.gorilla = gorilla(); SPEC.bear = bear(); SPEC.rabbit = rabbit(); SPEC.pig = pig(); SPEC.croc = croc(); SPEC.shark = shark(); SPEC.unicorn = unicorn();
   var SKIN = '#f8d9bd', HAIR = '#2b2420';
   var HUMAN_HEAD = 'M104,44 C137,44 159,65 159,93 C159,123 137,144 104,144 C71,144 49,123 49,93 C49,65 71,44 104,44 Z';
   var PERSON = {
@@ -2582,6 +2602,9 @@ window.QF = {};
   HUMAN.bear = kid('#3f8f5a', function () {
     return C(62, 42, 14, '#a86b3c') + C(62, 42, 6, '#f1d3a6', true) + C(146, 42, 14, '#a86b3c') + C(146, 42, 6, '#f1d3a6', true) +
       P('M46,104 C36,54 70,30 104,30 C138,30 172,54 162,104 C156,86 150,78 144,74 C126,82 82,82 64,74 C58,78 52,86 46,104 Z', '#a86b3c');
+  });
+  HUMAN.rabbit = kid('#f4efe6', function () {
+    return P('M50,96 C44,58 72,36 104,36 C136,36 164,58 158,96 C154,84 148,76 140,72 C118,80 90,80 68,72 C60,76 54,84 50,96 Z', BROWN);
   });
   HUMAN.croc = kid('#3a2f4f', function () {
     return P('M50,96 C46,74 54,60 66,54 C90,66 118,66 142,54 C154,60 162,74 158,96 C154,84 148,76 140,72 C118,80 90,80 68,72 C60,76 54,84 50,96 Z', '#2f5a3a') + crocBandana();
@@ -2697,7 +2720,7 @@ window.QF = {};
     }
     k.back = function () { var w = wing(); return w + '<g transform="translate(208,0) scale(-1,1)">' + w + '</g>'; };
   })(KING.trex);
-  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn', 'mantis', 'capybara', 'monkey', 'bat', 'weasel', 'snake', 'gorilla', 'bear'].forEach(function (id) {
+  ['elephant', 'mouse', 'lion', 'giraffe', 'pig', 'shark', 'croc', 'unicorn', 'mantis', 'capybara', 'monkey', 'bat', 'weasel', 'snake', 'gorilla', 'bear', 'rabbit'].forEach(function (id) {
     var base = SPEC[id], k = KING[id] = Object.create(base);
     k.over = function () {
       return (base.over ? base.over.call(this) : '') + P('M84,34 L87,14 L96,27 L104,9 L112,27 L121,14 L124,34 Q104,40 84,34 Z', '#ffd23f') + C(104, 25, 3, '#e5484d');
@@ -2725,7 +2748,8 @@ window.QF = {};
     weasel: { name: '煙霧忍者鼬', icon: '💨', at: QF.KING_AT, grow: 1.08, glow: '#bfe36a', move: 'smoke', special: '臭臭煙霧彈' },
     snake: { name: '翡翠蛇王', icon: '🐍', at: QF.KING_AT, grow: 1.1, glow: '#b06cff', move: 'venom', special: '紫泡泡大噴發', poison: true },
     gorilla: { name: '戰鼓猩王', icon: '🥁', at: QF.KING_AT, grow: 1.16, glow: '#ff9a3d', move: 'drum', special: '震天戰鼓拳' },
-    bear: { name: '極光熊王', icon: '🐻', at: QF.KING_AT, grow: 1.16, glow: '#6fe3d0', move: 'maul', special: '極光巨掌' }
+    bear: { name: '極光熊王', icon: '🐻', at: QF.KING_AT, grow: 1.16, glow: '#6fe3d0', move: 'maul', special: '極光巨掌' },
+    rabbit: { name: '月光兔', icon: '🌙', at: QF.KING_AT, grow: 1.1, glow: '#ffe9a0', move: 'moon', special: '滿月流星拳' }
   };
   QF.kingInfo = function (id) { return KING[id] && KINGS[id] ? KINGS[id] : null; };
   function spec(id, human, king) {
@@ -11118,7 +11142,7 @@ window.QF = {};
   };
   QF.weaponOf = function (fid) { var w = QF.wearOf(fid); return w && w.weapon ? w.weapon : null; };
   var VIEW = { hat: '22 -8 164 172', top: '46 126 116 108', pants: '44 186 120 82', weapon: '-34 -80 68 102', shield: '26 144 64 72', back: '0 122 208 144', neck: '62 126 84 66' };
-  QF.GIRLS = ['deer', 'cat', 'capybara', 'giraffe', 'mouse', 'pig', 'unicorn'];
+  QF.GIRLS = ['deer', 'cat', 'capybara', 'giraffe', 'mouse', 'pig', 'unicorn', 'rabbit'];
   QF.itemIcon = function (it) {
     var real = QF.ART && QF.ART.icon ? QF.ART.icon(it.id) : '';
     if (real) return real;
@@ -12551,6 +12575,20 @@ window.QF = {};
         atk: { f: 'bear-king-atk', a: 0.955, k: 0.95, dx: 18 },
         hit: { f: 'bear-king-hit', a: 0.762, k: 0.98, dx: -6 } }
     },
+    rabbit: {
+      human: { h: 246, pbox: [52, 14, 106],
+        idle: { f: 'bunny-human-idle', a: 0.468 },
+        atk: { f: 'bunny-human-atk', a: 0.718, k: 0.99, dx: 14 },
+        hit: { f: 'bunny-human-hit', a: 0.722, k: 0.94, dx: -10 } },
+      beast: { h: 266, pbox: [13, -9, 144],
+        idle: { f: 'bunny-beast-idle', a: 0.533 },
+        atk: { f: 'bunny-beast-atk', a: 0.807, k: 0.99, dx: 12 },
+        hit: { f: 'bunny-beast-hit', a: 0.785, k: 0.95, dx: -12 } },
+      king: { h: 274, pbox: [13, -16, 150],
+        idle: { f: 'bunny-king-idle', a: 0.542 },
+        atk: { f: 'bunny-king-atk', a: 0.807, k: 0.98, dx: 12 },
+        hit: { f: 'bunny-king-hit', a: 0.781, k: 0.95, dx: -12 } }
+    },
     pig: {
       human: { h: 226, pbox: [54, 32, 112],
         idle: { f: 'pig-human-idle', a: 0.586 },
@@ -12988,7 +13026,16 @@ window.QF = {};
     'croc-human-hit': { hd: [0.32, 0.235, 0.36, -12], hn: [0.775, 0.40, -48], wl: [0.73, 0.51] },
     'unicorn-human-idle': { hd: [0.645, 0.265, 0.33, 0], hn: [0.89, 0.46, -40], wl: [0.685, 0.685] },
     'unicorn-human-atk': { hd: [0.655, 0.265, 0.33, 6], hn: [0.93, 0.475, 68], wl: [0.62, 0.76] },
-    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, -48], wl: [0.81, 0.495] }
+    'unicorn-human-hit': { hd: [0.46, 0.28, 0.33, -8], hn: [0.835, 0.41, -48], wl: [0.81, 0.495] },
+    'bunny-human-idle': { cb: 0.3, nw: 0.8, nl: 0.5, hd: [0.553, 0.155, 0.285, 0], hn: [0.901, 0.335, -40], wl: [0.505, 0.505] },
+    'bunny-human-atk': { cb: 0.3, nw: 0.8, nl: 0.5, hd: [0.475, 0.155, 0.29, 3], hn: [0.937, 0.345, 68], wl: [0.515, 0.515] },
+    'bunny-human-hit': { cb: 0.3, nw: 0.8, nl: 0.5, hd: [0.36, 0.155, 0.295, -8], hn: [0.827, 0.285, -48], wl: [0.547, 0.427] },
+    'bunny-beast-idle': { nw: 0.8, nl: 0.53, hd: [0.60, 0.16, 0.24, 0], hn: [0.911, 0.33, -40], wl: [0.50, 0.50], tl: [0.40, 0.545, 0] },
+    'bunny-beast-atk': { nw: 0.8, nl: 0.53, hd: [0.515, 0.162, 0.24, 3], hn: [0.95, 0.33, 68], wl: [0.503, 0.503], tl: [0.36, 0.525, 0] },
+    'bunny-beast-hit': { nw: 0.8, nl: 0.53, hd: [0.41, 0.158, 0.245, -8], hn: [0.825, 0.272, -48], wl: [0.561, 0.407], tl: [0.36, 0.565, -8] },
+    'bunny-king-idle': { nw: 0.8, nl: 0.53, hd: [0.605, 0.16, 0.24, 0], hn: [0.914, 0.335, -40], wl: [0.50, 0.50], tl: [0.40, 0.545, 0] },
+    'bunny-king-atk': { nw: 0.8, nl: 0.53, hd: [0.515, 0.162, 0.24, 3], hn: [0.941, 0.328, 68], wl: [0.505, 0.505], tl: [0.36, 0.525, 0] },
+    'bunny-king-hit': { nw: 0.8, nl: 0.53, hd: [0.413, 0.158, 0.245, -8], hn: [0.827, 0.275, -48], wl: [0.561, 0.41], tl: [0.36, 0.565, -8] }
   };
   var WIDE = { elephant: 0.75, snake: 0.6, pig: 0.7, gorilla: 0.7, bear: 0.75, shark: 0.7, mantis: 0.6, croc: 0.5, trex: 0.35, unicorn: 0.35, lion: 0.3, bat: 0.3 };
   Object.keys(WIDE).forEach(function (id) { ['idle', 'atk', 'hit'].forEach(function (q) { var a = ANCH[id + '-beast-' + q]; if (a && a.cb == null) a.cb = WIDE[id]; }); });
@@ -13006,7 +13053,9 @@ window.QF = {};
     'weasel-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'snake-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'snake-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'gorilla-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'],
     'gorilla-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'bear-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'bear-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'trex-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'],
     'trex-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'croc-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'croc-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'shark-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'],
-    'shark-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'unicorn-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'unicorn-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas']
+    'shark-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'unicorn-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas'], 'unicorn-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'],
+    'bunny-beast': ['sport', 'explorer', 'wizard', 'royal', 'xmas'],
+    'bunny-human': ['sport', 'explorer', 'wizard', 'royal', 'xmas']
   };
   var OF_M = 0.05;
   QF.ART.icon = function (id) {
@@ -14806,6 +14855,7 @@ window.QF = {};
       if (km === 'bats') return kingBats(ai, onImpact, hold, special);
       if (km === 'smoke') return kingSmoke(ai, onImpact, hold, special);
       if (km === 'venom') return kingVenom(ai, onImpact, hold, special);
+      if (km === 'moon') return kingMoon(ai, onImpact, hold, special);
       if (km === 'drum' || km === 'maul') return kingBrute(ai, onImpact, hold, special, km === 'drum');
       var wp = fancy && !special ? (wearNow(ai) || {}).weapon : null;
       var turns = !!(wp && wp.turn && turn) && await Promise.race([tpic || turnLoad(turn), wait(900).then(function () { return false; })]);
@@ -14856,11 +14906,15 @@ window.QF = {};
         play(all, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 250 });
         setTimeout(function () { all.style.transformOrigin = ''; }, 270);
       }
-      var jump = kind === 'kick' || kind === 'flip', end = jump ? 'translate(' + dist + 'px,-10px)' : 'translateX(' + reach + 'px)';
-      await anim(A, jump
+      var hops = kind === 'hop';
+      if (hops) setTimeout(function () { if (alive) burst(center(ai, 0.98), '●', '#d8cbb8', 5, 44); }, 210);
+      var jump = hops || kind === 'kick' || kind === 'flip', end = jump ? 'translate(' + dist + 'px,-10px)' : 'translateX(' + reach + 'px)';
+      await anim(A, hops
+        ? [{ transform: 'translate(0,0)', easing: 'ease-out' }, { transform: 'translate(' + dist * 0.19 + 'px,-58px)', offset: 0.17, easing: 'ease-in' }, { transform: 'translate(' + dist * 0.36 + 'px,0)', offset: 0.34, easing: 'ease-out' }, { transform: 'translate(' + dist * 0.74 + 'px,-150px)', offset: 0.7, easing: 'ease-in' }, { transform: end }]
+        : jump
         ? [{ transform: 'translate(0,0)' }, { transform: 'translate(' + dist * 0.55 + 'px,-74px)', offset: 0.55 }, { transform: end }]
         : [{ transform: 'translateX(' + back + 'px)' }, { transform: end }],
-        { duration: jump ? 270 : pre ? 170 : 190, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+        { duration: hops ? 620 : jump ? 270 : pre ? 170 : 190, easing: hops ? 'linear' : 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
       if (head && kind === 'neck') await whip(head, A.querySelector('.f-neck'));
       else if (head && kind === 'charge' && special && id === 'elephant') await whip(head, null);
       onImpact();
@@ -15532,6 +15586,66 @@ window.QF = {};
       }
       if (flat) await wait(170);
     }
+    async function kingMoon(ai, onImpact, hold, special) {
+      var A = F[ai], di = 1 - ai, dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-50%) ', SMALL = 0.62, k;
+      var ar = arena.getBoundingClientRect(), ra = A.getBoundingClientRect(), rd = F[di].getBoundingClientRect();
+      var foot = center(ai, 1), hit = center(di, 0.42), moon = { x: ar.width / 2, y: ar.height * 0.37 };
+      var top = 'translate(' + (moon.x - foot.x) + 'px,' + (moon.y + ra.height * SMALL / 2 - foot.y) + 'px) scale(' + SMALL + ')';
+      var end = 'translate(' + (hit.x - foot.x - dir * rd.width * 0.36) + 'px,-12px) scale(1)', fall = 230, n = special ? 6 : 0, hurt;
+      var night = h('div.night', h('div.moon'));
+      arena.insertBefore(night, F[0]);
+      A.style.transformOrigin = '50% 100%';
+      A.style.zIndex = 2;
+      try {
+        QF.sfx('sp');
+        await anim(A, [{ transform: 'scale(1,1)' }, { transform: 'scale(1.12,.82)' }], { duration: 430, easing: 'ease-in-out', fill: 'forwards' });
+        QF.sfx('whoosh');
+        burst(center(ai, 0.96), '●', '#d8cbb8', 6, 60);
+        await anim(A, [{ transform: 'translate(0,0) scale(.92,1.12)' }, { transform: top }], { duration: 340, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+        setState(ai, 'atk');
+        burst(moon, '✦', '#ffffff', special ? 12 : 8, ar.height * 0.3);
+        await wait(special ? 460 : 280);
+        QF.sfx('whoosh');
+        for (k = 0; k < 7; k++) {
+          var q = k / 7, st = afx('bit', moon.x + (hit.x - moon.x) * q, moon.y + (hit.y - moon.y) * q, '', 900);
+          st.textContent = k % 2 ? '✦' : '★'; st.style.color = k % 2 ? '#ffffff' : '#ffe27a';
+          play(st, [{ transform: T + 'scale(.3)', opacity: 0 }, { transform: T + 'scale(1.3)', opacity: 1, offset: 0.25 }, { transform: T + 'translateY(16px) scale(.3)', opacity: 0 }], { duration: 640, delay: fall * q, easing: 'ease-out', fill: 'both' });
+        }
+        await anim(A, [{ transform: top }, { transform: end }], { duration: fall, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' });
+        onImpact();
+        hurt = !guarded(di);
+        restart(arena, 'shake');
+        burst(hit, '★', '#ffd23f', special ? 12 : 9, 140);
+        burst(hit, '✦', '#ffffff', 6, 90);
+        if (hurt) shout(hit.x, hit.y - rd.height * 0.42, special ? '咚——！！' : '咚！');
+        for (k = 0; k < n; k++) (function (k) {
+          var size = rd.height * 0.4, tx = hit.x + [0, -0.24, 0.2, -0.1, 0.26, 0.06][k] * rd.width, ty = hit.y + (k % 3) * rd.height * 0.1, at = 120 + k * 95;
+          var m = afx('meteor', tx, ty, fxImg('meteor'), at + 480);
+          m.style.width = size * fxA('meteor', 1.4) + 'px'; m.style.height = size + 'px';
+          play(m, [{ transform: T + 'translate(' + (-dir * ar.height * 0.7) + 'px,' + -(ty + size) + 'px) scaleX(' + dir + ')', opacity: 1 }, { transform: T + 'translate(0,0) scaleX(' + dir + ')', opacity: 1, offset: 0.86 },
+            { transform: T + 'translate(0,0) scale(' + 1.5 * dir + ',1.5)', opacity: 0 }], { duration: 320, delay: at, easing: 'ease-in', fill: 'both' });
+          setTimeout(function () {
+            if (!alive) return;
+            burst({ x: tx, y: ty }, '★', '#ffd23f', 3, 50);
+            if (k % 2) QF.sfx('hit');
+            if (hurt) { setState(di, 'hit'); if (k % 3 === 0) restart(arena, 'shake'); }
+          }, at + 270);
+        })(k);
+        if (hurt) dizzy(function () { return headTop(di); }, special ? 420 : 160, special ? 900 : 620);
+        await wait(Math.min(hold || 260, 260));
+        setState(ai, 'idle');
+        await anim(A, [{ transform: end }, { transform: 'translate(' + (hit.x - foot.x) * 0.45 + 'px,-128px) scale(1)', offset: 0.5 }, { transform: 'translate(0,0) scale(1)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+        await wait(n ? 420 : Math.max(0, (hold || 260) - 260));
+        if (hurt && S[di].hp > 0) setState(di, 'idle');
+      } finally {
+        A.getAnimations().forEach(function (a) { a.cancel(); });
+        A.style.transformOrigin = '';
+        A.style.zIndex = '';
+        night.classList.add('out');
+        setTimeout(function () { night.remove(); }, 480);
+      }
+      await wait(180);
+    }
     async function kingTwister(ai, onImpact, hold, special) {
       var A = F[ai], di = 1 - ai, D = F[di], dir = ai === 0 ? 1 : -1, T = 'translate(-50%,-100%) ', j;
       var ra = A.getBoundingClientRect(), rd = D.getBoundingClientRect(), from = center(ai, 1), feet = center(di, 1);
@@ -15930,7 +16044,7 @@ window.QF = {};
         }
       }, delay);
     }
-    var STYLE = { mantis: 'slash', wolf: 'claw', tiger: 'claw', cat: 'claw', lion: 'roar', trex: 'roar', mouse: 'swarm', giraffe: 'neck', elephant: 'charge', unicorn: 'charge', pig: 'roll', deer: 'kick', croc: 'bite', shark: 'bite', capybara: 'splash', monkey: 'flip', bat: 'roar', weasel: 'claw', snake: 'bite', gorilla: 'charge', bear: 'claw' };
+    var STYLE = { mantis: 'slash', wolf: 'claw', tiger: 'claw', cat: 'claw', lion: 'roar', trex: 'roar', mouse: 'swarm', giraffe: 'neck', elephant: 'charge', unicorn: 'charge', pig: 'roll', deer: 'kick', croc: 'bite', shark: 'bite', capybara: 'splash', monkey: 'flip', bat: 'roar', weasel: 'claw', snake: 'bite', gorilla: 'charge', bear: 'claw', rabbit: 'hop' };
     var CLAW = { wolf: '#dfe6ee', tiger: '#ffb347', cat: '#f7b6c2', weasel: '#f2d16b', bear: '#ffd9a0' };
     function afx(cls, x, y, html, ms) {
       var el = h('div.afx.' + cls, { html: html || '', style: 'left:' + x + 'px;top:' + y + 'px' });
@@ -15970,6 +16084,7 @@ window.QF = {};
       else if (kind === 'claw') { afx('slash' + rev, c.x, c.y, blades(CLAW[id] || '#fff', 'claw'), 560); if (special) setTimeout(function () { if (alive) afx('slash' + rev, c.x, c.y + 14, blades('#fff', 'claw'), 560); }, 150); }
       else if (kind === 'neck') afx('slash' + rev, c.x, c.y, blades('#f7c948', 'one'), 560);
       else if (kind === 'kick' || kind === 'flip') burst(c, '★', '#ffd23f', special ? 10 : 7);
+      else if (kind === 'hop') { burst(c, '✦', '#ffe9a0', special ? 11 : 8, 120); burst({ x: c.x, y: c.y + 20 }, '★', '#ffb98a', 5, 74); }
       else if (kind === 'bite') {
         var up = '', dn = '', i;
         for (i = 0; i < 6; i++) { up += '<path d="M' + (19 + i * 27) + ',0 l13.5,46 l13.5,-46 Z"/>'; dn += '<path d="M' + (19 + i * 27) + ',200 l13.5,-46 l13.5,46 Z"/>'; }
@@ -16061,7 +16176,7 @@ window.QF = {};
       }
     }
     var MORPH = { wolf: 'claw', tiger: 'stripe', lion: 'sun', cat: 'paw', deer: 'petal', unicorn: 'rainbow', giraffe: 'leaf', mantis: 'leaf', elephant: 'quake',
-      mouse: 'poof', pig: 'poof', trex: 'fire', croc: 'water', shark: 'water', capybara: 'steam', monkey: 'cloud', bat: 'night', weasel: 'gust', snake: 'venom', gorilla: 'quake', bear: 'leaf' };
+      mouse: 'poof', pig: 'poof', trex: 'fire', croc: 'water', shark: 'water', capybara: 'steam', monkey: 'cloud', bat: 'night', weasel: 'gust', snake: 'venom', gorilla: 'quake', bear: 'leaf', rabbit: 'moon' };
     var RAINBOW = ['#ff6b6b', '#ffb347', '#ffe066', '#7ddc7a', '#7fd6ff', '#b9a6ff'];
     var MFX = {
       claw: { p: { ch: ['✦', '◆'], col: ['#dfe6ee', '#ffffff', '#9fb4c8'], n: 8, far: 120, size: 22, mode: 'out' }, mark: 'claw', ring: '#cfe3ff', body: 'shake' },
@@ -16079,7 +16194,8 @@ window.QF = {};
       cloud: { p: { ch: ['●', '✦'], col: ['#ffe9a8', '#fff6d8', '#ffd23f'], n: 12, far: 112, size: 32, mode: 'out' }, mark: 'rays', ring: '#ffd23f', body: 'hop' },
       night: { p: { ch: ['🦇', '✦'], col: ['#b69cf0', '#e3d4ff', '#8a6fd0'], n: 12, far: 128, size: 26, mode: 'spiral' }, ring: '#8a6fd0', body: 'float', at: 0.7 },
       gust: { p: { ch: ['〜', '✦'], col: ['#eaffd6', '#ffffff', '#f2d16b'], n: 10, far: 130, size: 26, mode: 'side' }, ring: '#d9f2a8', body: 'shake' },
-      venom: { p: { ch: ['●', '○'], col: ['#b06cff', '#8fe0a0', '#e3d4ff'], n: 12, far: 120, size: 24, mode: 'spiral' }, ring: '#b06cff', body: 'grow', at: 0.8 }
+      venom: { p: { ch: ['●', '○'], col: ['#b06cff', '#8fe0a0', '#e3d4ff'], n: 12, far: 120, size: 24, mode: 'spiral' }, ring: '#b06cff', body: 'grow', at: 0.8 },
+      moon: { p: { ch: ['✦', '★'], col: ['#ffe9a0', '#ffffff', '#c9d6ff'], n: 12, far: 128, size: 24, mode: 'spiral' }, mark: 'crescent', ring: '#ffe9a0', body: 'hop', at: 0.7 }
     };
     var MBODY = {
       shake: [[{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], 520],
@@ -16105,6 +16221,7 @@ window.QF = {};
       else if (st.mark === 'claw') { for (k = 0; k < 3; k++) svg += '<path d="M' + (40 + k * 34) + ',24 Q' + (74 + k * 34) + ',96 ' + (52 + k * 34) + ',176 Q' + (96 + k * 34) + ',100 ' + (40 + k * 34) + ',24 Z" fill="#fff" stroke="#9fb4c8" stroke-width="5" stroke-linejoin="round"/>'; }
       else if (st.mark === 'stripe') { for (k = 0; k < 4; k++) svg += '<path d="M' + (30 + k * 42) + ',200 Q' + (20 + k * 42) + ',120 ' + (44 + k * 42) + ',70 Q' + (40 + k * 42) + ',120 ' + (62 + k * 42) + ',200 Z" fill="' + (k % 2 ? '#ffd23f' : '#ff7a1a') + '" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>'; }
       else if (st.mark === 'wave') svg = '<path d="M30,200 Q20,110 70,60 Q60,110 100,40 Q140,110 130,60 Q180,110 170,200 Z" fill="#7fd6ff" stroke="#fff" stroke-width="6" stroke-linejoin="round" opacity=".85"/>';
+      else if (st.mark === 'crescent') svg = '<path d="M128,14 A90,90 0 1 0 186,128 A74,74 0 0 1 128,14 Z" fill="#ffe9a0" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>';
       if (svg) afx('mmark.' + st.mark, mid.x, st.mark === 'arc' ? mid.y - 30 : mid.y, '<svg viewBox="0 0 200 200">' + svg + '</svg>', 1000);
       else afx('mmark.pillar', mid.x, center(i, 0.98).y, '', 1000).style.setProperty('--pc', st.ring);
     }
