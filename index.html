@@ -1473,7 +1473,7 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
   var OFF = (function () {
     if (!('serviceWorker' in navigator) || !window.caches || !(location.protocol === 'https:' || /[?&]sw=1(&|$)/.test(location.search))) return null;
     var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''), IDX = base + 'offline-index', WANT = 'qf_offline_v1';
-    var o = { state: 'off', n: 0, all: 0, mb: '102', onchange: null, start: function () { start(false); } }, busy = false;
+    var o = { state: 'off', n: 0, all: 0, mb: '99', onchange: null, start: function () { start(false); } }, busy = false;
     function say(s) { o.state = s; if (o.onchange) o.onchange(); }
     function want(v) { try { if (v) localStorage.setItem(WANT, v); return localStorage.getItem(WANT); } catch (e) { return null; } }
     function start(quiet) {
@@ -1612,7 +1612,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.30(108)';
+  QF.VERSION = '2026.12.30(109)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -4278,6 +4278,13 @@ window.QF = {};
     return editDist(h, t) <= max || (kt.length >= 5 && editDist(kh, kt) <= 1);
   }
   QF.soundKey = soundKey;
+  function mixUp(a, b) {
+    a = tokens(a).join(''); b = tokens(b).join('');
+    if (!a || !b || a === b) return false;
+    var ta = a.replace(/^[^aeiou]+/, ''), tb = b.replace(/^[^aeiou]+/, '');
+    return (ta.length > 1 && soundKey(ta) === soundKey(tb)) || soundsLike(a, b) || soundsLike(b, a);
+  }
+  QF.mixUp = mixUp;
   QF.heard = function (target, list, vocab) {
     var T = tokens(target), joined = T.join('');
     if (!T.length) return false;
@@ -4369,7 +4376,7 @@ window.QF = {};
       q.answers = set.up && set.kind === 'choice' ? [String(item.answer)] : String(item.answer).split('/').map(function (a) { return a.trim(); }).filter(Boolean);
       if (set.kind === 'choice') {
         var pool = item.choices && item.choices.length ? item.choices.slice()
-          : set.items.map(function (x) { return x.answer; }).filter(function (a, i, arr) { return a !== item.answer && arr.indexOf(a) === i && wordy(a) === wordy(item.answer); });
+          : set.items.filter(function (x) { return !set.listen || x === item || !mixUp(x.prompt, item.prompt); }).map(function (x) { return x.answer; }).filter(function (a, i, arr) { return a !== item.answer && arr.indexOf(a) === i && wordy(a) === wordy(item.answer); });
         q.options = QF.shuffle([q.answers[0]].concat(QF.shuffle(pool).slice(0, isKG(set) ? K_OPTS - 1 : 3)));
         if (isKG(set) && q.options.every(function (o) { return !/[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(o); })) { q.optionArt = {}; q.options.forEach(function (o) { q.optionArt[o] = pic(o); }); }
       }
@@ -8128,10 +8135,10 @@ window.QF = {};
       hear(8, 'It\'s {a}.', '{e}', ['{e1}', '{e2}'], '它是{z}'), hear(8, 'They\'re {ns}.', '{ek}', ['{e}', '{e1}'], '它們是{zn}'), gap(8, '{e}', '___ {a}.', 'It\'s', 'They\'re, I\'m, We\'re', '它是{z}')
     ];
     var g1sound = sounds([
-      ['a', 'e, i, o', 'apple=蘋果, ant=螞蟻, alligator=鱷魚'], ['b', 'd, g, m', 'bear=熊, ball=球, bus=公車, banana=香蕉'], ['c', 'g, d, h', 'cat=貓, car=車子, cup=杯子, cake=蛋糕'],
-      ['d', 'b, g, n', 'duck=鴨子, dog=狗, door=門'], ['e', 'a, i, o', 'egg=蛋, elephant=大象, elbow=手肘'], ['f', 'h, l, m', 'fish=魚, fan=電風扇, fox=狐狸'],
-      ['g', 'd, k, b', 'goat=山羊, girl=女孩, gum=口香糖'], ['h', 'f, k, n', 'hen=母雞, hat=帽子, horse=馬'], ['i', 'e, a, o', 'insect=昆蟲, igloo=冰屋, ink=墨水'],
-      ['j', 'd, h, l', 'jet=噴射機, jam=果醬, juice=果汁'], ['k', 'g, h, d', 'kite=風箏, key=鑰匙, king=國王'], ['l', 'n, m, h', 'lion=獅子, leg=腿, lemon=檸檬'],
+      ['a', 'e, i, o', 'apple=蘋果, ant=螞蟻, alligator=鱷魚'], ['b', 'd, g, m', 'bear=熊, ball=球, bus=公車, banana=香蕉'], ['c', 'g, d, m', 'cat=貓, car=車子, cup=杯子, cake=蛋糕'],
+      ['d', 'b, g, n', 'duck=鴨子, dog=狗, door=門'], ['e', 'a, i, o', 'egg=蛋, elephant=大象, elbow=手肘'], ['f', 'b, l, m', 'fish=魚, fan=電風扇, fox=狐狸'],
+      ['g', 'd, k, b', 'goat=山羊, girl=女孩, gum=口香糖'], ['h', 'j, m, n', 'hen=母雞, hat=帽子, horse=馬'], ['i', 'e, a, o', 'insect=昆蟲, igloo=冰屋, ink=墨水'],
+      ['j', 'd, h, l', 'jet=噴射機, jam=果醬, juice=果汁'], ['k', 'g, b, d', 'kite=風箏, key=鑰匙, king=國王'], ['l', 'n, m, h', 'lion=獅子, leg=腿, lemon=檸檬'],
       ['m', 'n, b, l', 'monkey=猴子, milk=牛奶, moon=月亮'], ['n', 'm, l, d', 'nose=鼻子, net=網子, nine=九'], ['o', 'a, e, i', 'ox=公牛, octopus=章魚, olive=橄欖']]);
     var g1hear = heard('apple=🍎=蘋果, ant=🐜=螞蟻, bear=🐻=熊, banana=🍌=香蕉, ball=⚽=球, cat=🐱=貓, car=🚗=車子, cake=🍰=蛋糕, chair=🪑=椅子, duck=🦆=鴨子, dog=🐶=狗, egg=🥚=蛋, elephant=🐘=大象, ' +
       'fish=🐟=魚, goat=🐐=山羊, grape=🍇=葡萄, hen=🐔=母雞, hippo=🦛=河馬, insect=🐞=昆蟲, jet=✈️=噴射機, jacket=🧥=夾克, kite=🪁=風箏, koala=🐨=無尾熊, key=🔑=鑰匙, ' +
@@ -8139,16 +8146,16 @@ window.QF = {};
       .concat(heard('pencil=✏️=鉛筆, ruler=📏=尺, pen=🖊️=原子筆, notebook=📓=筆記本, crayon=🖍️=蠟筆, book bag=🎒=書包, clock=🕒=時鐘, sick=🤒=生病, angry=😠=生氣, tired=😴=累, hungry=😋=肚子餓, thirsty=🥤=口渴'))
       .concat(choice([['eraser', '橡皮擦', '鉛筆, 尺, 蠟筆'], ['marker', '馬克筆', '橡皮擦, 筆記本, 尺'], ['pencil box', '鉛筆盒', '書包, 鉛筆, 筆記本'], ['desk', '書桌', '椅子, 白板, 時鐘'], ['poster', '海報', '書桌, 時鐘, 書包'], ['board', '白板', '椅子, 海報, 書桌'], ['full', '吃飽了', '肚子餓, 口渴, 生病']]
         .map(function (a) { return a[0] + ' | ' + a[1] + ' | ' + a[2]; })));
-    var g4pair = pairs(['big=大的: pig, dig, bag', 'pig=豬: big, dig, pin', 'box=盒子: fox, bus, books', 'pen=筆: ten, hen, pin', 'ten=十: pen, hen, tin', 'dot=圓點: hot, pot, dog',
+    var g4pair = pairs(['big=大的: pig, dig, bag', 'pig=豬: big, dig, pin', 'box=盒子: fox, bus, books', 'pen=筆: pan, pet, bed', 'ten=十: tin, men, net', 'dot=圓點: hot, pot, dog',
       'duck=鴨子: truck, dog, deck', 'dig=挖: big, pig, dog', 'gum=口香糖: come, gun, mug', 'gap=縫隙: cap, gas, map', 'cap=帽子: gap, cat, cup', 'cut=切: cat, cup, but',
-      'van=廂型車: fan, man, vet', 'fan=電風扇: van, fun, fat', 'vet=獸醫: wet, bet, vest', 'fat=胖的: hat, fit, fan', 'fun=有趣: fan, sun, run', 'zip=拉鍊: sip, ship, tip',
+      'van=廂型車: fan, man, vet', 'fan=電風扇: van, fun, fat', 'vet=獸醫: wet, bet, vest', 'fat=胖的: cat, fit, fan', 'fun=有趣: fan, run, gun', 'zip=拉鍊: sip, ship, tip',
       'sip=啜一小口: zip, ship, sit', 'sock=襪子: rock, sick, shock',
-      'hot=熱的: hat, hop, hit', 'cold=寒冷的: gold, call, coat', 'cool=涼爽的: call, pool, cook', 'warm=溫暖的: worm, arm, wall', 'sad=難過的: said, sat, mad', 'full=飽的: fall, pull, fool',
-      'tea=茶: two, tree, key', 'cake=蛋糕: cook, kite, lake', 'rice=米飯: nice, race, right', 'milk=牛奶: mix, silk, mill', 'juice=果汁: goose, shoes, just',
+      'hot=熱的: hat, hop, hit', 'cold=寒冷的: gold, call, coat', 'cool=涼爽的: call, cook, school', 'warm=溫暖的: worm, arm, wall', 'sad=難過的: said, sat, mad', 'full=飽的: food, fish, fan',
+      'tea=茶: two, tree, toy', 'cake=蛋糕: cook, kite, lake', 'rice=米飯: nice, race, right', 'milk=牛奶: mix, silk, mill', 'juice=果汁: goose, shoes, just',
       'sixteen=十六: sixty, seventeen, six', 'seventeen=十七: seventy, sixteen, seven', 'eighteen=十八: eighty, eight, nineteen', 'nineteen=十九: ninety, nine, eighteen', 'twenty=二十: twelve, ten, two']);
     var g4blend = sounds([
       ['sh', 'ch, th, tr', 'ship=船, shop=商店, sheep=綿羊, shoes=鞋子'], ['ch', 'sh, tr, th', 'chair=椅子, chicken=雞, cheese=起司, chocolate=巧克力'],
-      ['th', 'fr, tr, sh', 'three=三, thin=瘦的, thumb=大拇指, thank=謝謝'], ['wh', 'sh, ch, th', 'whale=鯨魚, white=白色, wheel=輪子'], ['ph', 'th, sh, ch', 'phone=電話, photo=照片'],
+      ['th', 'wh, tr, sh', 'three=三, thin=瘦的, thumb=大拇指, thank=謝謝'], ['wh', 'sh, ch, th', 'whale=鯨魚, white=白色, wheel=輪子'], ['ph', 'wh, sh, ch', 'phone=電話, photo=照片'],
       ['bl', 'br, pl, gl', 'blue=藍色, black=黑色, block=積木'], ['br', 'bl, pr, dr', 'bread=麵包, brown=咖啡色, brush=刷子'], ['cl', 'cr, gl, pl', 'clock=時鐘, cloud=雲, class=班級'],
       ['cr', 'cl, gr, tr', 'crab=螃蟹, cry=哭, crown=皇冠'], ['dr', 'tr, br, gr', 'dress=洋裝, drink=喝, drum=鼓'], ['fl', 'fr, pl, bl', 'flag=旗子, flower=花, fly=飛'],
       ['fr', 'fl, pr, tr', 'frog=青蛙, fruit=水果, friend=朋友'], ['gl', 'gr, cl, bl', 'glass=玻璃杯, glue=膠水, glove=手套'], ['gr', 'gl, cr, br', 'green=綠色, grape=葡萄, grass=草'],
@@ -8856,6 +8863,7 @@ window.QF = {};
       if (/^(g1a-life[1-6]|g1a-zh-num|g1a-en-talk|g4a-(en-phonics|zh-idiom|zh-read|zh-punct|zh-link|m07|sci[134]|soc[1-5]))$/.test(p.set.id)) { p.set.rev = 2; p.keep = true; }
       if (/^(g1a-life[12456]|g4a-(zh-punct|zh-link|sci[34]|soc[35]))$/.test(p.set.id)) p.set.rev = 3;
       if (/^(g1a-zhuyin2|g4a-(zh-words|zh-fill|zh-poly|zh-radical|sci2))$/.test(p.set.id)) { p.set.rev = 2; p.keep = true; }
+      if (/^(g1a-en-sound|g4a-en-(pair|blend))$/.test(p.set.id)) { p.set.rev = 2; p.keep = true; }
       return p;
     });
   };
@@ -9167,8 +9175,8 @@ window.QF = {};
         '想請同學過來這裡，可以說哪一句？ | Come here, please. | Good job!, Goodbye., I\'m fine.']));
     var words = T.spell('nose=鼻子, ox=公牛, pig=豬, queen=女王, rabbit=兔子, sun=太陽, turtle=烏龜, umbrella=雨傘, vest=背心, water=水, fox=狐狸, yo-yo=溜溜球, zebra=斑馬');
     var sound = T.sounds([
-      ['p', 'b, t, d', 'pig=豬, pen=筆, panda=貓熊, pear=梨子'], ['q', 'p, g, t', 'queen=女王, quiet=安靜, quiz=小考'], ['r', 'n, m, t', 'rabbit=兔子, robot=機器人, red=紅色, rain=雨'],
-      ['s', 'z, f, h', 'sun=太陽, sock=襪子, six=六, sad=難過的'], ['t', 'd, p, f', 'turtle=烏龜, tiger=老虎, ten=十, toy=玩具'], ['u', 'a, e, i', 'umbrella=雨傘, up=向上, under=在下面, uncle=叔叔'],
+      ['p', 'b, d, g', 'pig=豬, pen=筆, panda=貓熊, pear=梨子'], ['q', 'p, g, t', 'queen=女王, quiet=安靜, quiz=小考'], ['r', 'n, m, t', 'rabbit=兔子, robot=機器人, red=紅色, rain=雨'],
+      ['s', 'z, m, h', 'sun=太陽, sock=襪子, six=六, sad=難過的'], ['t', 'd, n, f', 'turtle=烏龜, tiger=老虎, ten=十, toy=玩具'], ['u', 'a, e, i', 'umbrella=雨傘, up=向上, under=在下面, uncle=叔叔'],
       ['v', 'f, b, z', 'vest=背心, van=廂型車, vet=獸醫'], ['w', 'v, m, l', 'water=水, window=窗戶, watermelon=西瓜, wolf=狼'], ['y', 'l, h, n', 'yo-yo=溜溜球, yellow=黃色, yes=是的'],
       ['z', 's, v, r', 'zebra=斑馬, zoo=動物園, zero=零, zip=拉鍊']]);
     var ending = T.sounds([
@@ -9217,6 +9225,7 @@ window.QF = {};
       off(T.listen('g1b-en-hear', '英語聽音：聽單字選圖（P～Z 的單字）', 'tiger', hear, '聽到的是哪一個？', { level: 'new', timeLimit: 30, speak: true }))
     ].map(function (p) {
       if (/^g1b-(zh-char|zh-words|zh-sentence|abc|m02|m04b|m05|m06|m07|m09|life[1-6])$/.test(p.set.id)) { p.set.rev = /life/.test(p.set.id) ? 3 : 2; p.keep = true; }
+      if (p.set.id === 'g1b-en-sound') { p.set.rev = 2; p.keep = true; }
       return p;
     });
   });
@@ -9697,7 +9706,7 @@ window.QF = {};
       'reading=正在看書: writing, riding, running', 'writing=正在寫字: reading, riding, waiting', 'running=正在跑步: reading, raining, swimming', 'sleeping=正在睡覺: sweeping, slipping, speaking',
       'eating=正在吃: sitting, meeting, drinking', 'drinking=正在喝: thinking, drawing, eating', 'swimming=正在游泳: swinging, singing, running',
       'kitchen=廚房: chicken, kitten, children', 'bedroom=臥室: bathroom, bedtime, classroom', 'bathroom=浴室: bedroom, classroom, bath',
-      'box=盒子: fox, books, bus', 'bag=袋子: back, big, bug', 'desk=書桌: disk, dish, duck', 'chair=椅子: share, cheer, hair', 'table=桌子: cable, tiger, turtle']);
+      'box=盒子: fox, books, bus', 'bag=袋子: back, big, bug', 'desk=書桌: disk, dish, duck', 'chair=椅子: share, cheer, hair', 'table=桌子: label, tiger, turtle']);
     var hwgVowel = T.sounds([
       ['-a-', '-a_e, -e-, -u-', 'cap=帽子, tap=輕拍, hat=有邊的帽子, bag=袋子'], ['-a_e', '-a-, -i_e, -o_e', 'cape=披風, tape=膠帶, cake=蛋糕, name=名字'],
       ['-e-', '-e_e, -a-, -i-', 'pet=寵物, web=網子, bed=床, ten=十'], ['-e_e', '-e-, -i_e, -a_e', 'these=這些, Chinese=中文'],
@@ -9751,6 +9760,7 @@ window.QF = {};
       hear('g4b-en-hear', '英語聽音：聽單字選意思（Here We Go 4）', hwgHear, '聽到的是什麼意思？')
     ].map(function (p) {
       if (/^g4b-(en-pattern|m01|m03|m04|m05|m06|m09b|sci[1-4]|soc[1-5])$/.test(p.set.id)) { p.set.rev = p.set.id === 'g4b-soc5' ? 3 : 2; p.keep = true; }
+      if (p.set.id === 'g4b-en-pair') { p.set.rev = 2; p.keep = true; }
       return p;
     });
   });
@@ -10460,7 +10470,7 @@ window.QF = {};
       'What\'s ___ favorite subject? His favorite subject is science. | his | her, my, he', 'What\'s her favorite subject? ___ favorite subject is art. | Her | His, She, He', '___ favorite subject is music.（我的） | My | I, Me, You', 'Tom likes math. ___ favorite subject is math. | His | Her, He, Him', 'Amy likes PE. ___ favorite subject is PE. | Her | His, She, He', 'Happy Chinese New ___! | Year | Day, Month, Week'
     ]), '你喜歡可樂嗎？對，我喜歡。|你喜歡茶嗎？不，我不喜歡。|他喜歡茶嗎？對，他喜歡。|她喜歡咖啡嗎？不，她不喜歡。|你喜歡珍珠奶茶嗎？|她喜歡豆漿嗎？|他喜歡檸檬水。|我喜歡熱巧克力。|她不喜歡可樂。她喜歡茶。|他喜歡豆漿嗎？|你需要幾顆蘋果？|你需要幾根香蕉？|他需要幾顆柳橙？|我需要兩顆蘋果。|她需要七顆柳橙。|我需要三個芭樂。|他需要一個木瓜。|今天星期幾？今天星期日。|今天星期幾？今天星期一。|今天是星期五嗎？對。|今天是星期一嗎？不，今天是星期二。|今天是星期六嗎？|你最喜歡的科目是什麼？是數學。|我最喜歡的科目是英語。|他最喜歡的科目是什麼？他最喜歡自然。|她最喜歡的科目是什麼？她最喜歡美勞。|我最喜歡的科目是音樂。|Tom 喜歡數學。他最喜歡的科目是數學。|Amy 喜歡體育。她最喜歡的科目是體育。|新年快樂！');
     var enHear = T.heard('coffee=咖啡, cola=可樂, lemonade=檸檬水, bubble tea=珍珠奶茶, hot chocolate=熱巧克力, soy milk=豆漿, grapes=葡萄, guavas=芭樂, papayas=木瓜, pineapples=鳳梨, Sunday=星期日, Monday=星期一, Tuesday=星期二, Wednesday=星期三, Thursday=星期四, Friday=星期五, Saturday=星期六, art=美勞, Chinese=國語, English=英語, math=數學, music=音樂, science=自然, social studies=社會, firecrackers=鞭炮, lion dance=舞獅, lucky money=壓歲錢, rice cake=年糕');
-    var enPair = T.pairs(['tea=茶: tie, tree, toy', 'tie=領帶: tea, toy, pie', 'cake=蛋糕: kick, bike, cook', 'bike=腳踏車: back, cake, bake', 'game=遊戲: gum, name, home', 'home=家: ham, game, him', 'night=晚上: net, light, not', 'light=光: let, night, late', 'boat=船: bat, but, bite', 'road=馬路: red, rain, ride', 'snow=雪: sun, nose, now', 'nose=鼻子: snow, nice, net',
+    var enPair = T.pairs(['tea=茶: tie, tree, toy', 'tie=領帶: tea, toy, two', 'cake=蛋糕: kick, bike, cook', 'bike=腳踏車: back, cake, bake', 'game=遊戲: gum, name, home', 'home=家: ham, game, him', 'night=晚上: net, light, not', 'light=光: let, night, late', 'boat=船: bat, but, bite', 'road=馬路: red, rain, ride', 'snow=雪: sun, nose, now', 'nose=鼻子: snow, nice, net',
       'cute=可愛的: cut, cat, coat', 'tube=管子: tub, two, tape', 'glue=膠水: blue, clue, glow', 'blue=藍色: glue, black, ball', 'sleep=睡覺: slip, sheep, ship', 'sheep=綿羊: ship, sleep, shop', 'eat=吃: it, at, east', 'train=火車: tree, rain, ten', 'rain=雨: ran, train, red', 'five=五: fire, live, four', 'thirteen=十三: thirty, three, fourteen', 'thirty=三十: thirteen, three, forty', 'Tuesday=星期二: Thursday, Today, Sunday', 'Thursday=星期四: Tuesday, Saturday, Friday']);
     var enRead = [
       '「Tom likes milk tea. He doesn\'t like coffee.」 What does Tom like? | Milk tea | Coffee, Cola, Juice', '「Tom likes milk tea. He doesn\'t like coffee.」 Tom 不喜歡什麼？ | 咖啡 | 奶茶, 可樂, 果汁', '「Today is Wednesday. We have PE and art.」 What day is today? | Wednesday | Tuesday, Thursday, Friday', '「Today is Wednesday. We have PE and art.」 今天有哪兩科？ | 體育和美勞 | 數學和音樂, 國語和自然, 英語和社會',
