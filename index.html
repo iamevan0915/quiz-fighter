@@ -1063,6 +1063,9 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
 .vsheet .vcell .fix { position: absolute; top: -10px; right: -9px; min-width: 20px; padding: 1px 4px; border-radius: 8px; border: 2px solid var(--ol); background: var(--green); color: #15132e; font-size: 16px; line-height: 1.1; text-align: center; z-index: 1; }
 .vsheet .vcell.hintd { background: transparent; border-color: transparent; color: #6d68a0; }
 .vsheet .vcell.none { visibility: hidden; }
+.vsheet.vthree { --c: clamp(30px, 4.5vh, 40px); }
+.vsheet.vmany { --c: clamp(25px, 3.7vh, 34px); gap: 1px 5px; }
+.vsheet.vmany .vcell { border-width: 2px; }
 .vsheet.vdiv { --c: clamp(25px, 3.7vh, 34px); gap: 1px 4px; align-content: start; box-sizing: border-box; min-height: calc(var(--c) * (2 + 2 * var(--q, 1)) + 46px); }
 .vsheet.vdiv.done { min-height: 0; }
 .vsheet .vw { color: #5b4fa8; }
@@ -1079,7 +1082,8 @@ table.weekdays .wrongn { margin-left: 6px; padding: 1px 6px; border-radius: 9px;
   .vkeys { grid-template-columns: repeat(6, auto); gap: 6px; }
   .vkeys .key.nk { width: 14.2vw; height: 44px; }
   .vkeys .key.go { font-size: 16px; }
-  .vsheet { --c: 32px; }
+  .vsheet, .vsheet.vthree { --c: 32px; }
+  .vsheet.vmany { --c: 25px; }
   .vsheet.vdiv { --c: 23px; min-height: 0; }
 }
 .slip { margin-top: 2px; font-size: clamp(15px, 2.2vw, 19px); font-weight: 800; color: var(--yellow); }
@@ -1390,6 +1394,7 @@ textarea.uptext { min-height: 130px; font-family: inherit; font-size: 16px; }
 .phdemo .pharrow { font-size: clamp(24px, 4vw, 40px); color: #8d80c9; }
 .phdemo > .now .b { color: #ff3d7f; }
 .phdemo .phw .b { font-size: 1em; }
+.phdemo.kabc .wptext { font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif; }
 .advstop.mini .pin { border-color: #9a5cff; background: #3b2a66; animation: minipin 1.2s ease-in-out infinite alternate; }
 .advstop.mini > b { background: #5a2bb0; color: #fff; }
 .advstop.mini .what { color: #e0ccff; }
@@ -1612,7 +1617,7 @@ window.QF = {};
     if (b && document.activeElement === b) b.blur();
   }, true);
   var FRAC = /(\d+)?\{(\d+|□)\/(\d+|□)\}/g;
-  QF.VERSION = '2026.12.30(109)';
+  QF.VERSION = '2027.01.01(110)';
   QF.commas = function (text) {
     return String(text == null ? '' : text).replace(/(^|[^\d.,])(\d{4,})(?![\d,])(?!\s*年)(?![\/\-]\d)/g, function (all, pre, n) {
       return pre + n.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -1767,6 +1772,7 @@ window.QF = {};
     } catch (e) { return null; }
   }
   function utter(text, lang, rate) {
+    text = String(text).replace(/^\(([a-z])\)$/, function (m, c) { return c.toUpperCase(); });
     var u = new SpeechSynthesisUtterance(text), v;
     u.lang = lang || QF.enLang(); u.rate = rate;
     v = bestVoice(u.lang);
@@ -1799,7 +1805,7 @@ window.QF = {};
       if (parts.every(Boolean)) { name = parts[0]; list = parts.map(function (x) { return clipUrl(x) || null; }); }
     }
     else if (/^[a-z.'-](, [a-z.'-])+$/.test(k)) list = k.split(', ').map(function (c) { return /[a-z]/.test(c) ? clipUrl('letter-' + c) || null : ''; });
-    if (list && rate && rate <= 0.7 && (clipData.sent && clipData.sent[name] || clipData.phon && clipData.phon[name])) list.rate = 0.75;
+    if (list && rate && rate <= 0.7 && (clipData.sent && clipData.sent[name] || clipData.phon && clipData.phon[name] || /^letter-/.test(name || ''))) list.rate = 0.75;
     return list && list.every(function (u) { return u !== null; }) && list[0] ? list : null;
   }
   var player = null, playSeq = 0, unlocked = false;
@@ -3197,7 +3203,7 @@ window.QF = {};
       { owner: 'capybara', set: { id: 'k-number', name: '大班：認識數字、數一數、比大小', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['knum', 'cmp'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'capybara', set: { id: 'k-shape', name: '大班：找形狀、比長短、認識左右', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kshape', 'len', 'lr'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'capybara', off: true, set: { id: 'k-zhuyin', rev: 2, name: '大班：注音符號（先關掉，學了再開）', subject: 'zh', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kzy'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
-      { owner: 'capybara', off: true, set: { id: 'k-abc', rev: 2, name: '大班：英文字母大小寫（先關掉，學了再開）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kabc'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
+      { owner: 'capybara', set: abcSet('up') }, { owner: 'capybara', set: abcSet('low') },
       { owner: 'capybara', off: true, set: { id: 'k-color', rev: 2, name: '大班：英文顏色（先關掉，學了再開）', subject: 'en', kind: 'gen', level: 'new', timeLimit: 40, speak: true, gen: { ops: ['kcolor'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'capybara', set: { id: 'k-count', name: '大班：數一數（10 以內、兩種圖只數一種）', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kcount', 'kcount2'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
       { owner: 'capybara', set: { id: 'k-more', name: '大班：比多少、接下來是幾', subject: 'math', kind: 'gen', level: 'practice', timeLimit: 40, speak: true, gen: { ops: ['kmore', 'knext'], max: 10, tmin: 2, tmax: 9 }, items: [] } },
@@ -3213,7 +3219,7 @@ window.QF = {};
   var VER = +(/\((\d+)\)/.exec(QF.VERSION) || [0, 0])[1];
   function topVer(s) { return (s.seeded || []).reduce(function (m, x) { var r = /^v(\d+)$/.exec(x); return r ? Math.max(m, +r[1]) : m; }, 0); }
   QF.oldPage = function () { return topVer(QF.state) > VER; };
-  QF.RETIRED = ['g4a-join', 'h4a-join'];
+  QF.RETIRED = ['g4a-join', 'h4a-join', 'k-abc'];
   QF.dropRetired = function (s) {
     function ok(id) { return QF.RETIRED.indexOf(id) < 0; }
     if (s.sets.every(function (x) { return ok(x.id); }) && s.players.every(function (p) { return (p.sets || []).every(ok); })) return;
@@ -3669,10 +3675,35 @@ window.QF = {};
     ['ㄑ', '🐧', '企鵝', 'ㄐㄒㄔ'], ['ㄒ', '🍉', '西瓜', 'ㄙㄐㄑ'], ['ㄓ', '🐷', '豬', 'ㄗㄔㄐ'], ['ㄔ', '🚗', '車子', 'ㄘㄓㄑ'], ['ㄕ', '🦁', '獅子', 'ㄙㄒㄓ'], ['ㄖ', '🍖', '肉', 'ㄌㄓㄋ'],
     ['ㄗ', '⚽', '足球', 'ㄓㄘㄙ'], ['ㄘ', '🍓', '草莓', 'ㄔㄗㄙ'], ['ㄙ', '☂️', '傘', 'ㄕㄒㄘ'], ['ㄧ', '👕', '衣服', 'ㄩㄨㄝ'], ['ㄨ', '🐢', '烏龜', 'ㄩㄧㄛ'], ['ㄩ', '🐟', '魚', 'ㄧㄨㄝ'], ['ㄦ', '👂', '耳朵', 'ㄜㄚㄛ']];
   var K_NEAR = { b: 'dpq', d: 'bpq', p: 'qbd', q: 'pbd', m: 'nw', n: 'mu', u: 'nv', v: 'uw', w: 'vm', i: 'lj', l: 'it', j: 'il', t: 'lf', f: 't', a: 'oe', o: 'ac', c: 'oe', e: 'ca', g: 'qy', y: 'g', h: 'n', s: 'z', z: 's', k: 'x', x: 'k', r: 'n' };
+  var K_SOUND = ['bcdegptvz', 'flmnsx', 'ahjk', 'cktq', 'eiy', 'quy', 'gj', 'cs', 'ar', 'vw'];
+  var K_NEARUP = { A: 'HVR', B: 'DPR', C: 'GOQ', D: 'OBP', E: 'FLH', F: 'EPT', G: 'COQ', H: 'NAK', I: 'LTJ', J: 'LIU', K: 'XYH', L: 'ITE', M: 'NWH', N: 'MHZ', O: 'QCD', P: 'RBF', Q: 'OGC', R: 'PBK', S: 'ZGC', T: 'IFL', U: 'VJO', V: 'UYW', W: 'MVN', X: 'KYZ', Y: 'VXT', Z: 'NSX' };
+  function abcSet(up) {
+    var items = [];
+    ['abcdefg', 'hijklmn', 'opqrst', 'uvwxyz'].forEach(function (part, i) { part.split('').forEach(function (c) { var x = up === 'up' ? c.toUpperCase() : c; items.push({ prompt: x, answer: x, lv: i + 1 }); }); });
+    return { id: 'k-abc-' + up, name: '大班：認識英文' + (up === 'up' ? '大寫' : '小寫') + '字母', subject: 'en', kind: 'choice', level: 'new', timeLimit: 40, speak: true, abc: up, rung: '英文' + (up === 'up' ? '大寫' : '小寫') + '字母',
+      steps: up === 'up' ? ['A～G', 'H～N', 'O～T', 'U～Z'] : ['a～g', 'h～n', 'o～t', 'u～z'], items: items };
+  }
+  function nameLike(a, b) { return K_SOUND.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
+  function abcFar(low) { return 'abcdefghijklmnopqrstuvwxyz'.split('').filter(function (c) { return c !== low && !nameLike(c, low); }); }
+  function buildAbc(set, item, box) {
+    var up = set.abc === 'up', ch = item.prompt, low = ch.toLowerCase(), big = ch.toUpperCase(), me = '(' + low + ')', hear = QF.canHear(), r = Math.random(), x = QF.phon.abc(low), pool, fill, opts;
+    var how = !box ? (box === 0 && hear && r < 0.5 ? 'ear' : 'look') : box < 2 ? (hear ? 'ear' : 'look') : hear && r < 0.4 ? 'ear' : 'case';
+    fill = QF.shuffle(abcFar(low)).map(function (c) { return up ? c.toUpperCase() : c; });
+    pool = how === 'ear' ? [] : QF.shuffle((up ? K_NEARUP[big] : K_NEAR[low] || '').split(''));
+    opts = QF.shuffle([ch].concat(pool.concat(fill).filter(function (c, i, a) { return c !== ch && a.indexOf(c) === i; }).slice(0, K_OPTS - 1)));
+    var q = { setId: set.id, subject: set.subject, level: set.level, type: 'choice', timeLimit: set.timeLimit || 40, speak: false, key: set.id + '|' + ch, step: item.lv || 1, answers: [ch], answerText: ch, options: opts, optionArt: cards(opts),
+      abc: { up: up, big: big, low: low, how: how, word: x.word, pic: x.pic, zh: x.zh } };
+    if (how !== 'ear') q.art = glyph(how === 'look' ? ch : up ? low : big);
+    q.prompt = how === 'look' ? '哪一個和它一樣？' : how === 'ear' ? '聽一聽，哪一個是這個字母？' : '哪一個是它的' + (up ? '大寫' : '小寫') + '？';
+    q.says = how === 'look' ? [['這個字母是', 'zh-TW'], [me], [q.prompt, 'zh-TW']] : how === 'ear' ? [['聽聽看，哪一個是', 'zh-TW'], [me], [''], [me, null, QF.SLOW]] : [['這是' + (up ? '小寫' : '大寫') + '的', 'zh-TW'], [me], [q.prompt, 'zh-TW']];
+    q.say = q.prompt;
+    q.label = '英文' + (up ? '大寫' : '小寫') + '字母 ' + ch + { look: '（找一樣的）', ear: '（聽名字找出來）', 'case': '（大小寫配對）' }[how];
+    return q;
+  }
   function glyph(ch) {
     var latin = /^[A-Za-z]$/.test(ch);
     return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="108" height="108" rx="18" fill="#fffdf5" stroke="#15132e" stroke-width="5"/>' +
-      '<text x="60" y="' + (latin ? 90 : 88) + '" font-size="' + (String(ch).length > 1 ? 64 : 80) + '" font-weight="800" text-anchor="middle" fill="#15132e"' +
+      '<text x="60" y="' + (/^[a-z]$/.test(ch) ? 78 : latin ? 90 : 88) + '" font-size="' + (String(ch).length > 1 ? 64 : 80) + '" font-weight="800" text-anchor="middle" fill="#15132e"' +
       (latin ? ' font-family="\'Comic Sans MS\', \'Chalkboard SE\', \'Comic Neue\', sans-serif"' : '') + '>' + ch + '</text></svg>';
   }
   function rowCards(list) { return '<svg viewBox="0 0 ' + list.length * 120 + ' 120" xmlns="http://www.w3.org/2000/svg">' + list.map(function (c, i) { return glyph(c).replace('<svg ', '<svg x="' + i * 120 + '" y="0" width="120" height="120" '); }).join('') + '</svg>'; }
@@ -3706,7 +3737,8 @@ window.QF = {};
       opts = QF.shuffle(f === 0 ? [lo].concat(pool) : [up].concat(pool.map(function (x) { return x.toUpperCase(); })));
       if (f === 0) return { type: 'choice', art: glyph(up), prompt: '找出它的小寫', answer: lo, options: opts, optionArt: cards(opts), label: '英文字母：' + up + ' 的小寫是 ' + lo, say: '找出它的小寫' };
       if (f === 1) return { type: 'choice', art: glyph(lo), prompt: '找出它的大寫', answer: up, options: opts, optionArt: cards(opts), label: '英文字母：' + lo + ' 的大寫是 ' + up, say: '找出它的大寫' };
-      return { type: 'choice', prompt: '聽一聽，按出這個字母', answer: up, options: opts, optionArt: cards(opts), label: '英文字母：聽到 ' + up + ' 按出來', say: 'en:' + up };
+      opts = QF.shuffle([up].concat(QF.shuffle(abcFar(lo)).slice(0, K_OPTS - 1).map(function (x) { return x.toUpperCase(); })));
+      return { type: 'choice', prompt: '聽一聽，按出這個字母', answer: up, options: opts, optionArt: cards(opts), label: '英文字母：聽到 ' + up + ' 按出來', say: 'en:(' + lo + ')' };
     },
     kcolor: function () {
       var cs, c, arts = {}, guard = 0;
@@ -3911,7 +3943,7 @@ window.QF = {};
     for (k = 1; k < n; k++) {
       var a = lv[k], next = lv[k + 1], all = a ? a.r + a.w : 0, acc = all ? a.r / all : 0;
       if (!a || (next && next.r + next.w)) continue;
-      if (!(a.hit >= a.n * 0.75 && acc >= 0.9 || a.twice >= a.n * 0.7 && acc >= 0.7 || a.box >= a.n * 0.7)) return k;
+      if (set.vt ? !(a.r >= 3 && acc >= 0.7) : !(!set.abc && a.hit >= a.n * 0.75 && acc >= 0.9 || a.twice >= a.n * 0.7 && acc >= 0.7 || a.box >= a.n * 0.7)) return k;
     }
     return n;
   };
@@ -4347,6 +4379,8 @@ window.QF = {};
   function wordy(s) { return /[A-Za-z0-9\u3100-\u312f\u3400-\u9fff]/.test(s); }
   function build(set, item, seen, ops) {
     if (set.ph && QF.phon) return QF.phon.build(set, item);
+    if (set.vt) return QF.vert.build(set, item);
+    if (set.abc) return buildAbc(set, item, WHO ? boxOf(QF.state.stats[WHO.id] || {}, itemKey(set, item), limitMs(WHO, set)) : null);
     var q = { setId: set.id, subject: set.subject, level: set.level, timeLimit: set.timeLimit || 15, speak: false };
     if (set.kind === 'gen') {
       var g = genMath(set.gen || {}, ops && ops.length ? ops : knownOps(set));
@@ -4403,7 +4437,7 @@ window.QF = {};
     return QF.commas(QF.plainMath(q.prompt + ' → ' + q.answerText));
   };
   QF.answerEntries = function (q, ok, ms) {
-    if (q.type !== 'voice') return [{ key: q.key, ok: ok, ms: ms, label: QF.qLabel(q) }];
+    if (q.type !== 'voice') return [{ key: q.key, ok: ok, ms: ms, label: (q.sort ? q.sort + '：' : '') + QF.qLabel(q) }];
     return q.words.filter(function (w) { return w.ok != null; }).map(function (w) {
       return { key: w.key, ok: w.ok, ms: w.ms || 0, label: '🎤 ' + w.word + (w.hint ? '（' + w.hint + '）' : '') };
     });
@@ -4424,7 +4458,7 @@ window.QF = {};
   }
   QF.SUBJECT_MIX = { en: 40, math: 30, zh: 20, other: 10 };
   function mixOf(s) { return typeof QF.SUBJECT_MIX[s.subject] === 'number' ? s.subject : 'other'; }
-  QF.KG_MIX = { math: 50, other: 50, zh: 20, en: 25 };
+  QF.KG_MIX = { math: 50, other: 50, zh: 20, en: 40 };
   function isKG(s) { return /^k-/.test(s.id); }
   function mixPick(sets) {
     var by = {}, mix = sets.every(isKG) ? QF.KG_MIX : QF.SUBJECT_MIX;
@@ -4458,7 +4492,7 @@ window.QF = {};
     if (q.read) return [q.setId + '|' + q.word, 'en:' + q.word.toLowerCase()];
     return [q.key].concat(q.op ? [] : wordTag(q.subject, q.key.slice(q.setId.length + 1), (q.answers || [])[0]));
   }
-  var BAN = null, markCache = {};
+  var BAN = null, WHO = null, markCache = {};
   function markOf(s) { var x = 5381, i; s = String(s).toLowerCase().replace(/\s+/g, ''); for (i = 0; i < s.length; i++) x = (Math.imul(x, 33) ^ s.charCodeAt(i)) >>> 0; return x.toString(36); }
   function itemMarks(set, it) {
     var ans = String(it.answer).split('/')[0].trim(), k = itemKey(set, it) + '→' + ans;
@@ -4466,11 +4500,12 @@ window.QF = {};
   }
   QF.qMarks = function (q) {
     if (q.full) return [markOf('＝' + q.full)];
+    if (q.vert && q.step) return [markOf('＝' + q.label)];
     var out = questionTags(q);
     if (q.type !== 'voice' && !q.read) out = out.concat('＝' + q.key.slice(q.setId.length + 1) + '→' + q.answerText);
     return out.map(markOf);
   };
-  function banned(set, it) { return !!BAN && !(set.steps && it.full) && itemMarks(set, it).some(function (m) { return BAN[m]; }); }
+  function banned(set, it) { return !!BAN && !(set.steps && it.full) && !set.vt && itemMarks(set, it).some(function (m) { return BAN[m]; }); }
   function remember(player, q) {
     var a = recentOf(player);
     a.push(questionTags(q));
@@ -4579,7 +4614,7 @@ window.QF = {};
     if (show) return (b == null || b < 2 ? 0.4 : 1) * cool;
     cool *= restOf(itemTags(set, it));
     var slow = n && b < 3 ? Math.max(0, Math.min(1, (r.ms / n / lim - 0.4) / 0.6)) : 0;
-    return (b == null ? QF.BOX.fresh : QF.BOX.w[b]) * (1 + 0.5 * slow) * focusBoost(set, it, st) * cool;
+    return (b == null ? QF.BOX.fresh : QF.BOX.w[b]) * (1 + 0.5 * slow) * focusBoost(set, it, st) * cool * (set.vt && it.lv === QF.stepOf(set, st) ? 2 : 1);
   }
   function genCut(n, m) { return m == null || m < 0.85 ? 1 : n >= 50 ? 0.3 : n >= 25 ? 0.4 : n >= 12 ? 0.6 : 1; }
   function setNeed(player, set, st, ago, by, marks, show, gone) {
@@ -4619,7 +4654,7 @@ window.QF = {};
     if (!set || q.op || q.type === 'voice' || !q.key) return;
     var st = QF.state.stats[player.id] || {}, key = q.read ? q.setId + '|' + q.word : q.key, was = boxOf(st, key, limitMs(player, set)) || 0, has = !!st[subKey(key, '📈')];
     var now = !ok ? Math.floor(Math.min(4, was) / 2) : q.retry ? was : fast ? Math.min(6, was + 1) : was >= 3 ? was - 1 : was, d = has ? now - was : now;
-    if (d) QF.addStat(player, subKey(key, '📈'), Math.max(0, d), Math.max(0, -d), 0, '📈 熟練格（0～6，越高越少出）：' + QF.qLabel(q));
+    if (d) QF.addStat(player, subKey(key, '📈'), Math.max(0, d), Math.max(0, -d), 0, '📈 熟練格（0～6，越高越少出）：' + (q.sort || QF.qLabel(q)));
   }
   QF.WEAK_SPECIAL = 0.6;
   function weakPool(player, sets, st, by, marks) {
@@ -4706,13 +4741,13 @@ window.QF = {};
   };
   QF.nextQuestion = function (player, ses, opt) {
     var n = ses.n, q, t;
-    BAN = opt && opt.avoid || null; TODAY = opt && opt.show ? null : todayOf(player);
+    BAN = opt && opt.avoid || null; WHO = player; TODAY = opt && opt.show ? null : todayOf(player);
     try {
       for (t = 0; t < 25; t++) {
         ses.n = n; q = pickNext(player, ses, opt);
         if (!BAN || q.retry || !QF.qMarks(q).some(function (m) { return BAN[m]; })) break;
       }
-    } finally { BAN = null; TODAY = null; }
+    } finally { BAN = null; WHO = null; TODAY = null; }
     if (!(opt && opt.show)) noteToday(player, q);
     return remember(player, q);
   };
@@ -4779,7 +4814,7 @@ window.QF = {};
       if (old2.length) back = QF.pick(old2);
     }
     var set = back ? back.set : weighted(group, function (s) {
-      return (FREQ[s.level] || 1) * (adapt || show ? setNeed(player, s, st, ago, by, marks, show, gone) : 1) * (show ? 1 : focusSet(s, st)) * turnOf(s);
+      return (FREQ[s.level] || 1) * (adapt || show ? setNeed(player, s, st, ago, by, marks, show, gone) : 1) * (show ? 1 : focusSet(s, st) * (s.boost || 1)) * turnOf(s);
     });
     var q;
     if (set.kind === 'gen') {
@@ -4829,7 +4864,7 @@ window.QF = {};
       else if (left > 0) QF.addStat(player, rk, 1, 0, 0, '🔄 輪流複習：' + label);
     }
     if (!ok && (q.tries || 0) < 2 && timesOf(todayOf(player), questionTags(q)) < QF.JAM.retry) { q.tries = (q.tries || 0) + 1; ses.retry.push({ q: q, due: ses.n + (q.tries > 1 ? 6 : 4) }); }
-    if (stSet) { var now = QF.stepOf(stSet, QF.state.stats[player.id] || {}); if (now > was && QF.toast) QF.toast('🪜 ' + (stSet.ph ? '自然發音' : '英文句型') + '升級！打開第 ' + now + ' 階：' + stSet.steps[now - 1]); }
+    if (stSet) { var now = QF.stepOf(stSet, QF.state.stats[player.id] || {}); if (now > was && QF.toast) QF.toast('🪜 ' + (stSet.rung || (stSet.ph ? '自然發音' : '英文句型')) + '升級！打開第 ' + now + ' 階：' + stSet.steps[now - 1]); }
     QF.save();
   };
 })(window.QF);
@@ -4841,13 +4876,16 @@ window.QF = {};
   var SYM = { add: '+', sub: '−', mul: '×', div: '÷' };
   var PLACE = ['個位', '十位', '百位', '千位', '萬位', '十萬位'];
   function dig(n) { return String(n).split('').reverse().map(Number); }
-  function result(v) { return v.op === 'add' ? v.a + v.b : v.op === 'sub' ? v.a - v.b : v.op === 'mul' ? v.a * v.b : Math.floor(v.a / v.b); }
+  function nums(v) { return [v.a, v.b].concat(v.more || []); }
+  function plus(x, y) { return x + y; }
+  function result(v) { return v.op === 'add' ? nums(v).reduce(plus) : v.op === 'sub' ? v.a - nums(v).slice(1).reduce(plus) : v.op === 'mul' ? v.a * v.b : Math.floor(v.a / v.b); }
+  function below(v, i) { return nums(v).slice(1).map(function (x) { return dig(x)[i] || 0; }).reduce(plus); }
   function carries(v) {
-    var A = dig(v.a), B = dig(v.b), out = [0], c = 0, n = Math.max(A.length, B.length);
+    var A = dig(v.a), out = [0], c = 0, n = Math.max.apply(null, nums(v).map(function (x) { return dig(x).length; }));
     for (var i = 0; i < n; i++) {
-      var x = A[i] || 0, y = B[i] || 0;
-      if (v.op === 'add') c = x + y + c > 9 ? 1 : 0;
-      else if (v.op === 'sub') c = x - c < y ? 1 : 0;
+      var x = A[i] || 0;
+      if (v.op === 'add') c = Math.floor((x + below(v, i) + c) / 10);
+      else if (v.op === 'sub') c = Math.max(0, Math.ceil((below(v, i) + c - x) / 10));
       else c = Math.floor((x * v.b + c) / 10);
       out.push(c);
     }
@@ -4885,19 +4923,69 @@ window.QF = {};
     }
   };
   Object.keys(OPS).forEach(function (k) { QF.mathOps[k] = OPS[k]; });
+  var VT = { add: [[[2, 2], [1, 3], [2, 3]], [[3, 2], [2, 4], [3, 3], [1, 5]], [[4, 2], [4, 3], [3, 4], [2, 5]], [[5, 2], [5, 3], [4, 4], [5, 4], [3, 5], [5, 5]]],
+    sub: [[[2, 2], [1, 3], [2, 3]], [[3, 2], [2, 4], [3, 3]], [[4, 2], [4, 3], [3, 4], [2, 5]], [[5, 2], [5, 3], [4, 4], [5, 4], [3, 5], [5, 5]]] };
+  function low(k) { return k < 2 ? 1 : Math.pow(10, k - 1); }
+  function high(k) { return Math.pow(10, k) - 1; }
+  function widths(d, n) {
+    var out = [d], i, r;
+    for (i = 1; i < n; i++) { r = Math.random(); out.push(d < 2 ? 1 : d === 2 ? (r < 0.6 ? 2 : 1) : d === 3 ? (i === 1 && r < 0.5 ? 3 : r < 0.85 ? 2 : 1) : n > 2 && i < 3 ? i + 1 : r < 0.5 ? 2 : 3); }
+    return out;
+  }
+  function tooHard(v) {
+    var c = carries(v), i;
+    if (Math.max.apply(null, c) > (v.op === 'add' ? 2 : 1)) return true;
+    if (v.op === 'sub') for (i = 1; i < c.length; i++) if (c[i] && Math.floor(v.a / Math.pow(10, i)) % 10 === 0) return true;
+    return false;
+  }
+  function column(op, d, n) {
+    var t, i, k, top, list, rest, v;
+    for (t = 0; t < 2000; t++) {
+      k = widths(d, n); list = [];
+      if (op === 'add') {
+        for (i = 0; i < n; i++) list.push(between(low(k[i]), high(k[i])));
+        list = QF.shuffle(list);
+        if (d === 5 && list.reduce(plus) > 99999) continue;
+      } else {
+        rest = between(d === 1 ? 5 : d < 4 ? Math.ceil(high(d) * 0.4) : low(d), high(d)); list.push(rest);
+        k = k.slice(0, 1).concat(QF.shuffle(k.slice(1)));
+        for (i = 1; i < n; i++) { top = Math.min(high(k[i]), rest - 1); if (top < low(k[i])) break; list.push(between(low(k[i]), top)); rest -= list[i]; }
+        if (list.length < n) continue;
+      }
+      v = { op: op, a: list[0], b: list[1] }; if (n > 2) v.more = list.slice(2);
+      if (!tooHard(v)) return v;
+    }
+    v = op === 'add' ? { op: op, a: 12, b: 7 } : { op: op, a: 15, b: 7 }; v.spare = 1; return v;
+  }  function buildSet(set, item) {
+    var v = column(set.vt, item.d, item.n), list = nums(v), ans = result(v), line = list.join(' ' + SYM[v.op] + ' ');
+    return { setId: set.id, subject: set.subject, level: set.level, type: 'number', speak: false, key: set.id + '|' + item.prompt, step: item.lv, sort: set.rung + '（' + item.prompt + '）', vert: v, answers: [String(ans)], answerText: String(ans), label: line + ' = ' + ans,
+      timeLimit: Math.round((40 + 5 * item.d * item.n + (v.op === 'sub' ? 10 : 0)) * (set.timeLimit || 90) / 90),
+      prompt: list.length < 3 ? '用直式算算看：' + line + ' = ？' : v.op === 'add' ? '把這 ' + list.length + ' 個數全部加起來' : '從最上面的數，把下面的都減掉' };
+  }
+  function items(op) {
+    var out = [];
+    VT[op].forEach(function (lv, i) { lv.forEach(function (x) { out.push({ prompt: '到' + PLACE[x[0] - 1] + '，' + x[1] + ' 列', answer: '數字每次都不一樣', d: x[0], n: x[1], lv: i + 1 }); }); });
+    return out;
+  }
+  (QF.morePacks = QF.morePacks || []).push(function () {
+    return [['add', 'g1a-vadd', '直式加法'], ['sub', 'g1a-vsub', '直式減法']].map(function (x) {
+      return { owner: 'tiger', solo: true, off: !!window.QF_HOME, set: { id: x[1], name: x[2] + '：個位數到萬位數，最多 5 列', subject: 'math', kind: 'input', level: 'new', timeLimit: 90, speak: false, vt: x[0], boost: 16, rung: x[2], steps: ['個位、十位', '到百位', '到千位（搭配十位、百位）', '到萬位（搭配十位、百位，最多 5 列）'], items: items(x[0]) } };
+    });
+  });
   function sheet(n, cls) { return h('div.vsheet' + (cls || ''), { style: '--n:' + n }); }
   function at(box, spec, row, col, text) { var e = h(spec, { style: 'grid-row:' + row + ';grid-column:' + col, text: text == null ? '' : String(text) }); box.appendChild(e); return e; }
   function rule(box, row, from, n) { box.appendChild(h('div.vline', { style: 'grid-row:' + row + ';grid-column:' + from + ' / ' + (n + 1) })); }
   function layout(v) {
-    var A = dig(v.a), B = dig(v.b), la = A.length, lb = B.length, big = Math.max(la, lb), P = parts(v), i;
-    var ansN = v.op === 'add' ? big + 1 : v.op === 'sub' ? la : la + lb, n = Math.max(ansN, big + 1), box = sheet(n), cells = [], slot = [], top = [];
+    var N = nums(v).map(dig), rows = N.length, la = N[0].length, lb = N[1].length, big = Math.max.apply(null, N.map(function (x) { return x.length; })), P = parts(v), i;
+    var ansN = v.op === 'add' ? big + 1 : v.op === 'sub' ? la : la + lb, n = Math.max(ansN, big + 1), box = sheet(n, rows > 3 ? '.vmany' : rows > 2 ? '.vthree' : ''), cells = [], slot = [], top = [];
     var col = function (place) { return n - place; };
     if (!P.length) for (i = 0; i < big; i++) slot[i] = at(box, i ? 'span.vslot' : 'span.vslot.off', 1, col(i), '');
-    A.forEach(function (d, k) { top[k] = at(box, 'span.vd', 2, col(k), d); });
-    B.forEach(function (d, k) { at(box, 'span.vd', 3, col(k), d); });
-    at(box, 'span.vop', 3, n - big, SYM[v.op]);
-    rule(box, 4, 1, n);
-    var row = 5, cell = function (r, place, want, g) { cells.push({ el: at(box, 'button.vcell', r, col(place), ''), place: place, want: want, g: g, val: '' }); };
+    N.forEach(function (D, r) {
+      D.forEach(function (d, k) { var e = at(box, 'span.vd', 2 + r, col(k), d); if (!r) top[k] = e; });
+      if (r) at(box, 'span.vop', 2 + r, n - big, SYM[v.op]);
+    });
+    rule(box, 2 + rows, 1, n);
+    var row = 3 + rows, cell = function (r, place, want, g) { cells.push({ el: at(box, 'button.vcell', r, col(place), ''), place: place, want: want, g: g, val: '' }); };
     P.forEach(function (p, k) { dig(p).forEach(function (d, j) { cell(row, j + k, d, k + 1); }); row++; });
     if (P.length) rule(box, row++, 1, n);
     var W = dig(result(v));
@@ -4941,8 +5029,8 @@ window.QF = {};
     var A = dig(v.a);
     A.forEach(function (d, i) {
       L.top[i].classList.toggle('cut', !!cut[i]);
-      var left = d + (cut[i + 1] ? 10 : 0) - 1;
-      L.slot[i].textContent = cut[i] ? (left < 0 ? '？' : left) : cut[i + 1] ? d + 10 : '';
+      var left = d + 10 * (+cut[i + 1] || 0) - (+cut[i] || 0);
+      L.slot[i].textContent = cut[i] || cut[i + 1] ? (left < 0 ? '？' : left) : '';
       L.slot[i].classList.toggle('off', i === 0 && !cut[1]);
     });
   }
@@ -4969,15 +5057,15 @@ window.QF = {};
       if (P.length) return '最後把兩排加起來的時候，' + PLACE[i] + '算錯了';
       var c = C[i] || 0;
       if (v.op !== 'sub' && c && (g === (w - c + 10) % 10 || (vals[0][i] === '' && w === c))) return PLACE[i] + '忘了加上進位的 ' + c;
-      if (v.op === 'sub' && c && g === (w + 1) % 10) return PLACE[i] + '已經被借走 1，要少算 1';
-      if (v.op === 'sub' && C[i + 1] && g === Math.abs(dig(v.a)[i] - (dig(v.b)[i] || 0))) return PLACE[i] + '不夠減，要跟前一位借 10';
+      if (v.op === 'sub' && c && g === (w + c) % 10) return PLACE[i] + '已經被借走 ' + c + '，要少算 ' + c;
+      if (v.op === 'sub' && C[i + 1] && g === Math.abs(dig(v.a)[i] - below(v, i))) return PLACE[i] + '不夠減，要跟前一位借 ' + C[i + 1] * 10;
       return PLACE[i] + '算錯了';
     }
     return '';
   }
   function board(v, opt) {
     var L = build(v), cur = 0, locked = false, cut = [], marks = [], armed = performance.now() + 350, note = h('div.vnote');
-    var B = dig(v.b), two = parts(v).length > 0;
+    var B = dig(v.b), two = parts(v).length > 0, rows = nums(v).length;
     function vals() { var o = [[], [], []]; L.cells.forEach(function (c) { o[c.g][c.place] = c.val; }); return o.map(function (a) { for (var i = 0; i < a.length; i++) if (a[i] == null) a[i] = ''; return a; }); }
     function tip() {
       var c = L.cells[cur];
@@ -4985,7 +5073,9 @@ window.QF = {};
       if (v.op === 'div') return cur ? '把下一位拿下來，再想商是多少' : '從最左邊開始：先想商是多少';
       if (two && c.g) return '第' + (c.g === 1 ? '一' : '二') + '排：' + v.a + ' × ' + B[c.g - 1] + (c.g === 2 ? '0（從十位開始寫）' : '');
       if (two) return '把兩排加起來';
+      if (cur && rows > 2) return v.op === 'sub' ? '不夠減？點前一位的數字，點一下借 1' : '有進位？點上面的虛線格，點一下多 1';
       if (cur) return v.op === 'sub' ? '不夠減？點一下前一位的數字，借 1' : '有進位？點上面的虛線格記下來';
+      if (rows > 2 && v.op === 'sub') return '從個位開始：先想下面要減的一共是多少，再從上面減掉';
       return '從個位開始，一格一格往前填';
     }
     function draw() {
@@ -4997,12 +5087,12 @@ window.QF = {};
     if (v.op === 'sub') L.top.forEach(function (e, i) {
       if (!i) return;
       e.classList.add('tap');
-      e.addEventListener('click', function () { if (!locked) { cut[i] = !cut[i]; drawBorrow(L, v, cut); } });
+      e.addEventListener('click', function () { if (!locked) { cut[i] = ((+cut[i] || 0) + 1) % rows; drawBorrow(L, v, cut); } });
     });
     else L.slot.forEach(function (e, i) {
       if (!i) return;
       e.classList.add('tap');
-      e.addEventListener('click', function () { if (!locked) { marks[i] = ((marks[i] || 0) + 1) % (v.op === 'add' ? 2 : Math.max(2, v.b)); e.textContent = marks[i] || ''; } });
+      e.addEventListener('click', function () { if (!locked) { marks[i] = ((marks[i] || 0) + 1) % (v.op === 'add' ? rows : Math.max(2, v.b)); e.textContent = marks[i] || ''; } });
     });
     draw();
     return {
@@ -5067,11 +5157,12 @@ window.QF = {};
   }
   function clean(x) {
     if (!x || typeof x !== 'object' || !Object.prototype.hasOwnProperty.call(SYM, x.op)) return null;
-    var a = Math.floor(Number(x.a)), b = Math.floor(Number(x.b));
-    if (!(a >= 1 && a <= 9999 && b >= 1 && b <= 9999) || (x.op === 'sub' && b > a) || (x.op === 'mul' && b > 99) || (x.op === 'div' && (b > 9 || b > a))) return null;
-    return { op: x.op, a: a, b: b };
+    var a = Math.floor(Number(x.a)), b = Math.floor(Number(x.b)), more = Array.isArray(x.more) ? x.more.slice(0, 3).map(function (n) { return Math.floor(Number(n)); }) : [], as = x.op === 'add' || x.op === 'sub', top = as ? 99999 : 9999;
+    function ok(n) { return n >= 1 && n <= top; }
+    if (!ok(a) || !ok(b) || !more.every(ok) || (more.length && !as) || (x.op === 'sub' && more.reduce(plus, b) > a) || (x.op === 'mul' && b > 99) || (x.op === 'div' && (b > 9 || b > a))) return null;
+    return more.length ? { op: x.op, a: a, b: b, more: more } : { op: x.op, a: a, b: b };
   }
-  QF.vert = { board: board, solved: solved, blank: blank, clean: clean, why: why, carries: carries, result: result };
+  QF.vert = { board: board, solved: solved, blank: blank, clean: clean, why: why, carries: carries, result: result, build: buildSet };
 })(window.QF);
 </script>
 <script>
@@ -10642,9 +10733,10 @@ window.QF = {};
   QF.gradeSetIds = function (k) {
     var g = by('k', k);
     if (!g) return [];
-    if (!off) { off = {}; QF.packs().forEach(function (p) { if (p.off) off[p.set.id] = 1; }); }
+    if (!off) { off = {}; QF.packs().forEach(function (p) { if (p.off || p.solo) off[p.set.id] = 1; }); }
     return QF.state.sets.filter(function (s) { return s.id.indexOf(g.pre) === 0 && !off[s.id] && QF.usable(s); }).map(function (s) { return s.id; });
   };
+  QF.soloSet = function (id) { return QF.packs().some(function (p) { return p.solo && p.set.id === id; }); };
   var MARK = 'bank-';
   function temp(g) { return { id: MARK + g.k, name: g.name, fighter: '', grade: g.name, timeScale: 1, enScale: g.k === 'g1' ? 2 : 1, sets: QF.gradeSetIds(g.k), bankOnly: true }; }
   QF.gradeBanks = function () {
@@ -14021,7 +14113,7 @@ window.QF = {};
         return h('div.qhead',
           h('span.tag.redo', { text: kind === 'redo' ? '🔁 ' + s.name + ' 再試一次' + nth + '：答對了才會繼續對戰'
             : '📘 換 ' + s.name + ' 試試看' + nth + '：' + (q.redo <= QF.LEARN_TRIES ? QF.LEARN_TRIES + ' 次之內答對就算答對' : '答對了才會繼續對戰') }),
-          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.ph ? '🎤 自然發音' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
+          h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.ph ? '🎤 自然發音' : q.abc ? '🔤 認識英文字母' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }));
       }
       var note = h('div.skipnote');
       var btn = h('button.notyet', { text: '🙋 還沒學到', title: '學校還沒教到：先看正確答案再試試看，不算答錯' });
@@ -14038,7 +14130,7 @@ window.QF = {};
       return h('div.qhead',
         h('span.tag.' + (kind === 'defend' ? 'def' : kind === 'special' ? 'sp' : 'atk'), {
           text: kind === 'defend' ? '🛡 ' + s.name + ' 的防禦題：答對就擋下對手的攻擊' : kind === 'special' ? '✦ 必殺技機會：答對就發動「' + moveOf(s, true) + '」' : '⚔ ' + s.name + ' 的攻擊題' }),
-        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.ph ? '🎤 自然發音' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
+        h('span.tag', { text: q.type === 'voice' ? '🎤 英文口說' : q.ph ? '🎤 自然發音' : q.abc ? '🔤 認識英文字母' : q.read ? '🗣 自己念英文' : q.echo ? '🎤 跟著念英文' : q.listen ? '🔊 英文聽音' : QF.SUBJECTS[q.subject] || '題目' }),
         q.weak ? h('span.tag.weak', { text: '🎯 弱點挑戰' }) : q.review ? h('span.tag.review', { text: '🔄 輪流複習' }) : q.fresh && !q.retry ? h('span.tag.fresh', { text: '🌱 新題目' }) : null,
         h('span.tag.lv-' + q.level, { text: QF.LEVELS[q.level] || '' }),
         q.retry ? h('span.tag.retry', { text: '↺ 剛剛錯過，再挑戰一次' }) : null,
@@ -14439,6 +14531,11 @@ window.QF = {};
         var optSay = q.options && !q.optionArt && !q.quiet ? q.options.filter(function (op) { return /[\u4e00-\u9fff]/.test(op); }).map(plain).join('、') : '';
         var spoken = enSay ? optSay : plain(q.say) + (optSay ? '。' + optSay : '');
         var sayIt = function () {
+          if (q.says) {
+            var turn = ++run, line = Promise.resolve();
+            q.says.forEach(function (x) { line = line.then(function () { if (turn !== run || !alive || locked || !panel.contains(body)) return null; return x[0] ? QF.speakThen(x[0], x[1] || null, true, x[2] || 0) : new Promise(function (go) { setTimeout(go, 450); }); }); });
+            return;
+          }
           if (!enSay && kg) { QF.speakThen(spoken, 'zh-TW', true); return; }
           if (!enSay) { QF.speak(spoken, 'zh-TW'); return; }
           QF.speakThen(enSay).then(function () { if (alive && !locked && spoken) QF.speak(spoken, 'zh-TW'); });
@@ -14701,7 +14798,7 @@ window.QF = {};
     }
     function replay(box) { [].forEach.call(box.querySelectorAll('svg.kanim'), function (v) { v.parentNode.replaceChild(v.cloneNode(true), v); }); }
     function phLetters(w, at) { return w.split('').map(function (c, i) { return h('span' + (at.indexOf(i) >= 0 ? '.b' : ''), { text: c }); }); }
-    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen || !!q.ph || !!q.read || !!q.echo || !!q.full || !!q.tell; }
+    function learnable(q) { return q.type === 'spell' || q.type === 'voice' || !!q.listen || !!q.ph || !!q.abc || !!q.read || !!q.echo || !!q.full || !!q.tell; }
     function heardWord(q) {
       var w = q.hear, a = String(q.answers[0]).replace(/^-/, '').toLowerCase(), lw = w.toLowerCase();
       var at = q.mark === 'start' && lw.indexOf(a) === 0 ? 0 : q.mark === 'end' && lw.slice(-a.length) === a ? w.length - a.length : -1;
@@ -14713,7 +14810,13 @@ window.QF = {};
       if (ok && !en) { await wait(other); return; }
       var body, plan = [], head, demo = false, showDemo = null;
       var said = voice || !!q.read, self = ok && (voice ? q.words.every(function (w) { return w.stage >= 2; }) : q.read ? q.stage >= 2 : q.full ? false : QF.quietStage(res.who, q) > 0);
-      if (q.ph) {
+      if (q.abc) {
+        var L = q.abc, lit = function (t, on) { return on ? h('span.b', { text: t }) : t; };
+        self = false; demo = true;
+        body = [h('div.wpword.phdemo.kabc', h('span.wptext.phabc', lit(L.big, L.up), ' ', lit(L.low, !L.up)), h('span.pharrow', { text: '➜', 'aria-hidden': 'true' }), h('span.wptext.phw', phLetters(L.word, [L.low === 'x' ? L.word.length - 1 : 0])), h('span.wphint', { text: L.pic + ' ' + L.zh }))];
+        showDemo = (ok ? [] : [['這個字母是', 0, 0, 'zh-TW']]).concat([['(' + L.low + ')', 0, 0], ['(' + L.low + ')', 0, 0], [L.word, 1, 0]], ok ? [] : [['看好了，就按下面的按鈕。', -1, 0, 'zh-TW']]);
+        head = ok ? '✔ 答對了！跟著念一次' : res.notyet ? '📖 沒關係，先認識它：聽電腦念，跟著念一次' : '🔊 看一下這個字母，跟著念一次';
+      } else if (q.ph) {
         var P = q.ph, isAbc = P.kind === 'abc';
         self = false;
         body = [h('div.wpword.phdemo', isAbc ? h('span.wptext.phabc', P.big + ' ', h('span.b', { text: P.low })) : h('span.wppic', { text: P.pic }), isAbc ? h('span.pharrow', { text: '➜', 'aria-hidden': 'true' }) : null, h('span.wptext.phw', phLetters(P.word, isAbc ? [P.low === 'x' ? P.word.length - 1 : 0] : P.at)), h('span.wphint', { text: (isAbc ? P.pic + ' ' : '') + P.zh })),
@@ -14791,7 +14894,7 @@ window.QF = {};
         var spots = pop.querySelectorAll('.phdemo > .phabc, .phdemo > .phw'), last = setTimeout(function () { demo = false; }, 14000);
         for (var di = 0; di < showDemo.length && alive && pop.isConnected; di++) {
           spots.forEach(function (sp, k) { sp.classList.toggle('now', k === showDemo[di][1]); });
-          await QF.speakThen(showDemo[di][0], null, true, showDemo[di][2]);
+          await QF.speakThen(showDemo[di][0], showDemo[di][3] || null, true, showDemo[di][2]);
           await new Promise(function (go) { setTimeout(go, 450); });
         }
         spots.forEach(function (sp) { sp.classList.remove('now'); });
@@ -17588,7 +17691,7 @@ window.QF = {};
       accentBox(o),
       h('div.sub2', { text: '每一回合雙方的血量是 ' + QF.HP + ' 滴；連對 ' + QF.MORPH_AT + ' 題變身成動物型態之後，每一擊爆擊多 ' + Math.round((QF.BEAST_BONUS - 1) * 100) + '%；每答對 3 題攻擊題，下一題答對就是必殺技。這樣配是為了讓孩子每一回合大約答 10 題（正確率高的大約 8 題，正確率低的會多幾題）。' }),
       h('div.sub2', { text: '挑戰電腦時，電腦每一擊的傷害以「溫柔」為基準（大約 8～12 滴），其他級別再乘倍率；答錯那一擊就落空。' + Object.keys(QF.CPU_LV).map(function (k) { var c = QF.CPU_LV[k]; return c.name + ' ×' + c.pow + '（答對率 ' + Math.round(c.hit * 100) + '%）'; }).join('、') + '。「夢魘級」還會隨機帶武器、盾牌、裝飾品。孩子自己的攻擊力不變。' }),
-      h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各一半。' }),
+      h('div.sub2', { text: '出題比例：' + ['en', 'math', 'zh'].map(function (k) { return QF.SUBJECTS[k] + ' ' + QF.SUBJECT_MIX[k] + '%'; }).join('、') + '、其他（自然、社會、生活等）' + QF.SUBJECT_MIX.other + '%。先照這個比例決定考哪一科，再在那一科裡依弱點挑題組；某一科沒有勾選題組時，它的比例會分給其他科。答錯回鍋再考的題目不算在比例裡。大班的題組另外算：數學和生活各約三成，英文約四分之一，其他是國語。' }),
       h('div.sub2', { text: '時間到了題目不會收走：孩子還是可以繼續作答，只是答對的攻擊力降到最低的 ' + QF.DMG_MIN + ' 滴（必殺技也只乘最低的 ' + QF.SKILL_MIN + ' 倍）。學習紀錄的作答時間最多記到時限為止，超過時限還沒作答的那一段也不算進練習時間（把畫面放著不會累積分鐘數）。口說題時間到之後還可以再按住念一次，那一次沒念對才算答錯。' }),
       h('div.sub2', { text: '答題速度對攻擊力的影響：一般攻擊扣 6～14 滴血，必殺技再乘 1.5～2.5 倍，都是答得越快越強（作答時間的前四分之一內答對算最快）。' + (QF.canTune() ? '在時間內拖到最後一刻才答對時的攻擊力：' : '') }),
       !QF.canTune() ? null : h('div.frow', ['new', 'practice', 'mastered'].map(function (lv) {
@@ -17629,7 +17732,7 @@ window.QF = {};
     var st = QF.state, editor = h('div.editor');
     function openEditor() {
       editor.textContent = '';
-      var msg = h('div.msg'), ta, g; if (s.steps) { editor.appendChild(h('div.help', { text: '這一組一階一階開放，前一階練熟了，下一階才會出現；句子裡的東西、人和數量每次都會自動換，所以不能在這裡改題目。' + s.steps.map(function (t, i) { return '第 ' + (i + 1) + ' 階：' + t; }).join('；') + '。' + st.players.filter(function (p) { return p.sets.indexOf(s.id) >= 0; }).map(function (p) { return QF.fighterName(p.fighter) + '現在在第 ' + QF.stepOf(s, st.stats[p.id] || {}) + ' 階。'; }).join('') })); return; }
+      var msg = h('div.msg'), ta, g; if (s.steps) { editor.appendChild(h('div.help', { text: '這一組一階一階開放，前一階練熟了，下一階才會出現；' + (s.abc ? '同一個字母會換不同的考法（找一樣的、聽名字、大小寫配對）' : s.vt ? '數字每次都會重新出' : s.ph ? '念完會聽示範' : '句子裡的東西、人和數量每次都會自動換') + '，所以不能在這裡改題目。' + s.steps.map(function (t, i) { return '第 ' + (i + 1) + ' 階：' + t; }).join('；') + '。' + st.players.filter(function (p) { return p.sets.indexOf(s.id) >= 0; }).map(function (p) { return QF.fighterName(p.fighter) + '現在在第 ' + QF.stepOf(s, st.stats[p.id] || {}) + ' 階。'; }).join('') })); return; }
       if (s.kind === 'gen') { g = JSON.parse(JSON.stringify(s.gen)); editor.appendChild(genFields(g)); }
       else {
         if (s.listen) editor.appendChild(h('div.frow', lab('畫面上的問句', h('input.grow', { type: 'text', value: s.ask || '聽到的是哪一個？', oninput: function () { s.ask = this.value.trim() || '聽到的是哪一個？'; QF.save(); } }))));
@@ -17659,7 +17762,7 @@ window.QF = {};
         lab('熟悉度', sel([['new', '新學（慢一點沒關係）'], ['practice', '練習中'], ['mastered', '已熟練（要又快又對）']], s.level, function (v) { s.level = v; QF.save(); })),
         lab('每題秒數', h('input.numin',{ type: 'number', min: 3, max: 180, value: s.timeLimit, onchange: function () { s.timeLimit = Math.max(3, Math.min(180, parseInt(this.value, 10) || 15)); this.value = s.timeLimit; QF.save(); } }))),
       h('div.frow.between',
-        h('span.dim', { text: s.kind === 'gen' ? '自動出題（每次都不一樣）' : (s.listen ? '英文聽音選擇題（電腦念、孩子選）' : QF.KINDS[s.kind]) + '・' + s.items.length + ' 題' }),
+        h('span.dim', { text: s.kind === 'gen' || s.vt ? '自動出題（每次都不一樣）' : (s.listen ? '英文聽音選擇題（電腦念、孩子選）' : QF.KINDS[s.kind]) + '・' + s.items.length + ' 題' }),
         h('div.frow',
           window.QF_HOME ? check('這兩週多出這一組', s.hot > Date.now(), function (on) { if (on) s.hot = Date.now() + QF.HOT.days * 86400000; else delete s.hot; QF.save(); }) : null, check(s.listen ? '先用中文念問句' : s.kind === 'spell' ? '出題時念出單字' : '出題時念出題目', s.speak, function (on) { s.speak = on; QF.save(); }),
           h('button.btn.sm', { text: '✎ 編輯題目', onclick: openEditor }),
@@ -19634,7 +19737,7 @@ window.QF = {};
   function bankOk(b) { return b === 'own' || b === 'host' || GRADE.hasOwnProperty(b); }
   function gradeSets(g) {
     var pre = gradePrefix(g), o = QF.state.players.filter(function (p) { return window.QF_HOME ? gradeOf(p) === g : p.fighter === GRADE[g].f; })[0];
-    var got = o ? hostSets(o).filter(function (id) { return id.indexOf(pre) === 0; }) : [];
+    var got = o ? hostSets(o).filter(function (id) { return id.indexOf(pre) === 0 && !QF.soloSet(id); }) : [];
     return got.length ? got : QF.gradeSetIds(g).filter(function (id) { return SCHOOL.test(id); });
   }
   function bankSets(b, st, player) { return b === 'own' && player ? hostSets(player) : GRADE.hasOwnProperty(b) ? gradeSets(b) : guestSets(st.sets, gradeIn(st.grade)); }
