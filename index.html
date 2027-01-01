@@ -7416,6 +7416,8 @@ window.QF = {};
   function wordsOf(c) { return [entry(ABC[c])].concat(MORE[c] ? MORE[c].split(',').map(entry) : []); }
   function kin(a, b) { return a === b || 'ckq'.indexOf(a) >= 0 && 'ckq'.indexOf(b) >= 0; }
   function mixed(a, b) { return abc(a).near.indexOf(b) >= 0 || abc(b).near.indexOf(a) >= 0; }
+  var MUD = { h: 'ptckqf', p: 't', s: 'f', e: 'ai' };
+  function muddy(a, b) { return (MUD[a] || '').indexOf(b) >= 0 || (MUD[b] || '').indexOf(a) >= 0; }
   function trio(low, box) {
     var mine = wordsOf(low), me = Math.random() < 0.5 ? mine[0] : QF.pick(mine), hard = box != null && box >= 3, out = [me], used = [];
     if (low === 'x') {
@@ -7423,7 +7425,7 @@ window.QF = {};
       var far = QF.shuffle(XFAR.split(' ')), near = QF.pick(XNEAR.split(' '));
       return out.concat((hard ? [near, far[0]] : far.slice(0, 2)).map(function (w) { return all[w]; }));
     }
-    var pool = Object.keys(ABC).filter(function (c) { return c !== 'x' && !kin(c, low); });
+    var pool = Object.keys(ABC).filter(function (c) { return c !== 'x' && !kin(c, low) && !muddy(c, low); });
     function take(list) {
       var c = QF.pick(list.filter(function (x) { return !used.some(function (u) { return kin(u, x); }); }));
       used.push(c); out.push(QF.pick(wordsOf(c)));
